@@ -130,15 +130,17 @@ function initSchema(): Promise<unknown> {
       verdict TEXT NOT NULL,
       updated_at TEXT NOT NULL,
       tag TEXT,
-      product TEXT
+      product TEXT,
+      source TEXT
     )`);
-    // 反馈快照列的自迁移：tag/product 记录点赞那一刻的条目分类，
+    // 反馈快照列的自迁移：tag/product/source 记录点赞那一刻的条目元数据，
     // 统计不再依赖 join items——条目删除后偏好画像不失真（"删除失忆"修复）
     const fbCols = new Set(
       (await getDb().execute("PRAGMA table_info(feedback)")).rows.map((r) => String(r.name)),
     );
     if (!fbCols.has("tag")) await getDb().execute("ALTER TABLE feedback ADD COLUMN tag TEXT");
     if (!fbCols.has("product")) await getDb().execute("ALTER TABLE feedback ADD COLUMN product TEXT");
+    if (!fbCols.has("source")) await getDb().execute("ALTER TABLE feedback ADD COLUMN source TEXT");
 
     // 常用查询索引：历史页按期筛选 / 去重过滤 / 时间排序都吃这几个
     for (const idx of [
@@ -203,7 +205,7 @@ export async function getFeedback(): Promise<Map<string, Verdict>> {
 export async function setFeedback(
   link: string,
   verdict: Verdict | null,
-  snapshot?: { tag?: string | null; product?: string | null },
+  snapshot?: { tag?: string | null; product?: string | null; source?: string | null },
 ): Promise<void> {
   await initSchema();
   if (verdict === null) {
@@ -212,15 +214,18 @@ export async function setFeedback(
   }
   await getDb().execute({
     // 快照列点赞时写入：以后条目被删，"踩过 WorkBuddy 产品动态"这类事实仍留在统计里
-    sql: `INSERT INTO feedback (link, verdict, updated_at, tag, product) VALUES (?, ?, ?, ?, ?)
+    sql: `INSERT INTO feedback (link, verdict, updated_at, tag, product, source) VALUES (?, ?, ?, ?, ?, ?)
           ON CONFLICT(link) DO UPDATE SET verdict = excluded.verdict, updated_at = excluded.updated_at,
-            tag = COALESCE(excluded.tag, feedback.tag), product = COALESCE(excluded.product, feedback.product)`,
+            tag = COALESCE(excluded.tag, feedback.tag),
+            product = COALESCE(excluded.product, feedback.product),
+            source = COALESCE(excluded.source, feedback.source)`,
     args: [
       link,
       verdict,
       new Date().toISOString(),
       snapshot?.tag ?? null,
       snapshot?.product ?? null,
+      snapshot?.source ?? null,
     ],
   });
 }
@@ -235,9 +240,9 @@ export async function getPreferenceStats(): Promise<PreferenceStats> {
   await initSchema();
   // 优先读反馈自带的快照列（条目删除后画像不失真），老数据回退到 join 现存条目
   const rs = await getDb().execute(`
-    SELECT f.verdict, COALESCE(f.tag, i.tag) AS tag, i.source, COUNT(*) AS c
+    SELECT f.verdict, COALESCE(f.tag, i.tag) AS tag, COALESCE(f.source, i.source) AS source, COUNT(*) AS c
     FROM feedback f LEFT JOIN items i ON i.link = f.link
-    GROUP BY f.verdict, COALESCE(f.tag, i.tag), i.source
+    GROUP BY f.verdict, COALESCE(f.tag, i.tag), COALESCE(f.source, i.source)
   `);
   const tagBias = new Map<string, number>();
   const sourceBias = new Map<string, number>();
@@ -246,7 +251,8 @@ export async function getPreferenceStats(): Promise<PreferenceStats> {
     map.set(key, (map.get(key) ?? 0) + delta);
   };
   for (const r of rs.rows) {
-    const delta = r.verdict === "up" ? 0.4 : -0.8;
+    const n = Number(r.c) || 0;
+    const delta = (r.verdict === "up" ? 0.4 : -0.8) * n;
     bump(tagBias, r.tag, delta);
     bump(sourceBias, r.source, delta);
   }
@@ -323,14 +329,29 @@ export async function getInsights(): Promise<Insights> {
   `);
   const row = st.rows[0] as Record<string, unknown>;
 
-  const searchTerms: Insights["searchTerms"] = [];
+  // 与流水线 lib/preferences.mjs 的 selectSearchTerms 保持同一排序、去重与上限（maxTerms = 5）
+  const termCandidates: { term: string; kind: "product" | "tag"; label: string; net: number; up: number }[] = [];
   for (const [name, v] of prodMap) {
-    if (v.up - v.down >= 2) searchTerms.push({ term: name, kind: "product", label: name });
+    const net = v.up - v.down;
+    if (net >= 2) termCandidates.push({ term: name, kind: "product", label: name, net, up: v.up });
   }
   for (const [tag, v] of tagMap) {
     const q = TAG_SEARCH_QUERIES[tag];
-    if (q && v.up - v.down >= 2) searchTerms.push({ term: q, kind: "tag", label: tag });
+    const net = v.up - v.down;
+    if (q && net >= 2) termCandidates.push({ term: q, kind: "tag", label: tag, net, up: v.up });
   }
+  const byTerm = new Map<string, (typeof termCandidates)[number]>();
+  for (const c of termCandidates) {
+    const key = c.term.toLowerCase();
+    const prev = byTerm.get(key);
+    if (!prev || c.net > prev.net || (c.net === prev.net && c.up > prev.up)) {
+      byTerm.set(key, c);
+    }
+  }
+  const searchTerms: Insights["searchTerms"] = [...byTerm.values()]
+    .sort((a, b) => b.net - a.net || b.up - a.up || a.term.localeCompare(b.term))
+    .slice(0, 5)
+    .map(({ term, kind, label }) => ({ term, kind, label }));
 
   return {
     tags: [...tagMap.entries()].map(([tag, v]) => ({ tag, ...v })).sort((a, b) => (b.up - b.down) - (a.up - a.down)),

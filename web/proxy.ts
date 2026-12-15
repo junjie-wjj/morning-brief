@@ -36,6 +36,6 @@ export default async function proxy(req: NextRequest) {
 }
 
 export const config = {
-  // 静态资源不拦截；其余页面和 API 都走密码检查
-  matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"],
+  // 静态资源与 PWA 清单/图标/SW 不拦截（手机添加到主屏幕时常不带 cookie）；其余页面和 API 都走密码检查
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest|sw.js|icon-180.png|icon-192.png|icon-512.png).*)"],
 };

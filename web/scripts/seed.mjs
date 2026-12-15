@@ -38,6 +38,9 @@ await db.execute(`CREATE TABLE IF NOT EXISTS items (
   dup_of TEXT,
   related TEXT
 )`);
+// 全新库首次直接跑 daily.yml（尚未访问 Web 应用）时，settings 表也必须先存在，
+// 否则末尾回写 OpenRouter 快照会报 no such table: settings
+await db.execute("CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)");
 
 // 迁移：给已存在的表补上「原文精简版」相关列。
 // SQLite 的 ALTER TABLE ADD COLUMN 对已存在的列会报错，所以先查 PRAGMA 再补，

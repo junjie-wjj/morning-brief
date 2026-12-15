@@ -69,7 +69,7 @@ flowchart LR
 4. **配 GitHub Secrets**：仓库 Settings → Secrets and variables → Actions，添加上面三个值（可选：`BACKUP_PASSPHRASE` 备份口令、`NETLIFY_AUTH_TOKEN` 部署令牌）；
 5. **跑起来**：手动触发 Actions 里的 `daily` 工作流（生成第一期数据）；再到 [Netlify](https://netlify.com) 新建站点连上 fork 的仓库（根目录 `web/`，构建命令 `npm run build`），环境变量填 `LIBSQL_URL / LIBSQL_AUTH_TOKEN`（可选 `APP_PASSWORD` 访问密码）——之后每天 7 点自动更新。
 
-环境变量完整清单见 [.env.example](.env.example)。本地开发：`cd web && npm i && npm run dev`（本地文件库），`node brief.mjs` 手动跑一次管线，`npm test`（仓库根目录）跑 109 个测试。
+环境变量完整清单见 [.env.example](.env.example)。本地开发：`cd web && npm i && npm run dev`（本地文件库），`node brief.mjs` 手动跑一次管线，`node --test`（仓库根目录）跑 109 个测试。
 
 ## 项目结构
 

@@ -16,10 +16,10 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "verdict 必须是 up / down / null" }, { status: 400 });
   }
 
-  let snapshot: { tag?: string | null; product?: string | null } | undefined;
-  const rows = await execute("SELECT tag, product FROM items WHERE link = ?", [link]);
-  const item = rows.rows[0] as { tag?: string | null; product?: string | null } | undefined;
-  if (item) snapshot = { tag: item.tag ?? null, product: item.product ?? null };
+  let snapshot: { tag?: string | null; product?: string | null; source?: string | null } | undefined;
+  const rows = await execute("SELECT tag, product, source FROM items WHERE link = ?", [link]);
+  const item = rows.rows[0] as { tag?: string | null; product?: string | null; source?: string | null } | undefined;
+  if (item) snapshot = { tag: item.tag ?? null, product: item.product ?? null, source: item.source ?? null };
 
   await setFeedback(link, verdict, snapshot);
   return NextResponse.json({ ok: true, link, verdict });

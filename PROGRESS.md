@@ -1041,3 +1041,37 @@ items 表建 idx_issue / idx_dup / idx_date 三个索引（云端已建 + initSc
 - 截图来自本地最新代码（含未部署的删除按钮/画像面板），与 11.12 部署后的线上一致。
 
 剩余收口项：11.12 部署后复核截图与线上一致；GitHub 个人主页把仓库置顶（需手动）。
+
+## 收尾安排（2026-10-25 与用户确认）
+
+- **置顶已完成**：GitHub 个人主页 morning-brief 置顶第一位（浏览器代点完成并刷新验证），
+  weather-demo 第二位保留，是否取消待用户拍板。
+- **明早（10-26 07:00 后）**：验证第一期满配简报——固定搜索第二天结果、OpenRouter 首次真实
+  diff、三道闸门丢弃日志、条数 40-50；有问题当天修。
+- **本周中（约 10-29）**：抽查固定搜索质量，重点"真免费额度"类内容，不行就换搜索词。
+- **约 11-01**：画像校准复检——对比一周赞/踩与 AI 兴趣分，反向明显则调打分 prompt。
+- **11-12**：Netlify 积分重置，手动触发一次 deploy-web，上线排队中的 5 个界面功能
+  （删除按钮/关注方向开关/画像面板/历史页屏蔽词开关/PWA），验证线上效果、复核 README 截图。
+- **第五步（求职材料）：用户明确表示现在不写，等他通知再启动**。届时产出：简历项目描述
+  3-5 行、面试叙事一页纸（含真实踩坑故事）、可深挖技术点清单；动笔前先问用户目标岗位
+  方向（前端/全栈/AI 应用）再定侧重点。
+
+## 第四轮审计修复（2026-12-15）
+
+上线排队界面功能前的代码体检，修复 4 处真实缺陷并清理根目录残留：
+
+1. **偏好权重漏乘分组计数（`web/lib/db.ts`、`web/app/api/feedback/route.ts`、`web/scripts/restore.mjs`）**：
+   - `getPreferenceStats()` SQL 做了 `GROUP BY ... COUNT(*) AS c`，但累加偏置时漏乘 `c`，
+     导致同一分类/来源多条反馈只算 1 条权重；现已按 `(verdict === "up" ? 0.4 : -0.8) * n` 计算。
+   - `feedback` 表同步补齐 `source` 快照列（含自迁移与 `restore.mjs` 兼容），删除条目后来源偏置也不再丢失。
+   - `getInsights()` 的偏好搜索词展示与流水线 `selectSearchTerms` 对齐（按净赞/赞数排序并截断 `maxTerms = 5`）。
+2. **密码门放行 PWA 资源（`web/proxy.ts`）**：`matcher` 排除 `manifest.webmanifest`、`sw.js`、
+   `icon-180.png`、`icon-192.png`、`icon-512.png`，避免开启 `APP_PASSWORD` 时手机安装 PWA 或拉取图标被 307 跳到登录页。
+3. **全新库首次 `seed.mjs` 缺 `settings` 表（`web/scripts/seed.mjs`）**：补充 `CREATE TABLE IF NOT EXISTS settings`，
+   修复他人 Fork 按 README 顺序先跑 `daily.yml` 再建站时回写 OpenRouter 快照报 `no such table: settings` 的问题。
+4. **文档与仓库清理**：[README.md](README.md) 根目录测试命令由 `npm test` 修正为 `node --test`；
+   删除根目录未被引用的临时截图 `login-page.png` 与 `github-pinned-final.png`。
+
+验证：`node --test` 109/109、`npx tsc --noEmit`、`npm run lint`、`npm run build` 全部通过；
+临时库实测 `getPreferenceStats` 多条反馈按计数累加且删条目后保留来源偏置、`getInsights` 搜索词截断至 5 个、
+`seed.mjs` 在全新空库自动建 `settings` 表、`proxy.ts` 放行全部 PWA 资源并继续保护页面与 API。
