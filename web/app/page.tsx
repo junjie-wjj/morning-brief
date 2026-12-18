@@ -1,10 +1,21 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { getFeedback, getPreferenceStats, getSettings, queryItems, type ItemRow } from "@/lib/db";
+import {
+  isBelowMinScore,
+  itemStatusOf,
+  passesClientFilters,
+  rankScore,
+  sortByRank,
+} from "@/lib/client-filters";
+import { fetchLatest, getCachedLatest } from "@/lib/data-client";
 import { groupOrderFor } from "@/lib/grouping";
-import { passesFilters, isBelowMinScore, rankScore, sortByRank, type FilterContext } from "@/lib/filters";
-import { parseRelated } from "@/lib/related";
+import type { BriefItem, LatestPayload } from "@/lib/types";
+import { useAppStore } from "./providers";
 import ItemCard from "./components/ItemCard";
 import MarkAllReadButton from "./components/MarkAllReadButton";
+import Loading from "./loading";
 import {
   IconArrowRight,
   IconCalendar,
@@ -16,11 +27,6 @@ import {
   IconSun,
 } from "./components/Icons";
 
-// 每次请求实时读数据库再渲染（经典 SSR 模式）
-export const dynamic = "force-dynamic";
-
-// 服务器（Netlify）跑在 UTC，问候语必须显式按北京时间取小时，
-// 否则北京时间早上 9 点会显示成"夜深了"。
 const BEIJING_HOUR = new Intl.DateTimeFormat("en-US", {
   timeZone: "Asia/Shanghai",
   hour: "numeric",
@@ -36,68 +42,89 @@ function greeting() {
   return "晚上好";
 }
 
-export default async function Home() {
-  // 首页只展示最新一期：每天打开就是一份干净的、只属于今天的早餐；
-  // 没看完的不带走（想补看去历史页，那里有日期胶囊和搜索）。
-  // 没有期号的老数据（迁移前的库）退回展示全部，避免页面空白。
-  // 期号、筛选、反馈、偏好统计互不依赖，一次并行查完，少一个数据库往返。
-  const [issueRows, settings, feedback, stats] = await Promise.all([
-    queryItems("SELECT MAX(issue) AS issue FROM items"),
-    getSettings(), getFeedback(), getPreferenceStats(),
-  ]);
-  const latestIssue = issueRows[0]?.issue ?? null;
-  const rawItems = latestIssue
-    ? await queryItems("SELECT * FROM items WHERE issue = ? ORDER BY score DESC, date DESC, id DESC", latestIssue)
-    : await queryItems("SELECT * FROM items ORDER BY score DESC, date DESC, id DESC");
-  // 被多源去重合并的报道不再单独展示（主条目下方有「相关报道」链接）
-  const items = rawItems.filter((it) => !it.dup_of);
+export default function Home() {
+  const { state, filterCtx, dataVersion } = useAppStore();
+  const [payload, setPayload] = useState<LatestPayload | null>(() => getCachedLatest());
+  const [error, setError] = useState("");
 
-  // 筛选偏好 + 用户反馈（👍/👎 会影响排序与显示）
-  const ctx: FilterContext = { settings, feedback, stats };
+  useEffect(() => {
+    let active = true;
+    fetchLatest(dataVersion > 0)
+      .then((data) => {
+        if (active) {
+          setPayload(data);
+          setError("");
+        }
+      })
+      .catch((err) => {
+        if (active) setError(err instanceof Error ? err.message : "加载失败");
+      });
+    return () => {
+      active = false;
+    };
+  }, [dataVersion]);
 
-  // 产品追踪与资讯分开：产品条目只看「关注清单」，资讯走完整筛选
-  const productItems = items.filter((it) => it.product).filter((it) => passesFilters(it, ctx));
-  const newsItems = items.filter((it) => !it.product).filter((it) => passesFilters(it, ctx));
+  const { settings } = state;
 
-  // 低于兴趣分下限的资讯不丢弃，收进底部折叠区
-  const newsVisible = sortByRank(newsItems.filter((it) => !isBelowMinScore(it, settings)), ctx);
-  const lowScore = sortByRank(newsItems.filter((it) => isBelowMinScore(it, settings)), ctx);
+  const view = useMemo(() => {
+    const items = (payload?.items ?? []).filter((it) => !it.dupOf);
+    const productItems = items.filter((it) => it.product).filter((it) => passesClientFilters(it, filterCtx));
+    const newsItems = items.filter((it) => !it.product).filter((it) => passesClientFilters(it, filterCtx));
 
-  // 今日必读：按个性化排序分取前 3（反馈与偏好会微调排序）
-  const must = newsVisible.filter((it) => rankScore(it, ctx) >= 4).slice(0, 3);
-  const mustIds = new Set(must.map((it) => it.id));
-  const groups = groupOrderFor(newsVisible)
-    .map((tag) => ({ tag, list: newsVisible.filter((it) => !mustIds.has(it.id) && (it.tag ?? "其他") === tag) }))
-    .filter((g) => g.list.length > 0);
+    const newsVisible = sortByRank(newsItems.filter((it) => !isBelowMinScore(it, settings)), filterCtx);
+    const lowScore = sortByRank(newsItems.filter((it) => isBelowMinScore(it, settings)), filterCtx);
 
-  // 产品分组：按每个产品最新一条的时间倒序排列
-  const productGroups = [...new Set(productItems.map((it) => it.product!))]
-    .map((name) => {
-      const list = productItems
-        .filter((it) => it.product === name)
-        .sort((a, b) => ((b.date ?? "") > (a.date ?? "") ? 1 : -1));
-      return { name, list };
-    })
-    .sort((a, b) => ((b.list[0]?.date ?? "") > (a.list[0]?.date ?? "") ? 1 : -1));
+    const must = newsVisible.filter((it) => rankScore(it, filterCtx) >= 4).slice(0, 3);
+    const mustLinks = new Set(must.map((it) => it.link));
+    const groups = groupOrderFor(newsVisible)
+      .map((tag) => ({
+        tag,
+        list: newsVisible.filter((it) => !mustLinks.has(it.link) && (it.tag ?? "其他") === tag),
+      }))
+      .filter((g) => g.list.length > 0);
 
-  const card = (it: ItemRow) => (
-    <ItemCard
-      key={it.id}
-      item={it}
-      verdict={feedback.get(it.link) ?? null}
-      related={parseRelated(it.related)}
-    />
-  );
-  // 统计口径与页面一致：可见条目 + 折叠区低分条目 + 产品条目。
-  // 之前的 bug：未读数把被筛选隐藏的条目也数进去，出现「共 63 条但未读 68 条」
-  const displayed = [...newsVisible, ...lowScore, ...productItems];
-  const unreadCount = displayed.filter((it) => it.status === "unread").length;
-  const isFiltered = settings.minScore !== 3 || settings.unreadOnly || settings.hideDownvoted
-    || settings.blockedKeywords.length > 0 || settings.tags || settings.sources || settings.products;
+    const productGroups = [...new Set(productItems.map((it) => it.product!))]
+      .map((name) => {
+        const list = productItems
+          .filter((it) => it.product === name)
+          .sort((a, b) => ((b.date ?? "") > (a.date ?? "") ? 1 : -1));
+        return { name, list };
+      })
+      .sort((a, b) => ((b.list[0]?.date ?? "") > (a.list[0]?.date ?? "") ? 1 : -1));
+
+    const displayed = [...newsVisible, ...lowScore, ...productItems];
+    const unreadLinks = displayed
+      .filter((it) => itemStatusOf(it.link, state.status) === "unread")
+      .map((it) => it.link);
+
+    return { items, productGroups, must, groups, lowScore, displayed, unreadLinks };
+  }, [payload, filterCtx, settings, state.status]);
+
+  if (!payload && !error) return <Loading />;
+
+  if (error && !payload) {
+    return (
+      <div className="rounded-2xl border border-rose-200 bg-white p-6 text-sm text-rose-700 shadow-soft">
+        <p className="font-medium">暂时无法加载今日简报</p>
+        <p className="mt-1 text-xs text-muted">{error}</p>
+      </div>
+    );
+  }
+
+  const latestIssue = payload?.issue ?? null;
+  const isFiltered =
+    settings.minScore !== 3 ||
+    settings.unreadOnly ||
+    settings.hideDownvoted ||
+    settings.blockedKeywords.length > 0 ||
+    settings.tags ||
+    settings.sources ||
+    settings.products;
+
+  const card = (it: BriefItem) => <ItemCard key={it.link} item={it} />;
 
   return (
     <div className="min-w-0">
-      {/* 晨报 Hero：刊号 + 统计 + 入口 */}
       <section className="animate-rise overflow-hidden rounded-3xl border border-amber-200/60 bg-gradient-to-b from-white via-white to-amber-50/50 shadow-soft">
         <div className="flex flex-col gap-5 p-6 sm:p-8">
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -107,14 +134,18 @@ export default async function Home() {
             </p>
             <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
               <span className="rounded-full border border-line bg-white px-2.5 py-1">
-                共 {displayed.length} 条
+                共 {view.displayed.length} 条
               </span>
-              {unreadCount > 0 && latestIssue ? (
-                <MarkAllReadButton scope={{ issue: latestIssue }} count={unreadCount} label="今日看完" />
+              {view.unreadLinks.length > 0 ? (
+                <MarkAllReadButton
+                  links={view.unreadLinks}
+                  scopeLabel={latestIssue ? `${latestIssue} 期` : "当前页面"}
+                  label="今日看完"
+                />
               ) : null}
-              {unreadCount > 0 ? (
+              {view.unreadLinks.length > 0 ? (
                 <span className="rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-amber-800">
-                  {unreadCount} 条未读
+                  {view.unreadLinks.length} 条未读
                 </span>
               ) : null}
               {isFiltered ? (
@@ -153,47 +184,40 @@ export default async function Home() {
         </div>
       </section>
 
-      {items.length === 0 && (
+      {view.items.length === 0 && (
         <p className="mt-6 text-sm text-muted">
-          数据库还是空的。先在 web 目录运行 <code className="rounded bg-paper-deep px-1.5 py-0.5">npm run seed</code> 导入数据。
+          还没有简报数据。请运行 <code className="rounded bg-paper-deep px-1.5 py-0.5">node brief.mjs</code> 生成数据分片。
         </p>
       )}
 
-      {must.length > 0 && (
+      {view.must.length > 0 && (
         <section className="mt-10">
           <header className="flex items-end justify-between">
             <div className="flex items-center gap-2">
               <IconSparkles className="h-4 w-4 text-amber-600" />
               <h2 className="font-serif text-xl font-semibold tracking-tight text-ink">今日必读</h2>
             </div>
-            <span className="text-[11px] text-muted">按兴趣分与你的反馈排序</span>
+            <span className="text-[11px] text-muted">按兴趣分与你的本地反馈实时排序</span>
           </header>
           <div className="mt-4 grid auto-rows-min grid-cols-1 gap-4 md:grid-cols-3">
-            {must.map((it, i) => (
-              <ItemCard
-                key={it.id}
-                item={it}
-                rank={i + 1}
-                variant="featured"
-                verdict={feedback.get(it.link) ?? null}
-                related={parseRelated(it.related)}
-              />
+            {view.must.map((it, i) => (
+              <ItemCard key={it.link} item={it} rank={i + 1} variant="featured" />
             ))}
           </div>
         </section>
       )}
 
-      {productGroups.length > 0 && (
+      {view.productGroups.length > 0 && (
         <section className="mt-12">
           <header className="flex items-end justify-between">
             <div className="flex items-center gap-2">
               <IconCpu className="h-4 w-4 text-indigo-600" />
               <h2 className="font-serif text-xl font-semibold tracking-tight text-ink">产品追踪</h2>
             </div>
-            <span className="text-[11px] text-muted">{productGroups.length} 个产品 · 第一手发布</span>
+            <span className="text-[11px] text-muted">{view.productGroups.length} 个产品 · 第一手发布</span>
           </header>
           <div className="mt-4 grid auto-rows-min grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {productGroups.map((g) => (
+            {view.productGroups.map((g) => (
               <div key={g.name} className="min-w-0 rounded-2xl border border-line bg-white p-4 shadow-soft">
                 <div className="flex items-center justify-between gap-2">
                   <h3 className="text-sm font-semibold tracking-tight text-ink">{g.name}</h3>
@@ -203,13 +227,7 @@ export default async function Home() {
                 </div>
                 <div className="mt-1 divide-y divide-line/60">
                   {g.list.slice(0, 3).map((it) => (
-                    <ItemCard
-                      key={it.id}
-                      item={it}
-                      variant="compact"
-                      verdict={feedback.get(it.link) ?? null}
-                      related={parseRelated(it.related)}
-                    />
+                    <ItemCard key={it.link} item={it} variant="compact" />
                   ))}
                 </div>
               </div>
@@ -218,7 +236,7 @@ export default async function Home() {
         </section>
       )}
 
-      {groups.map((g) => (
+      {view.groups.map((g) => (
         <section key={g.tag} className="mt-12">
           <header className="flex items-end justify-between border-b border-line pb-3">
             <h2 className="font-serif text-xl font-semibold tracking-tight text-ink">{g.tag}</h2>
@@ -230,16 +248,16 @@ export default async function Home() {
         </section>
       ))}
 
-      {lowScore.length > 0 && (
+      {view.lowScore.length > 0 && (
         <details className="group mt-12 rounded-2xl border border-line bg-white/60">
           <summary className="flex cursor-pointer select-none items-center justify-between px-5 py-4 text-sm text-muted hover:text-ink">
             <span>
-              已按兴趣分过滤 <span className="font-semibold text-ink">{lowScore.length}</span> 条低分条目
+              已按兴趣分过滤 <span className="font-semibold text-ink">{view.lowScore.length}</span> 条低分条目
             </span>
             <IconChevronDown className="h-4 w-4 transition-transform group-open:rotate-180" />
           </summary>
           <div className="flex min-w-0 flex-col gap-4 px-5 pb-5">
-            {lowScore.map(card)}
+            {view.lowScore.map(card)}
           </div>
         </details>
       )}

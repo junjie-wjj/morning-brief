@@ -2,16 +2,25 @@ name: daily-brief
 
 on:
   schedule:
-    - cron: '0 23 * * *'   # UTC 23:00 = 北京时间早上 07:00（GitHub 定时可能有十几分钟延迟）
-  workflow_dispatch:        # 允许在 Actions 页面手动触发
+    - cron: '0 23 * * *'   # UTC 23:00 = 北京时间早上 07:00
+  workflow_dispatch:
     inputs:
       skip_points:
-        description: '跳过原文精简版（快速验证整条管线）'
+        description: '跳过原文精简版（快速跑一次抓取）'
         type: boolean
         default: false
+      ui_only:
+        description: '仅重构建静态界面（复用已有数据，不抓新闻、不调 LLM）'
+        type: boolean
+        default: false
+  push:
+    branches: [main]
+    paths:
+      - 'web/**'
+      - '.github/workflows/daily.yml'
 
 permissions:
-  contents: read
+  contents: write
   pages: write
   id-token: write
 
@@ -24,35 +33,101 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-node@v4
         with:
           node-version: 24
           cache: npm
           cache-dependency-path: web/package-lock.json
-      - name: 安装 web 依赖（导出偏好与同步数据库共用）
-        run: npm ci
-        working-directory: web
-      - name: 导出反馈偏好（用于偏好搜索）
-        continue-on-error: true   # 没有反馈或读库失败时，brief.mjs 会沿用固定搜索词
-        run: npm run export:preferences
-        working-directory: web
+
+      - name: 拉取历史数据分片（data-store 分支，首次 Fork 自动跳过）
+        shell: bash
+        run: |
+          mkdir -p prev-data
+          if git fetch origin data-store --depth=1 2>/dev/null; then
+            git archive FETCH_HEAD | tar -x -C prev-data
+            echo "✓ 已恢复历史分片"
+          else
+            echo "ℹ 首次运行（尚无 data-store 分支），将从零建立分片"
+          fi
+
+      - name: 决定本次是否执行抓取管线
+        id: mode
+        shell: bash
+        run: |
+          if [[ "${{ github.event_name }}" == "push" && -f "prev-data/latest.json" ]]; then
+            echo "scrape=false" >> "$GITHUB_OUTPUT"
+          elif [[ "${{ github.event_name }}" == "workflow_dispatch" && "${{ inputs.ui_only }}" == "true" && -f "prev-data/latest.json" ]]; then
+            echo "scrape=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "scrape=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: 拉取站长私有 Gist 偏好（可选，未配置自动跳过）
+        if: steps.mode.outputs.scrape == 'true'
+        continue-on-error: true
+        run: node scripts/fetch-gist-prefs.mjs
         env:
-          LIBSQL_URL: ${{ secrets.LIBSQL_URL }}
-          LIBSQL_AUTH_TOKEN: ${{ secrets.LIBSQL_AUTH_TOKEN }}
-      - run: node brief.mjs
+          GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
+          GIST_ID: ${{ secrets.GIST_ID }}
+
+      - name: 运行增量抓取与 AI 加工管线
+        if: steps.mode.outputs.scrape == 'true'
+        run: node brief.mjs
         env:
           LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+          LLM_BASE_URL: ${{ secrets.LLM_BASE_URL }}
+          LLM_MODEL: ${{ secrets.LLM_MODEL }}
+          LLM_MODEL_FALLBACKS: ${{ secrets.LLM_MODEL_FALLBACKS }}
           POINTS_ENABLED: ${{ inputs.skip_points && '0' || '1' }}
-      - name: 同步最新数据到云端应用数据库（Turso）
-        continue-on-error: true   # 即使这步失败，静态简报照常发布
-        run: npm run seed:cloud
-        working-directory: web
+          PREV_DATA_DIR: prev-data
+          SITE_DATA_DIR: site-data
+
+      - name: 持久化历史分片到 data-store 孤儿分支（不污染 main 历史）
+        if: steps.mode.outputs.scrape == 'true'
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          TMP_DIR=$(mktemp -d)
+          cp -r site-data/* "$TMP_DIR/"
+          cd "$TMP_DIR"
+          git init -b data-store
+          git add -A
+          git commit -m "data: update shards $(date -u +%Y-%m-%d)"
+          git push --force "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" data-store:data-store
         env:
-          LIBSQL_URL: ${{ secrets.LIBSQL_URL }}
-          LIBSQL_AUTH_TOKEN: ${{ secrets.LIBSQL_AUTH_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: 准备前端静态数据（仅发布公开阅读所需的分片）
+        shell: bash
+        run: |
+          SRC_DIR="site-data"
+          if [[ "${{ steps.mode.outputs.scrape }}" != "true" ]]; then
+            SRC_DIR="prev-data"
+          fi
+          rm -rf web/public/data
+          mkdir -p web/public/data/issues
+          cp "$SRC_DIR/manifest.json" web/public/data/
+          cp "$SRC_DIR/latest.json" web/public/data/
+          cp "$SRC_DIR"/issues/*.json web/public/data/issues/ 2>/dev/null || true
+
+      - name: 构建纯静态前端（自动适配当前仓库名子路径）
+        working-directory: web
+        shell: bash
+        run: |
+          npm ci
+          REPO_NAME="${GITHUB_REPOSITORY#*/}"
+          if [[ "$REPO_NAME" == *.github.io ]]; then
+            BASE_PATH=""
+          else
+            BASE_PATH="/$REPO_NAME"
+          fi
+          NEXT_PUBLIC_BASE_PATH="$BASE_PATH" npm run build
+
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: docs
+          path: web/out
 
   deploy:
     needs: build

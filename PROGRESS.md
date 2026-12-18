@@ -1075,3 +1075,40 @@ items 表建 idx_issue / idx_dup / idx_date 三个索引（云端已建 + initSc
 验证：`node --test` 109/109、`npx tsc --noEmit`、`npm run lint`、`npm run build` 全部通过；
 临时库实测 `getPreferenceStats` 多条反馈按计数累加且删条目后保留来源偏置、`getInsights` 搜索词截断至 5 个、
 `seed.mjs` 在全新空库自动建 `settings` 表、`proxy.ts` 放行全部 PWA 资源并继续保护页面与 API。
+
+## 方案 A 架构大重构：纯 GitHub 极简静态分片 + Local-First + 极致性能（2026-12-18）
+
+### 动机（第一性原理重审）
+
+此前架构（GitHub Actions + 智谱 + Turso + Netlify SSR）存在双重死锁：
+1. 他人自部署需注册 4 个平台、配置 5–7 个密钥，门槛过高；
+2. 开放直接访问又会撞上 Netlify 免费月度 300 积分上限，且单用户数据库被迫整站锁密码导致访客无法体验。
+
+实测生产数据发现：每日有效新闻数据仅 **5.7 KB（gzip）**，却用 271–306 KB 的动态 SSR HTML 和 ~3s TTFB 承载。
+将「1 天写 1 次的全员只读新闻」与「每人 <5 KB 的私有状态」彻底解耦后，全部矛盾同时消失。
+
+### 核心改造清单
+
+1. **增量管线与分片引擎**（`lib/shards.mjs`、`brief.mjs`）：
+   - 新增 35 天 `seen-index.json` 增量跳过：已加工过的链接直接复用摘要/打分/精简版，只把全新链接送去 LLM；
+   - `POINTS_MAX_ITEMS` 默认聚焦 Top 3「今日必读」；12 个产品源由串行改为 4 并发池；
+   - `withTimeout` / `chat` 接入 `AbortController` 超时真中断，不再遗留孤儿重试污染 429；
+   - 写出按月静态分片：`manifest.json`（1.0 KB gzip）、`latest.json`（5.7 KB gzip）、`issues/YYYY-MM.json`（72–117 KB gzip）、`seen-index.json`、`pipeline-state.json`（OpenRouter 跨天 diff 无数据库独立运行）。
+2. **浏览器 Local-First + 极速加载层**（`web/lib/*`、`web/app/*`、`web/public/sw.js`）：
+   - Next.js 升级至 **16.5.3**（消除旧版安全拦截），启用 `output: "export"` + `trailingSlash: true` + 动态 `NEXT_PUBLIC_BASE_PATH` 自动适配仓库子路径，补齐 `.nojekyll`；
+   - `<head>` 内联并行预加载 `data/latest.json`（与 JS bundle 并行，消除瀑布 RTT）；
+   - 升级真实缓存 Service Worker：`_next/static` 与往月分片 **Cache-First**，`latest.json` / `manifest.json` / HTML 采用 **Stale-While-Revalidate**（二次打开 0ms 秒出，后台有新刊自动广播 `DATA_UPDATED` 静默刷新）；
+   - 首页/历史/稍后读/设置四大页面全面改为浏览器本地 0ms 交互（已读、稍后读、👍/👎 实时重排与画像、屏蔽词、历史按月懒加载与毫秒级高亮搜索）；
+   - 设置页新增「JSON 导入导出」+「私有 GitHub Gist 点对点双向同步」（双设备按条目时间戳无损合并），配套 `scripts/fetch-gist-prefs.mjs` 供 `daily.yml` 可选拉取站长偏好。
+3. **纯 GitHub CI/CD + Docker 一键自托管 + 历史无损迁移**：
+   - `.github/workflows/daily.yml` 合一：每日 07:00 增量出刊并写入独立 `data-store` 孤儿分支（不污染 `main` 历史），改动 `web/**` 推送时复用 `data-store` 45 秒自动部署 GitHub Pages；
+   - 新增 `.github/workflows/ci.yml` 自动化质量门禁（单测 + tsc + eslint + 静态导出）；
+   - 新增 `Dockerfile` + `docker-compose.yml` + `scripts/docker-entry.mjs` 单容器一键自托管；
+   - 移除 Netlify（`netlify.toml`、`deploy-web.yml`）与旧服务端 API/登录门/数据库运行时依赖；
+   - 通过 `scripts/migrate-turso-to-shards.mjs` 将线上 Turso 全量 **2,022 条历史资讯（2026-10 / 11 / 12 三个月，最新期 2026-12-18）** 无损迁入 `data-store` 分片，个人 40 条阅读状态与 121 条反馈导出至 `web/data/migrated-user-state.json`（已 gitignore，可在新版设置页一键导入）。
+
+### 验收结果
+
+- `node --test lib/*.test.mjs web/lib/*.test.mjs`：**123/123 通过**（新增分片/增量/超时中断/Gist 转换/客户端筛选与双设备合并测试 14 条）；
+- `npx tsc --noEmit`、`npm run lint`、`NEXT_PUBLIC_BASE_PATH=/morning-brief npm run build` 干净环境一次性通过；
+- 模拟 `/morning-brief/` 子路径静态托管实测：首页 HTML 仅 **13.6 KB**、`latest.json` **5.7 KB gzip**、`manifest.json` **1.0 KB gzip**，全部页面、SW、PWA 清单、`.nojekyll` 与月分片均返回 200。

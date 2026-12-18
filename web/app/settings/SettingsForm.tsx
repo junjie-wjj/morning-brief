@@ -1,21 +1,9 @@
 "use client";
 
-import { useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
-import { WATCH_TOPICS, type Insights, type Settings } from "@/lib/db";
-
-const DEFAULTS: Settings = {
-  minScore: 3,
-  tags: null,
-  sources: null,
-  unreadOnly: false,
-  products: null,
-  blockedKeywords: [],
-  hideDownvoted: true,
-  blockMode: "hide",
-  dropLowScore: false,
-  watchTopics: null,
-};
+import { useState } from "react";
+import { DEFAULT_SETTINGS, WATCH_TOPICS, type FilterOptions, type Insights, type Settings } from "@/lib/types";
+import { useAppStore } from "../providers";
+import SyncSection from "../components/SyncSection";
 
 type MultiField = "tags" | "sources" | "products";
 
@@ -69,18 +57,15 @@ export default function SettingsForm({
   initial,
   options,
   insights,
-  authEnabled = false,
 }: {
   initial: Settings;
-  options: { tags: string[]; sources: string[]; products: string[] };
-  insights?: Insights;
-  authEnabled?: boolean;
+  options: FilterOptions;
+  insights: Insights;
 }) {
-  const router = useRouter();
+  const { saveSettings, syncConfig } = useAppStore();
   const [s, setS] = useState<Settings>(initial);
   const [keywords, setKeywords] = useState(initial.blockedKeywords.join("\n"));
   const [saved, setSaved] = useState(false);
-  const [pending, startTransition] = useTransition();
 
   const chosen = (field: MultiField, all: string[]) => {
     const v = s[field];
@@ -91,59 +76,49 @@ export default function SettingsForm({
     const set = chosen(field, all);
     if (set.has(value)) set.delete(value);
     else set.add(value);
-    // 全选等价于「不限」，存 null 更省心（以后新增分类/来源也会自动包含）
     setS({ ...s, [field]: set.size === all.length ? null : [...set] });
   }
 
-  async function save(next: Settings, keywordText: string = keywords) {
+  function save(next: Settings, keywordText: string = keywords) {
     const parsed = keywordText.split(/[\n,，]/).map((k) => k.trim()).filter(Boolean);
-    const payload = { ...next, blockedKeywords: parsed };
-    const res = await fetch("/api/settings", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    });
-    if (!res.ok) return;
+    const payload: Settings = { ...next, blockedKeywords: parsed };
+    saveSettings(payload);
     setS(payload);
     setSaved(true);
     setTimeout(() => setSaved(false), 2000);
-    startTransition(() => router.refresh());
-  }
-
-  async function logout() {
-    await fetch("/api/auth", { method: "DELETE" });
-    router.replace("/login");
   }
 
   return (
     <div className="mt-6 space-y-4">
-      {insights ? (
-        <Section
-          title="系统眼中的你"
-          hint="根据你的 👍/👎 统计出的偏好画像与阅读概况；多点赞踩就会越准，删除条目不影响这里的记忆。"
-        >
-          <div className="space-y-3">
-            {insights.searchTerms.length > 0 ? (
-              <div className="flex flex-wrap items-center gap-1.5 text-xs">
-                <span className="text-muted">每日主动搜索：</span>
-                {insights.searchTerms.map((t) => (
-                  <span
-                    key={t.kind + t.term}
-                    className="rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-emerald-700"
-                    title={t.kind === "tag" ? `分类「${t.label}」净赞 ≥2 触发` : `产品「${t.label}」净赞 ≥2 触发`}
-                  >
-                    {t.term}
-                  </span>
-                ))}
-              </div>
-            ) : (
-              <p className="text-xs text-muted">还没有触发偏好搜索（同一主题净赞 ≥2 才启用）。</p>
-            )}
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div>
-                <p className="text-xs font-medium text-ink-soft">分类偏好（👍/👎）</p>
-                <div className="mt-1.5 space-y-1">
-                  {insights.tags.slice(0, 6).map((t) => {
+      <Section
+        title="系统眼中的你"
+        hint="根据你的 👍/👎 统计出的本地偏好画像与阅读概况：立刻作用于你的页面排序与「今日必读」；Fork 部署并绑定 Gist 后，净赞 ≥2 的主题还会在次日 07:00 自动扩搜。"
+      >
+        <div className="space-y-3">
+          {insights.searchTerms.length > 0 ? (
+            <div className="flex flex-wrap items-center gap-1.5 text-xs">
+              <span className="text-muted">高偏好主题（次日扩搜候选）：</span>
+              {insights.searchTerms.map((t) => (
+                <span
+                  key={t.kind + t.term}
+                  className="rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-emerald-700"
+                  title={t.kind === "tag" ? `分类「${t.label}」净赞 ≥2 触发` : `产品「${t.label}」净赞 ≥2 触发`}
+                >
+                  {t.term}
+                </span>
+              ))}
+            </div>
+          ) : (
+            <p className="text-xs text-muted">还没有高偏好主题（同一主题净赞 ≥2 才触发，当前赞踩已即时影响本地排序）。</p>
+          )}
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div>
+              <p className="text-xs font-medium text-ink-soft">分类偏好（👍/👎）</p>
+              <div className="mt-1.5 space-y-1">
+                {insights.tags.length === 0 ? (
+                  <p className="text-xs text-muted">暂无反馈</p>
+                ) : (
+                  insights.tags.slice(0, 6).map((t) => {
                     const net = t.up - t.down;
                     return (
                       <div key={t.tag} className="flex items-center gap-2 text-xs">
@@ -159,13 +134,17 @@ export default function SettingsForm({
                         </span>
                       </div>
                     );
-                  })}
-                </div>
+                  })
+                )}
               </div>
-              <div>
-                <p className="text-xs font-medium text-ink-soft">产品偏好（👍/👎）</p>
-                <div className="mt-1.5 space-y-1">
-                  {insights.products.slice(0, 6).map((p) => {
+            </div>
+            <div>
+              <p className="text-xs font-medium text-ink-soft">产品偏好（👍/👎）</p>
+              <div className="mt-1.5 space-y-1">
+                {insights.products.length === 0 ? (
+                  <p className="text-xs text-muted">暂无反馈</p>
+                ) : (
+                  insights.products.slice(0, 6).map((p) => {
                     const net = p.up - p.down;
                     return (
                       <div key={p.name} className="flex items-center gap-2 text-xs">
@@ -181,17 +160,18 @@ export default function SettingsForm({
                         </span>
                       </div>
                     );
-                  })}
-                </div>
+                  })
+                )}
               </div>
             </div>
-            <p className="border-t border-line pt-2 text-xs text-muted">
-              阅读概况：库存 {insights.reading.total} 条 · 已读 {insights.reading.read} · 稍后读 {insights.reading.later} · 未读 {insights.reading.unread}
-              ｜ 反馈 {insights.reading.ups} 赞 / {insights.reading.downs} 踩
-            </p>
           </div>
-        </Section>
-      ) : null}
+          <p className="border-t border-line pt-2 text-xs text-muted">
+            阅读概况：库存 {insights.reading.total} 条 · 已读 {insights.reading.read} · 稍后读 {insights.reading.later} · 未读 {insights.reading.unread}
+            ｜ 反馈 {insights.reading.ups} 赞 / {insights.reading.downs} 踩
+          </p>
+        </div>
+      </Section>
+
       <Section title="兴趣分下限" hint="低于这个分数的资讯会收进首页底部的折叠区；产品追踪不受影响。">
         <div className="flex flex-wrap gap-2">
           {[
@@ -248,19 +228,24 @@ export default function SettingsForm({
         </div>
       </Section>
 
-      <Section title="关注方向" hint="每天固定搜索这些主题并监控 OpenRouter 免费模型上下架。不勾选表示全部启用；修改后明天早上的更新生效。">
+      <Section
+        title="关注方向（自部署流水线生效）"
+        hint={`控制每日固定搜索与 OpenRouter 免费模型监控。${syncConfig ? "已绑定 Gist，保存后次日 07:00 生效。" : "需 Fork 自部署并绑定私有 Gist 后对次日抓取生效。"}`}
+      >
         <div className="flex flex-wrap gap-2">
           {WATCH_TOPICS.map((topic) => {
             const on = s.watchTopics === null || s.watchTopics.includes(topic);
             return (
-              <Chip key={topic} checked={on} onChange={() => {
-                const set = new Set(s.watchTopics ?? WATCH_TOPICS);
-                if (set.has(topic)) set.delete(topic);
-                else set.add(topic);
-                // 全选等价于「不限」，存 null；全不选同样存 null 但语义是"至少保留全部"
-                // ——空列表在流水线侧按"全部启用"处理，避免一次误操作把搜索全关掉
-                setS({ ...s, watchTopics: set.size === WATCH_TOPICS.length ? null : [...set] });
-              }}>
+              <Chip
+                key={topic}
+                checked={on}
+                onChange={() => {
+                  const set = new Set(s.watchTopics ?? WATCH_TOPICS);
+                  if (set.has(topic)) set.delete(topic);
+                  else set.add(topic);
+                  setS({ ...s, watchTopics: set.size === WATCH_TOPICS.length ? null : [...set] });
+                }}
+              >
                 {topic}
               </Chip>
             );
@@ -301,13 +286,13 @@ export default function SettingsForm({
                   : "border-line bg-white text-ink-soft hover:border-rose-300"
               }`}
             >
-              彻底不抓（不进档案）
+              彻底不抓（自部署次日省额度）
             </button>
           </div>
           <p className="mt-1.5 text-xs leading-5 text-muted">
             {s.blockMode === "drop"
-              ? "每日更新时命中词的条目在 AI 加工前直接丢弃（省额度），已入库的同类内容也会一并删除，历史页不再可见。删除不可恢复。"
-              : "被屏蔽的新闻照常抓取和存档，只是不出现在首页；历史页仍可查看与搜索，删词即恢复显示。"}
+              ? "自部署并绑定 Gist 时，每日更新在 AI 加工前直接丢弃命中条目并清理历史分片；仅访问公开站时等同于本地隐藏。"
+              : "被屏蔽的新闻保留在历史页，只在首页隐藏；删词立即恢复显示。"}
           </p>
         </div>
       </Section>
@@ -340,25 +325,32 @@ export default function SettingsForm({
               className="mt-0.5 h-4 w-4 rounded border-stone-300 accent-amber-600"
             />
             <span>
-              低分内容不入库（每日更新时兴趣分 ≤ 2 的资讯直接丢弃）
+              低分内容不入库（自部署流水线每日更新时兴趣分 ≤ 2 的资讯直接丢弃）
               <span className="block text-xs text-muted">
-                省下 AI 加工额度，垃圾内容不再进入首页折叠区和历史页；产品动态与未打分条目不受影响。开启后明日生效。
+                省下 AI 加工额度；产品动态与未打分条目豁免。
               </span>
             </span>
           </label>
         </div>
       </Section>
 
+      <SyncSection />
+
       <div className="sticky bottom-4 flex items-center gap-3 rounded-2xl border border-line bg-white/90 p-3 shadow-lift backdrop-blur">
         <button
+          type="button"
           onClick={() => save(s)}
-          disabled={pending}
-          className="rounded-xl bg-ink px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-stone-700 disabled:opacity-60"
+          className="rounded-xl bg-ink px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-stone-700"
         >
           保存设置
         </button>
         <button
-          onClick={() => { setS(DEFAULTS); setKeywords(""); save(DEFAULTS, ""); }}
+          type="button"
+          onClick={() => {
+            setS(DEFAULT_SETTINGS);
+            setKeywords("");
+            save(DEFAULT_SETTINGS, "");
+          }}
           className="rounded-xl border border-line bg-white px-4 py-2.5 text-sm text-ink-soft transition-colors hover:bg-paper-deep"
         >
           恢复默认
@@ -367,16 +359,8 @@ export default function SettingsForm({
           aria-live="polite"
           className={`text-sm font-medium text-emerald-700 transition-opacity ${saved ? "opacity-100" : "opacity-0"}`}
         >
-          已保存
+          已保存（0ms 本地生效）
         </span>
-        {authEnabled ? (
-          <button
-            onClick={logout}
-            className="ml-auto text-xs text-muted transition-colors hover:text-rose-600"
-          >
-            退出登录
-          </button>
-        ) : null}
       </div>
     </div>
   );

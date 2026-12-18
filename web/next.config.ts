@@ -1,9 +1,14 @@
 import type { NextConfig } from "next";
 
+// GitHub Pages 项目站点部署在 /<repo> 子路径下，CI 通过 NEXT_PUBLIC_BASE_PATH 自动注入；
+// 本地开发或自定义根目录域名时留空即可。
+const basePath = (process.env.NEXT_PUBLIC_BASE_PATH ?? "").replace(/\/+$/, "");
+
 const nextConfig: NextConfig = {
-  // 关闭 Next 16 的实验性缓存组件：本项目每次请求都要读最新数据库状态，
-  // 用经典 SSR（force-dynamic）最稳，部署平台兼容性也最好
-  cacheComponents: false,
+  output: "export",
+  trailingSlash: true,
+  basePath: basePath || undefined,
+  images: { unoptimized: true },
   turbopack: {
     rules: {
       "*.css": {

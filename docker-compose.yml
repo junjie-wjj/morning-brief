@@ -1,0 +1,15 @@
+services:
+  morning-brief:
+    build: .
+    container_name: morning-brief
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    env_file:
+      - .env
+    environment:
+      - SITE_DATA_DIR=/app/data
+      - PREV_DATA_DIR=/app/data
+      - PORT=3000
+    volumes:
+      - ./docker-data:/app/data

@@ -1,0 +1,343 @@
+// 浏览器端 0ms 筛选、个性化排序、偏好画像计算与双设备状态合并的纯逻辑。
+// 只使用 `import type`，无任何 DOM/Next.js 依赖，可直接被 Node 24 `node --test` 运行。
+import type {
+  BriefItem,
+  FeedbackEntry,
+  Insights,
+  ItemStatus,
+  PreferenceStats,
+  Settings,
+  UserState,
+} from "./types";
+
+const DEFAULT_SETTINGS_FALLBACK: Settings = {
+  minScore: 3,
+  tags: null,
+  sources: null,
+  unreadOnly: false,
+  products: null,
+  blockedKeywords: [],
+  hideDownvoted: true,
+  blockMode: "hide",
+  dropLowScore: false,
+  watchTopics: null,
+};
+
+// 与流水线 lib/preferences.mjs 保持一致
+const TAG_SEARCH_QUERIES: Record<string, string> = {
+  福利资源: "free LLM API",
+  模型发布: "new AI model",
+  研究进展: "AI research paper",
+};
+
+export function createEmptyUserState(now = new Date().toISOString()): UserState {
+  return {
+    version: 1,
+    updatedAt: now,
+    status: {},
+    statusUpdatedAt: {},
+    feedback: {},
+    deleted: [],
+    settings: { ...DEFAULT_SETTINGS_FALLBACK },
+    settingsUpdatedAt: "",
+  };
+}
+
+/** 容错归一化：解析损坏/旧版/外部导入的 JSON 时，保证结构合法绝不崩溃 */
+export function normalizeUserState(raw: unknown): UserState {
+  const base = createEmptyUserState();
+  if (!raw || typeof raw !== "object") return base;
+  const r = raw as Record<string, unknown>;
+
+  const status: Record<string, ItemStatus> = {};
+  if (r.status && typeof r.status === "object") {
+    for (const [link, val] of Object.entries(r.status as Record<string, unknown>)) {
+      if (val === "read" || val === "later" || val === "unread") status[link] = val;
+    }
+  }
+
+  const statusUpdatedAt: Record<string, string> = {};
+  if (r.statusUpdatedAt && typeof r.statusUpdatedAt === "object") {
+    for (const [link, val] of Object.entries(r.statusUpdatedAt as Record<string, unknown>)) {
+      if (typeof val === "string") statusUpdatedAt[link] = val;
+    }
+  }
+
+  const feedback: Record<string, FeedbackEntry> = {};
+  if (r.feedback && typeof r.feedback === "object") {
+    for (const [link, val] of Object.entries(r.feedback as Record<string, unknown>)) {
+      if (!val || typeof val !== "object") continue;
+      const e = val as Record<string, unknown>;
+      if (e.verdict !== "up" && e.verdict !== "down") continue;
+      feedback[link] = {
+        verdict: e.verdict,
+        updatedAt: typeof e.updatedAt === "string" ? e.updatedAt : base.updatedAt,
+        tag: typeof e.tag === "string" ? e.tag : null,
+        product: typeof e.product === "string" ? e.product : null,
+        source: typeof e.source === "string" ? e.source : null,
+      };
+    }
+  }
+
+  const deleted = Array.isArray(r.deleted)
+    ? [...new Set(r.deleted.filter((x): x is string => typeof x === "string" && x.length > 0))]
+    : [];
+
+  const s = (r.settings && typeof r.settings === "object" ? r.settings : {}) as Record<string, unknown>;
+  const strArrOrNull = (v: unknown) =>
+    Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : null;
+  const settings: Settings = {
+    minScore: typeof s.minScore === "number" && Number.isInteger(s.minScore) && s.minScore >= 1 && s.minScore <= 5
+      ? s.minScore
+      : DEFAULT_SETTINGS_FALLBACK.minScore,
+    tags: strArrOrNull(s.tags),
+    sources: strArrOrNull(s.sources),
+    unreadOnly: typeof s.unreadOnly === "boolean" ? s.unreadOnly : false,
+    products: strArrOrNull(s.products),
+    blockedKeywords: Array.isArray(s.blockedKeywords)
+      ? s.blockedKeywords.filter((x): x is string => typeof x === "string" && x.trim().length > 0)
+      : [],
+    hideDownvoted: typeof s.hideDownvoted === "boolean" ? s.hideDownvoted : true,
+    blockMode: s.blockMode === "drop" ? "drop" : "hide",
+    dropLowScore: typeof s.dropLowScore === "boolean" ? s.dropLowScore : false,
+    watchTopics: strArrOrNull(s.watchTopics),
+  };
+
+  return {
+    version: 1,
+    updatedAt: typeof r.updatedAt === "string" ? r.updatedAt : base.updatedAt,
+    status,
+    statusUpdatedAt,
+    feedback,
+    deleted,
+    settings,
+    settingsUpdatedAt: typeof r.settingsUpdatedAt === "string" ? r.settingsUpdatedAt : "",
+  };
+}
+
+/**
+ * 双设备离线并发合并（手机与电脑各自修改不同条目时不互相覆盖）：
+ * - status：逐条比较 statusUpdatedAt，取较新者（缺失时间戳时合并非 unread）
+ * - feedback：逐条比较 entry.updatedAt，取较新者
+ * - deleted：取并集（删除操作单调收敛）
+ * - settings：比较 settingsUpdatedAt（回退 updatedAt），取较新者
+ */
+export function mergeUserStates(localRaw: UserState, remoteRaw: UserState): UserState {
+  const local = normalizeUserState(localRaw);
+  const remote = normalizeUserState(remoteRaw);
+
+  const status: Record<string, ItemStatus> = {};
+  const statusUpdatedAt: Record<string, string> = {};
+  const allStatusLinks = new Set([...Object.keys(local.status), ...Object.keys(remote.status)]);
+  for (const link of allStatusLinks) {
+    const ls = local.status[link];
+    const rs = remote.status[link];
+    const lt = local.statusUpdatedAt?.[link] ?? "";
+    const rt = remote.statusUpdatedAt?.[link] ?? "";
+    if (ls && !rs) {
+      status[link] = ls;
+      if (lt) statusUpdatedAt[link] = lt;
+    } else if (!ls && rs) {
+      status[link] = rs;
+      if (rt) statusUpdatedAt[link] = rt;
+    } else if (ls && rs) {
+      if (rt > lt) {
+        status[link] = rs;
+        if (rt) statusUpdatedAt[link] = rt;
+      } else {
+        status[link] = ls;
+        if (lt) statusUpdatedAt[link] = lt;
+      }
+    }
+  }
+
+  const feedback: Record<string, FeedbackEntry> = {};
+  const allFbLinks = new Set([...Object.keys(local.feedback), ...Object.keys(remote.feedback)]);
+  for (const link of allFbLinks) {
+    const lf = local.feedback[link];
+    const rf = remote.feedback[link];
+    if (lf && !rf) feedback[link] = lf;
+    else if (!lf && rf) feedback[link] = rf;
+    else if (lf && rf) feedback[link] = rf.updatedAt > lf.updatedAt ? rf : lf;
+  }
+
+  const deleted = [...new Set([...local.deleted, ...remote.deleted])];
+
+  const lSetTs = local.settingsUpdatedAt || "";
+  const rSetTs = remote.settingsUpdatedAt || "";
+  const takeRemoteSettings = rSetTs > lSetTs;
+  const settings = takeRemoteSettings ? remote.settings : local.settings;
+  const settingsUpdatedAt = takeRemoteSettings ? rSetTs : lSetTs;
+
+  const updatedAt = [local.updatedAt, remote.updatedAt].sort().pop() || new Date().toISOString();
+
+  return {
+    version: 1,
+    updatedAt,
+    status,
+    statusUpdatedAt,
+    feedback,
+    deleted,
+    settings,
+    settingsUpdatedAt,
+  };
+}
+
+/** 根据用户反馈快照计算分类/来源偏置（与原服务端公式一致，每赞 +0.4、每踩 -0.8，封顶 ±2） */
+export function computePreferenceStats(feedback: Record<string, FeedbackEntry>): PreferenceStats {
+  const tagBias = new Map<string, number>();
+  const sourceBias = new Map<string, number>();
+
+  const bump = (map: Map<string, number>, key: string | null, delta: number) => {
+    if (!key) return;
+    map.set(key, (map.get(key) ?? 0) + delta);
+  };
+
+  for (const entry of Object.values(feedback)) {
+    const delta = entry.verdict === "up" ? 0.4 : -0.8;
+    bump(tagBias, entry.tag, delta);
+    bump(sourceBias, entry.source, delta);
+  }
+
+  const clamp = (m: Map<string, number>) => {
+    for (const [k, v] of m) m.set(k, Math.max(-2, Math.min(2, Number(v.toFixed(4)))));
+  };
+  clamp(tagBias);
+  clamp(sourceBias);
+  return { tagBias, sourceBias };
+}
+
+export interface ClientFilterContext {
+  settings: Settings;
+  feedback: Record<string, FeedbackEntry>;
+  status: Record<string, ItemStatus>;
+  deleted: Set<string>;
+  stats: PreferenceStats;
+}
+
+export function buildFilterContext(state: UserState): ClientFilterContext {
+  return {
+    settings: state.settings,
+    feedback: state.feedback,
+    status: state.status,
+    deleted: new Set(state.deleted),
+    stats: computePreferenceStats(state.feedback),
+  };
+}
+
+export function itemStatusOf(link: string, statusMap: Record<string, ItemStatus>): ItemStatus {
+  return statusMap[link] ?? "unread";
+}
+
+export function titleMatchesBlocklist(item: BriefItem, keywords: string[]): boolean {
+  if (!keywords.length) return false;
+  const text = `${item.zh ?? ""} ${item.title}`.toLowerCase();
+  return keywords.some((k) => k && text.includes(k.toLowerCase()));
+}
+
+export function passesClientFilters(item: BriefItem, ctx: ClientFilterContext): boolean {
+  if (item.dupOf) return false;
+  if (ctx.deleted.has(item.link)) return false;
+
+  const { settings, feedback, status } = ctx;
+  if (settings.hideDownvoted && feedback[item.link]?.verdict === "down") return false;
+  if (settings.unreadOnly && itemStatusOf(item.link, status) !== "unread") return false;
+  if (titleMatchesBlocklist(item, settings.blockedKeywords)) return false;
+
+  if (item.product) {
+    return !settings.products || settings.products.includes(item.product);
+  }
+
+  if (settings.tags && !settings.tags.includes(item.tag ?? "其他")) return false;
+  if (settings.sources && !settings.sources.includes(item.source)) return false;
+  return true;
+}
+
+export function isBelowMinScore(item: BriefItem, settings: Settings): boolean {
+  return !item.product && item.score !== null && item.score < settings.minScore;
+}
+
+export function rankScore(item: BriefItem, ctx: ClientFilterContext): number {
+  const verdict = ctx.feedback[item.link]?.verdict;
+  return (item.score ?? 3)
+    + (item.tag ? (ctx.stats.tagBias.get(item.tag) ?? 0) : 0)
+    + (ctx.stats.sourceBias.get(item.source) ?? 0)
+    + (verdict === "up" ? 1.5 : verdict === "down" ? -3 : 0);
+}
+
+export function sortByRank(items: BriefItem[], ctx: ClientFilterContext): BriefItem[] {
+  return [...items].sort((a, b) =>
+    rankScore(b, ctx) - rankScore(a, ctx)
+    || (b.date ?? "").localeCompare(a.date ?? "")
+    || b.link.localeCompare(a.link),
+  );
+}
+
+/** 构造设置页「系统眼中的你」偏好画像与阅读概况（与流水线 selectSearchTerms 排序截断 5 条一致） */
+export function computeInsights(
+  items: BriefItem[],
+  state: UserState,
+  totalKnownItems?: number,
+): Insights {
+  const tagMap = new Map<string, { up: number; down: number }>();
+  const prodMap = new Map<string, { up: number; down: number }>();
+  let ups = 0;
+  let downs = 0;
+
+  for (const entry of Object.values(state.feedback)) {
+    if (entry.verdict === "up") ups++;
+    else downs++;
+    if (entry.tag) {
+      const cur = tagMap.get(entry.tag) ?? { up: 0, down: 0 };
+      if (entry.verdict === "up") cur.up++;
+      else cur.down++;
+      tagMap.set(entry.tag, cur);
+    }
+    if (entry.product) {
+      const cur = prodMap.get(entry.product) ?? { up: 0, down: 0 };
+      if (entry.verdict === "up") cur.up++;
+      else cur.down++;
+      prodMap.set(entry.product, cur);
+    }
+  }
+
+  const deletedSet = new Set(state.deleted);
+  const visible = items.filter((it) => !it.dupOf && !deletedSet.has(it.link));
+  const total = Math.max(visible.length, (totalKnownItems ?? visible.length) - deletedSet.size);
+  let read = 0;
+  let later = 0;
+  for (const [link, st] of Object.entries(state.status)) {
+    if (deletedSet.has(link)) continue;
+    if (st === "read") read++;
+    else if (st === "later") later++;
+  }
+  const unread = Math.max(0, total - read - later);
+
+  const candidates: { term: string; kind: "product" | "tag"; label: string; net: number; up: number }[] = [];
+  for (const [name, v] of prodMap) {
+    const net = v.up - v.down;
+    if (net >= 2) candidates.push({ term: name, kind: "product", label: name, net, up: v.up });
+  }
+  for (const [tag, v] of tagMap) {
+    const q = TAG_SEARCH_QUERIES[tag];
+    const net = v.up - v.down;
+    if (q && net >= 2) candidates.push({ term: q, kind: "tag", label: tag, net, up: v.up });
+  }
+  const byTerm = new Map<string, (typeof candidates)[number]>();
+  for (const c of candidates) {
+    const key = c.term.toLowerCase();
+    const prev = byTerm.get(key);
+    if (!prev || c.net > prev.net || (c.net === prev.net && c.up > prev.up)) byTerm.set(key, c);
+  }
+  const searchTerms = [...byTerm.values()]
+    .sort((a, b) => b.net - a.net || b.up - a.up || a.term.localeCompare(b.term))
+    .slice(0, 5)
+    .map(({ term, kind, label }) => ({ term, kind, label }));
+
+  return {
+    tags: [...tagMap.entries()].map(([tag, v]) => ({ tag, ...v })).sort((a, b) => (b.up - b.down) - (a.up - a.down)),
+    products: [...prodMap.entries()].map(([name, v]) => ({ name, ...v })).sort((a, b) => (b.up - b.down) - (a.up - a.down)),
+    reading: { total, read, later, unread, ups, downs },
+    searchTerms,
+  };
+}

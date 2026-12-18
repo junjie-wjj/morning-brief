@@ -1,11 +1,39 @@
-import { getFilterOptions, getInsights, getSettings } from "@/lib/db";
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import { computeInsights } from "@/lib/client-filters";
+import { fetchLatest, fetchManifest, getCachedLatest, getCachedManifest } from "@/lib/data-client";
+import type { FilterOptions, LatestPayload, ManifestPayload } from "@/lib/types";
+import { useAppStore } from "../providers";
 import SettingsForm from "./SettingsForm";
 import { IconSliders } from "../components/Icons";
 
-export const dynamic = "force-dynamic";
+const EMPTY_OPTIONS: FilterOptions = { tags: [], sources: [], products: [] };
 
-export default async function SettingsPage() {
-  const [settings, options, insights] = await Promise.all([getSettings(), getFilterOptions(), getInsights()]);
+export default function SettingsPage() {
+  const { hydrated, state, dataVersion } = useAppStore();
+  const [latest, setLatest] = useState<LatestPayload | null>(() => getCachedLatest());
+  const [manifest, setManifest] = useState<ManifestPayload | null>(() => getCachedManifest());
+
+  useEffect(() => {
+    let active = true;
+    Promise.all([fetchLatest(dataVersion > 0).catch(() => null), fetchManifest(dataVersion > 0).catch(() => null)]).then(
+      ([l, m]) => {
+        if (!active) return;
+        if (l) setLatest(l);
+        if (m) setManifest(m);
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, [dataVersion]);
+
+  const options = manifest?.filterOptions ?? latest?.filterOptions ?? EMPTY_OPTIONS;
+  const insights = useMemo(
+    () => computeInsights(latest?.items ?? [], state, manifest?.totalItems ?? latest?.items.length),
+    [latest, state, manifest],
+  );
 
   return (
     <div className="max-w-2xl">
@@ -16,14 +44,14 @@ export default async function SettingsPage() {
         </p>
         <h1 className="mt-1 font-serif text-2xl font-semibold tracking-tight text-ink">筛选设置</h1>
         <p className="mt-2 text-sm leading-6 text-muted">
-          设置只影响首页的显示，不会删除任何数据；关掉筛选即可恢复全部内容（历史页始终完整）。
+          设置实时保存在你的浏览器本地，只影响你自己的视图，不会干扰他人；开启私有 Gist 同步后可跨设备一致。
         </p>
       </header>
       <SettingsForm
-        initial={settings}
+        key={`${hydrated ? "h" : "s"}-${state.settingsUpdatedAt || "0"}`}
+        initial={state.settings}
         options={options}
         insights={insights}
-        authEnabled={Boolean(process.env.APP_PASSWORD?.trim())}
       />
     </div>
   );

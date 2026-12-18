@@ -1,24 +1,15 @@
 {
   "name": "web",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint",
-    "seed": "node scripts/seed.mjs",
-    "seed:cloud": "node scripts/seed.mjs --cloud",
-    "backfill": "node scripts/backfill.mjs",
-    "backfill:local": "node scripts/backfill.mjs --local",
-    "export:preferences": "node scripts/export-feedback.mjs",
-    "export:preferences:local": "node scripts/export-feedback.mjs --local",
-    "backup": "node scripts/backup.mjs",
-    "restore": "node scripts/restore.mjs"
+    "lint": "eslint"
   },
   "dependencies": {
-    "@libsql/client": "^0.18.0",
-    "next": "16.4.0",
+    "next": "16.5.3",
     "react": "19.3.0",
     "react-dom": "19.3.0"
   },
@@ -28,7 +19,7 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
-    "eslint-config-next": "16.4.0",
+    "eslint-config-next": "16.5.3",
     "tailwindcss": "^4",
     "typescript": "^5"
   }
