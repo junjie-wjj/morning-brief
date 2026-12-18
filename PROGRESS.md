@@ -1176,3 +1176,19 @@ items 表建 idx_issue / idx_dup / idx_date 三个索引（云端已建 + initSc
 - `npm test`：**151/151 全部通过**（含 6 组 V2.1 安全/多协议/墓碑/冷却专项回归测试）；
 - `npx tsc --noEmit` 0 错误、`npm run lint` 0 警告、`next build` 9/9 页面干净导出；
 - 实机打包 `morning-brief-local.zip`（**1.90 MB**）并实启 `local-server.mjs` 验证 `.bat` CRLF、CSRF 415/403 拦截、SSRF 内网拦截、`/api/local/preferences` 写入、畸形 URL 400、SW v4 及全部页面与数据接口 200。
+
+## V2.0.2 最终全量 QA 复检 17 项清零（2026-12-18）
+
+基于 `3752a6f` 执行第三轮独立 QA 复检并一次清零全部 17 项遗留问题：
+1. **4 个 P0 彻底消除**：
+   - 修复 `lib/llm.mjs` `parseLlmJson` 对顶层对象数组误截断导致本地一键补译 100% 抛 `SyntaxError` 的问题；
+   - 修复 `web/public/sw.js` SWR 返回 `cached` 后再 `clone()` 抛 `Response body is already used` 导致后台静默更新永久失效的问题；
+   - 修复 `lib/fetch-utils.mjs` 对 Node 24 十六进制 IPv4-mapped IPv6（`[::ffff:7f00:1]` / `[::ffff:a9fe:a9fe]`）的 SSRF 绕过，并统一非 `http(s)` 重定向报错前缀为 `安全策略：`；
+   - 发布 `v2.0.2` Release 包完整包含全部修复。
+2. **8 个 P1 与 5 个 P2 全收口**：
+   - 补译引擎升级为 20 条/批自动续译并输出标准 7 分类与分数；新增 `applyLocalTranslation` 贯通首页（立即重分类、进必读、显分数、独立成功提示）、ItemCard、DeepReadDrawer、周报页与历史搜索；
+   - 探针 `maxTokens` 提升至 96 并为 Gemini 探针关闭 `thinkingBudget`，兼容 `reasoning_content` / `MAX_TOKENS` 防思考模型测速误报；后端补齐 `anthropic` 预设、`normalizeBaseUrl` 自动剥离尾路径及服务端报错原文透出；
+   - `deleteDownvoted` 补齐 LWW `deletedAt` 墓碑；设置页 `BrowserAiSection` 与 `KeywordTextarea` 修复 SSR 水合失同步，清除 Key 同步清结果，`toggle` 与当前可选项求交集防止旧项卡死全选；
+   - `lib/preferences.mjs` 补齐「开源工具」偏好扩搜，`rankScore` 实装 `customTopics` 排序加权；`lib/shards.mjs` 与 `clean-shard-tags.mjs` 融合 `sources.json` 新名单并剔除下架项（`WorkBuddy`/`Qoder`/`免费 LLM API 动态`），`自定义追踪` 归入合成搜索并免除 3 天 0 条误报；
+   - 补齐抽屉「重新精读」错误展示、暗色模式 4 处漏网对比度（Gist 绿卡、`<mark>`、`.bg-ink:hover`、星标色）、`/api/local/schedule` 400 格式校验、`setup-wizard` 重试可改地址/模型、本地精读 `metadata-fallback` 兜底与文案统一。
+3. **验收**：`npm test` **152/152 通过**、`tsc`/`eslint`/`next build` 零错误零警告、Release ZIP 实机安全 E2E（含 IPv6 SSRF 与 25:99 400 校验）全通过。

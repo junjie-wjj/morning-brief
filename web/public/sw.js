@@ -98,11 +98,18 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(
       caches.open(CACHE_NAME).then(async (cache) => {
         const cached = await cache.match(req);
+        // 必须在返回 cached 给浏览器消费前先克隆读取文本，否则后续 cached.clone() 会抛 Response body is already used
+        const prevTextPromise = cached
+          ? cached.clone().text().catch(() => null)
+          : Promise.resolve(null);
+
         const networkPromise = fetch(req, { cache: "no-cache" })
           .then(async (fresh) => {
             if (!fresh.ok) return fresh;
-            const prevText = cached ? await cached.clone().text().catch(() => null) : null;
-            const nextText = await fresh.clone().text();
+            const [prevText, nextText] = await Promise.all([
+              prevTextPromise,
+              fresh.clone().text(),
+            ]);
             await cache.put(req, fresh.clone());
             if (prevText !== null && prevText !== nextText) {
               broadcastUpdate(url.pathname);

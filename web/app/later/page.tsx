@@ -51,7 +51,7 @@ export default function LaterPage() {
 
         if (manifest && laterLinks.some((l) => !nextPool.has(l))) {
           const settled = await Promise.allSettled(
-            manifest.months.map((m) => fetchMonthShard(m.month)),
+            manifest.months.map((m) => fetchMonthShard(m.month, dataVersion > 0)),
           );
           for (const res of settled) {
             if (res.status === "fulfilled") {

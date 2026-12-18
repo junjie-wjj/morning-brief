@@ -20,6 +20,7 @@ import { pipeline } from "node:stream";
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { fetchArticleBody, trimBoilerplate } from "../lib/article.mjs";
+import { CANONICAL_TAGS, normalizeTag } from "../lib/enrich.mjs";
 import {
   splitIntoChunks,
   buildExtractPrompt,
@@ -265,9 +266,17 @@ async function handleLocalDeepRead(body) {
 
   // SSRF 防线：强制只允许抓取公网地址，拒绝 127.0.0.1 / 169.254.169.254 / 内网 IP
   const article = await fetchArticleBody(link, { blockPrivateIp: true });
-  const cleanBody = trimBoilerplate(article.body || "");
+  let cleanBody = trimBoilerplate(article.body || "");
+  let bodyVia = article.via || "local-readability";
+  if (article.reason && article.reason.includes("安全策略")) {
+    throw new Error(`未能抓取原文正文（${article.reason}）`);
+  }
   if (!article.via || !cleanBody) {
-    throw new Error(`未能抓取原文正文（${article.reason || "原站限制访问"}）`);
+    // 兜底：若目标站付费墙/反爬，与浏览器端一致回退到标题+摘要保守提炼
+    const fallbackSummary = typeof body?.summary === "string" ? body.summary.trim() : "";
+    const fallbackSource = typeof body?.source === "string" ? body.source.trim() : "";
+    cleanBody = `标题：${title}\n来源：${fallbackSource || "未知"}\n摘要：${fallbackSummary || "无"}\n（注：原网站限制直接抓取正文，请基于标题与摘要做保守提炼并注明信息有限）`;
+    bodyVia = "metadata-fallback";
   }
 
   let usedModel = chain[0].label || chain[0].model;
@@ -312,15 +321,15 @@ async function handleLocalDeepRead(body) {
 
   return {
     points: formatPoints(merged),
-    bodyChars: article.chars || cleanBody.length,
-    bodyVia: article.via || "local-readability",
+    bodyChars: bodyVia === "metadata-fallback" ? cleanBody.length : (article.chars || cleanBody.length),
+    bodyVia,
     model: usedModel,
     createdAt: new Date().toISOString(),
   };
 }
 
 async function handleLocalTranslateBatch(body) {
-  const rawItems = Array.isArray(body?.items) ? body.items.slice(0, 40) : [];
+  const rawItems = Array.isArray(body?.items) ? body.items.slice(0, 25) : [];
   if (!rawItems.length) return { translations: {} };
 
   const manualEp = buildManualEndpoint(body?.aiConfig);
@@ -332,23 +341,23 @@ async function handleLocalTranslateBatch(body) {
     title: String(it.title || "").slice(0, 220),
     source: String(it.source || "").slice(0, 40),
   }));
-  const prompt = `将以下 AI 资讯标题翻译成简洁准确的中文，并给出一句 25 字内中文导读摘要和 1-5 兴趣分。只输出 JSON 数组：[{"i":0,"zh":"中文标题","summary":"一句中文导读","score":4}]\n\n${JSON.stringify(list)}`;
+  const prompt = `将以下 AI 资讯标题翻译成简洁准确的中文，给出一句 25 字内中文导读摘要、1-5 兴趣分，以及分类（严格从以下选一个：${CANONICAL_TAGS.join(" / ")}）。只输出 JSON 对象：{"items":[{"i":0,"zh":"中文标题","summary":"一句中文导读","tag":"模型发布","score":4}]}\n\n${JSON.stringify(list)}`;
   const res = await chatWithChain(chain, [{ role: "user", content: prompt }], {
-    maxTokens: 2800,
-    timeoutMs: 55_000,
+    maxTokens: 3200,
+    timeoutMs: 60_000,
   });
-  const arr = parseLlmJson(res.content);
+  const parsed = parseLlmJson(res.content);
+  const arr = Array.isArray(parsed) ? parsed : (Array.isArray(parsed?.items) ? parsed.items : []);
   const translations = {};
-  if (Array.isArray(arr)) {
-    for (const row of arr) {
-      const item = rawItems[Number(row?.i)];
-      if (!item?.link || typeof row?.zh !== "string" || !row.zh.trim()) continue;
-      translations[item.link] = {
-        zh: row.zh.trim(),
-        summary: typeof row.summary === "string" ? row.summary.trim() : "",
-        score: Number.isFinite(Number(row.score)) ? Math.min(5, Math.max(1, Math.round(Number(row.score)))) : 3,
-      };
-    }
+  for (const row of arr) {
+    const item = rawItems[Number(row?.i)];
+    if (!item?.link || typeof row?.zh !== "string" || !row.zh.trim()) continue;
+    translations[item.link] = {
+      zh: row.zh.trim(),
+      summary: typeof row.summary === "string" ? row.summary.trim() : "",
+      tag: normalizeTag(row.tag),
+      score: Number.isFinite(Number(row.score)) ? Math.min(5, Math.max(1, Math.round(Number(row.score)))) : 3,
+    };
   }
   return { translations, model: res.endpoint?.label || "" };
 }
@@ -461,7 +470,14 @@ export function createLocalServer() {
 
         if (urlPath === "/api/local/schedule") {
           const raw = Array.isArray(body?.times) ? body.times.join(",") : String(body?.times ?? "");
-          const parsed = parseScheduleTimes(raw);
+          const tokens = raw.split(/[,，\s]+/).map((s) => s.trim()).filter(Boolean);
+          const invalid = tokens.filter((s) => !/^([01]\d|2[0-3]):[0-5]\d$/.test(s));
+          if (invalid.length > 0) {
+            return sendJson(res, 400, {
+              error: `时间格式不正确（${invalid.join("、")}），请使用 24 小时制 HH:MM，例如 07:00 或 07:00, 19:00（留空表示关闭）`,
+            });
+          }
+          const parsed = [...new Set(tokens)];
           state.scheduleTimes = parsed;
           process.env.SCHEDULE_TIMES = parsed.join(",");
           fs.mkdirSync(DATA_DIR, { recursive: true });

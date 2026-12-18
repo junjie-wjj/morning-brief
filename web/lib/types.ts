@@ -208,5 +208,6 @@ export interface DeepReadEntry {
 export interface LocalTranslationEntry {
   zh: string;
   summary: string;
+  tag?: string;
   score: number;
 }

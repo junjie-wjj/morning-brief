@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { applyLocalTranslation } from "@/lib/client-filters";
 import { runOnDemandDeepRead } from "@/lib/deep-read";
 import type { BriefItem } from "@/lib/types";
 import { safeHref } from "@/lib/url-safety";
@@ -26,19 +27,22 @@ export default function DeepReadDrawer() {
   return <DeepReadDrawerBody key={activeDrawerItem.link} item={activeDrawerItem} />;
 }
 
-function DeepReadDrawerBody({ item }: { item: BriefItem }) {
-  const { closeDrawer, deepReadCache, saveDeepRead, browserAiConfig, localMode } = useAppStore();
+function DeepReadDrawerBody({ item: rawItem }: { item: BriefItem }) {
+  const { state, closeDrawer, deepReadCache, localTranslations, saveDeepRead, browserAiConfig, localMode } =
+    useAppStore();
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [needsKey, setNeedsKey] = useState(false);
 
+  const item = applyLocalTranslation(rawItem, localTranslations[rawItem.link]);
   const cached = deepReadCache[item.link];
   const pointsText = item.points || cached?.points || "";
   const bodyChars = item.points ? item.bodyChars : cached?.bodyChars;
   const bodyVia = item.points ? item.bodyVia : cached?.bodyVia;
   const modelUsed = item.points ? "每日管线预生成" : cached?.model;
-  const title = item.zh ?? item.title;
+  const titleLang = state.settings.titleLang ?? "zh";
+  const title = titleLang === "en" ? item.title : (item.zh ?? item.title);
   const href = safeHref(item.link);
 
   async function triggerDeepRead() {
@@ -136,33 +140,34 @@ function DeepReadDrawerBody({ item }: { item: BriefItem }) {
                 onClick={triggerDeepRead}
                 className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-ink px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-stone-700 disabled:opacity-60"
               >
-                <IconSparkles className="h-4 w-4 text-amber-400" />
+                <IconSparkles className="h-4 w-4 text-current" />
                 {loading ? "正在抓取正文并提炼要点（约 5–10 秒）…" : "⚡ AI 实时精读这篇文章"}
               </button>
-
-              {needsKey ? (
-                <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50/70 p-3 text-left text-xs leading-5 text-amber-900">
-                  <p className="font-medium">尚未配置浏览器端精读 Key</p>
-                  <p className="mt-1 text-amber-800">
-                    为了不消耗站长公共额度，公开站按需实时精读需填入你自己的免费 Key（推荐 OpenRouter 或 DeepSeek，仅保存在你的浏览器本地）。
-                  </p>
-                  <Link
-                    href="/settings?tab=advanced"
-                    onClick={closeDrawer}
-                    className="mt-2 inline-block font-medium text-amber-900 underline underline-offset-2"
-                  >
-                    前往「设置 → 高级与同步」配置 Key →
-                  </Link>
-                </div>
-              ) : null}
-
-              {error ? (
-                <p className="mt-3 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-left text-xs text-rose-700">
-                  {error}
-                </p>
-              ) : null}
             </div>
           )}
+
+          {/* 错误与缺 Key 提示置于公共区，避免点击底部「重新精读」报错时静默吞错 */}
+          {needsKey ? (
+            <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-3 text-left text-xs leading-5 text-amber-900">
+              <p className="font-medium">尚未配置浏览器端精读 Key</p>
+              <p className="mt-1 text-amber-800">
+                为了不消耗站长公共额度，公开站按需实时精读需填入你自己的免费 Key（推荐 OpenRouter 或 DeepSeek，仅保存在你的浏览器本地）。
+              </p>
+              <Link
+                href="/settings?tab=advanced"
+                onClick={closeDrawer}
+                className="mt-2 inline-block font-medium text-amber-900 underline underline-offset-2"
+              >
+                前往「设置 → AI 模型与高级」配置 Key →
+              </Link>
+            </div>
+          ) : null}
+
+          {error ? (
+            <p className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-left text-xs leading-5 text-rose-700">
+              ❌ {error}
+            </p>
+          ) : null}
 
           {item.zh && item.zh !== item.title ? (
             <p className="text-xs text-muted">原标题：{item.title}</p>
@@ -175,7 +180,7 @@ function DeepReadDrawerBody({ item }: { item: BriefItem }) {
               type="button"
               disabled={loading}
               onClick={triggerDeepRead}
-              className="text-xs text-muted underline underline-offset-2 hover:text-ink"
+              className="text-xs text-muted underline underline-offset-2 hover:text-ink disabled:opacity-60"
             >
               {loading ? "重新提炼中…" : "重新精读"}
             </button>

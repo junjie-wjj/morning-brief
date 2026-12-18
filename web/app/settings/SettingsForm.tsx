@@ -27,7 +27,7 @@ import SyncSection from "../components/SyncSection";
 type TabId = "reading" | "tracking" | "advanced";
 type MultiField = "tags" | "sources" | "products";
 
-const SYNTHETIC_SOURCE_RE = /^(固定搜索|偏好搜索|OpenRouter)/;
+const SYNTHETIC_SOURCE_RE = /^(固定搜索|偏好搜索|自定义追踪|OpenRouter)/;
 
 function Section({
   title,
@@ -187,7 +187,27 @@ function LocalScheduleSection() {
 }
 
 function BrowserAiSection() {
-  const { browserAiConfig, setBrowserAiConfig, localMode } = useAppStore();
+  const { browserAiConfig, setBrowserAiConfig, localMode, hydrated } = useAppStore();
+  // 通过 key 区分 SSR 首帧与水合后，避免直达 /settings?tab=advanced 时表单显示空白
+  return (
+    <BrowserAiSectionInner
+      key={hydrated ? "hydrated" : "ssr"}
+      browserAiConfig={browserAiConfig}
+      setBrowserAiConfig={setBrowserAiConfig}
+      localMode={localMode}
+    />
+  );
+}
+
+function BrowserAiSectionInner({
+  browserAiConfig,
+  setBrowserAiConfig,
+  localMode,
+}: {
+  browserAiConfig: BrowserAiConfig | null;
+  setBrowserAiConfig: (cfg: BrowserAiConfig | null) => void;
+  localMode: boolean;
+}) {
   const [provider, setProvider] = useState<BrowserAiConfig["provider"]>(browserAiConfig?.provider ?? "openrouter");
   const [protocol, setProtocol] = useState<AiProtocol>(
     browserAiConfig ? resolveProtocol(browserAiConfig) : BROWSER_AI_PRESETS.openrouter.protocol,
@@ -406,6 +426,8 @@ function BrowserAiSection() {
               onClick={() => {
                 setBrowserAiConfig(null);
                 setApiKey("");
+                setTestResult(null);
+                setModelList([]);
                 setNotice("已清除本地保存的 Key。");
               }}
               className="rounded-full border border-line bg-white px-3 py-1.5 text-xs text-muted hover:border-rose-300 hover:text-rose-700"
@@ -456,25 +478,25 @@ function BrowserAiSection() {
   );
 }
 
-/** 独立编辑区组件：彻底消除双 textarea 共享 key 导致的切换失焦 bug */
+/** 独立编辑区组件：彻底消除双 textarea 共享 key 导致的切换失焦，同时响应 SSR 水合与外部同步更新 */
 function KeywordTextarea({
   initialLines,
-  resetEpoch,
+  syncSignature,
   placeholder,
   rows,
   onCommit,
 }: {
   initialLines: string[];
-  resetEpoch: number;
+  syncSignature: string;
   placeholder: string;
   rows: number;
   onCommit: (items: string[]) => void;
 }) {
   const [text, setText] = useState(() => initialLines.join("\n"));
-  const [epoch, setEpoch] = useState(resetEpoch);
+  const [sig, setSig] = useState(syncSignature);
 
-  if (epoch !== resetEpoch) {
-    setEpoch(resetEpoch);
+  if (sig !== syncSignature) {
+    setSig(syncSignature);
     setText(initialLines.join("\n"));
   }
 
@@ -518,6 +540,7 @@ export default function SettingsForm({
   })();
 
   const {
+    hydrated,
     state,
     saveSettings,
     syncConfig,
@@ -547,7 +570,11 @@ export default function SettingsForm({
   }
 
   function chosen(field: MultiField, all: string[]) {
-    return new Set(s[field] ?? all);
+    const raw = s[field];
+    if (!raw) return new Set(all);
+    // 与当前有效可选项求交集，彻底避免历史已下架项把全选恢复 null 卡死
+    const allow = new Set(all);
+    return new Set(raw.filter((v) => allow.has(v)));
   }
 
   function toggle(field: MultiField, all: string[], value: string) {
@@ -827,7 +854,7 @@ export default function SettingsForm({
           >
             <KeywordTextarea
               initialLines={s.customTopics}
-              resetEpoch={resetEpoch}
+              syncSignature={`${hydrated ? 1 : 0}:${resetEpoch}:${s.customTopics.join("|")}`}
               rows={4}
               placeholder={"每行一个关键词，例如：\nGrok\nComfyUI\nMCP"}
               onCommit={(list) => patchSettings({ customTopics: list.slice(0, 10) })}
@@ -840,7 +867,7 @@ export default function SettingsForm({
           >
             <KeywordTextarea
               initialLines={s.blockedKeywords}
-              resetEpoch={resetEpoch}
+              syncSignature={`${hydrated ? 1 : 0}:${resetEpoch}:${s.blockedKeywords.join("|")}`}
               rows={4}
               placeholder={"融资\n收购\n裁员"}
               onCommit={(list) => patchSettings({ blockedKeywords: list })}

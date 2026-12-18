@@ -3,7 +3,7 @@
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { itemStatusOf, titleMatchesBlocklist } from "@/lib/client-filters";
+import { applyLocalTranslation, itemStatusOf, titleMatchesBlocklist } from "@/lib/client-filters";
 import { fetchManifest, fetchMonthShard, getCachedManifest, getCachedMonths } from "@/lib/data-client";
 import type { BriefItem, ManifestPayload } from "@/lib/types";
 import { useAppStore } from "../providers";
@@ -18,7 +18,7 @@ const PAGE_SIZE = 40;
 function ArchiveContent() {
   const router = useRouter();
   const params = useSearchParams();
-  const { state, dataVersion } = useAppStore();
+  const { state, dataVersion, localTranslations } = useAppStore();
 
   const q = (params.get("q") ?? "").trim().slice(0, 80);
   const sort = params.get("sort") === "relevance" ? "relevance" : "time";
@@ -119,11 +119,13 @@ function ArchiveContent() {
         : [...loadedMonths.values()];
     for (const list of sourceLists) {
       for (const it of list) {
-        if (!it.dupOf && !deletedSet.has(it.link)) map.set(it.link, it);
+        if (!it.dupOf && !deletedSet.has(it.link)) {
+          map.set(it.link, applyLocalTranslation(it, localTranslations[it.link]));
+        }
       }
     }
     return [...map.values()];
-  }, [loadedMonths, deletedSet, q, issueSel, activeMonth]);
+  }, [loadedMonths, deletedSet, q, issueSel, activeMonth, localTranslations]);
 
   const filtered = useMemo(() => {
     const needle = q.toLowerCase();

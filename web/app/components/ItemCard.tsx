@@ -1,5 +1,6 @@
 "use client";
 
+import { applyLocalTranslation } from "@/lib/client-filters";
 import type { BriefItem } from "@/lib/types";
 import { safeHref } from "@/lib/url-safety";
 import { useAppStore } from "../providers";
@@ -137,13 +138,13 @@ export default function ItemCard({
 
   const isRead = localStatus === "read";
   const isLater = localStatus === "later";
-  const trans = localTranslations[item.link];
-  const zhTitle = item.zh || trans?.zh || null;
-  const effectiveSummary = item.summary || trans?.summary || null;
+  const viewItem = applyLocalTranslation(item, localTranslations[item.link]);
+  const zhTitle = viewItem.zh;
+  const effectiveSummary = viewItem.summary;
   const titleLang = state.settings.titleLang ?? "zh";
-  const title = titleLang === "en" ? item.title : (zhTitle ?? item.title);
-  const showOriginalSub = titleLang === "bilingual" && Boolean(zhTitle) && zhTitle !== item.title;
-  const hasReadyPoints = Boolean(item.points || deepReadCache[item.link]?.points);
+  const title = titleLang === "en" ? viewItem.title : (zhTitle ?? viewItem.title);
+  const showOriginalSub = titleLang === "bilingual" && Boolean(zhTitle) && zhTitle !== viewItem.title;
+  const hasReadyPoints = Boolean(viewItem.points || deepReadCache[viewItem.link]?.points);
   const isFeatured = variant === "featured";
   const isCompact = variant === "compact";
   const href = safeHref(item.link);
@@ -186,9 +187,9 @@ export default function ItemCard({
                   {String(rank).padStart(2, "0")}
                 </span>
               ) : null}
-              {item.tag ? (
-                <span className={`rounded-full border px-2 py-0.5 text-[10.5px] font-medium whitespace-nowrap ${tagTone(item.tag)}`}>
-                  {item.tag}
+              {viewItem.tag ? (
+                <span className={`rounded-full border px-2 py-0.5 text-[10.5px] font-medium whitespace-nowrap ${tagTone(viewItem.tag)}`}>
+                  {viewItem.tag}
                 </span>
               ) : null}
               {isRead ? (
@@ -280,7 +281,7 @@ export default function ItemCard({
             ) : null}
           </div>
 
-          {item.score !== null && item.score !== undefined ? <ScoreBadge score={item.score} /> : null}
+          {viewItem.score !== null && viewItem.score !== undefined ? <ScoreBadge score={viewItem.score} /> : null}
         </div>
       </div>
 

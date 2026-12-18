@@ -5,6 +5,7 @@ import type {
   FeedbackEntry,
   Insights,
   ItemStatus,
+  LocalTranslationEntry,
   PreferenceStats,
   Settings,
   UserState,
@@ -347,15 +348,38 @@ export function passesClientFilters(item: BriefItem, ctx: ClientFilterContext): 
   return true;
 }
 
+/** 将本地补译缓存（zh/summary/tag/score）无损叠加到原始条目，仅填补缺失字段 */
+export function applyLocalTranslation(
+  item: BriefItem,
+  trans?: LocalTranslationEntry | null,
+): BriefItem {
+  if (!trans) return item;
+  return {
+    ...item,
+    zh: item.zh || trans.zh || null,
+    summary: item.summary || trans.summary || null,
+    tag: item.tag || trans.tag || null,
+    score: item.score !== null && item.score !== undefined ? item.score : (trans.score ?? null),
+  };
+}
+
 export function isBelowMinScore(item: BriefItem, settings: Settings): boolean {
   return !item.product && item.score !== null && item.score < settings.minScore;
 }
 
 export function rankScore(item: BriefItem, ctx: ClientFilterContext): number {
   const verdict = ctx.feedback[item.link]?.verdict;
+  let topicBoost = 0;
+  if (ctx.settings.customTopics.length > 0) {
+    const text = `${item.zh ?? ""} ${item.title} ${item.summary ?? ""}`.toLowerCase();
+    if (ctx.settings.customTopics.some((t) => t && text.includes(t.toLowerCase()))) {
+      topicBoost = 1.2;
+    }
+  }
   return (item.score ?? 3)
     + (item.tag ? (ctx.stats.tagBias.get(item.tag) ?? 0) : 0)
     + (ctx.stats.sourceBias.get(item.source) ?? 0)
+    + topicBoost
     + (verdict === "up" ? 1.5 : verdict === "down" ? -3 : 0);
 }
 

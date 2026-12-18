@@ -150,12 +150,12 @@ async function runWizard() {
 
     while (true) {
       if (chosen.needsKey) {
-        const keyInput = (await rl.question(`请输入 ${preset.name} 的 API Key: `)).trim();
-        if (!keyInput) {
+        const keyInput = (await rl.question(`请输入 ${preset.name} 的 API Key${apiKey ? "（直接回车沿用上次）" : ""}: `)).trim();
+        if (keyInput) apiKey = keyInput;
+        if (!apiKey) {
           console.log("⚠️  API Key 不能为空，请重新粘贴。");
           continue;
         }
-        apiKey = keyInput;
       }
 
       console.log(`\n⏳ 正在实时测试连通性（${preset.name} · ${protocol} · ${model}）...`);
@@ -174,10 +174,16 @@ async function runWizard() {
       }
 
       console.log(`❌ 测试未通过：${probe.diagnosis}`);
-      const retry = (await rl.question("是否重新输入 Key？(Y 重新输入 / n 忽略并继续): ")).trim().toLowerCase();
+      const retry = (await rl.question("是否重新配置并重测？(Y 修改重试 / n 忽略并继续): ")).trim().toLowerCase();
       if (retry === "n" || retry === "no") {
         console.log("⚠️  已跳过连通性校验，稍后可在 .env 中随时修改。\n");
         break;
+      }
+      if (chosen.key === "custom" || chosen.key === "ollama") {
+        const updated = await promptCustomDetails(rl, protocol, baseUrl, model);
+        protocol = updated.protocol;
+        baseUrl = updated.baseUrl;
+        model = updated.model;
       }
     }
 

@@ -391,11 +391,21 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
       const added = targetLinks.filter((l) => !existing.has(l));
       if (!added.length) return 0;
       const now = new Date().toISOString();
-      commitState((prev) => ({
-        ...prev,
-        updatedAt: now,
-        deleted: [...new Set([...prev.deleted, ...added])],
-      }));
+      commitState((prev) => {
+        const deletedAt = { ...(prev.deletedAt ?? {}) };
+        const deletedRestoredAt = { ...(prev.deletedRestoredAt ?? {}) };
+        for (const l of added) {
+          deletedAt[l] = now;
+          delete deletedRestoredAt[l];
+        }
+        return {
+          ...prev,
+          updatedAt: now,
+          deleted: [...new Set([...prev.deleted, ...added])],
+          deletedAt,
+          deletedRestoredAt,
+        };
+      });
       return added.length;
     },
     [commitState],

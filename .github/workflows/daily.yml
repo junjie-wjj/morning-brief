@@ -120,6 +120,7 @@ jobs:
           LLM_FALLBACK_API_KEY: ${{ secrets.LLM_FALLBACK_API_KEY }}
           LLM_FALLBACK_BASE_URL: ${{ secrets.LLM_FALLBACK_BASE_URL }}
           LLM_FALLBACK_MODEL: ${{ secrets.LLM_FALLBACK_MODEL }}
+          LLM_FALLBACK_MODELS: ${{ secrets.LLM_FALLBACK_MODELS }}
           TAVILY_API_KEY: ${{ secrets.TAVILY_API_KEY }}
           SITE_URL: ${{ steps.site.outputs.site_url }}
           POINTS_ENABLED: ${{ inputs.skip_points && '0' || '1' }}

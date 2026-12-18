@@ -1,6 +1,13 @@
 // 客户端 AI 引擎：支持 OpenAI / Gemini / Anthropic 三大协议
-// 能力：按需「⚡ AI 实时精读」、2 秒连通性测试（含 CORS 诊断）、拉取模型列表、降级日一键补译
-import type { AiProtocol, BriefItem, BrowserAiConfig, DeepReadEntry, LocalTranslationEntry } from "./types";
+// 能力：按需「⚡ AI 实时精读」、2 秒连通性测试（兼容思考模型 & CORS 诊断）、拉取模型列表、降级日分批一键补译
+import {
+  CANONICAL_TAGS,
+  type AiProtocol,
+  type BriefItem,
+  type BrowserAiConfig,
+  type DeepReadEntry,
+  type LocalTranslationEntry,
+} from "./types";
 
 export const AI_PROTOCOLS: { id: AiProtocol; label: string; exampleUrl: string }[] = [
   { id: "openai", label: "OpenAI 兼容（/chat/completions）", exampleUrl: "https://api.deepseek.com/v1" },
@@ -56,6 +63,33 @@ export const BROWSER_AI_PRESETS: Record<
   },
 };
 
+function normalizeBaseUrl(rawUrl: string): string {
+  return rawUrl
+    .trim()
+    .replace(/\/+$/, "")
+    .replace(/\/(chat\/completions|completions|messages)$/i, "");
+}
+
+function appendQueryParam(url: string, key: string, val: string): string {
+  const sep = url.includes("?") ? "&" : "?";
+  return `${url}${sep}${encodeURIComponent(key)}=${encodeURIComponent(val)}`;
+}
+
+const CANONICAL_TAG_SET = new Set<string>(CANONICAL_TAGS);
+
+function normalizeClientTag(raw: unknown): string {
+  const s = String(raw ?? "").trim();
+  if (!s) return "其他";
+  if (CANONICAL_TAG_SET.has(s)) return s;
+  if (/福利|免费|额度|限免|降价|白嫖|价格|优惠/i.test(s)) return "福利资源";
+  if (/工具|开源|MCP|插件|技能|skill|编程|框架|SDK|CLI|生态|代码/i.test(s)) return "开源工具";
+  if (/模型|权重|基座|榜单|评测|benchmark/i.test(s)) return "模型发布";
+  if (/研究|论文|paper|arxiv|架构|算法|训练/i.test(s)) return "研究进展";
+  if (/产品|发布|更新|功能|应用|agent|助手/i.test(s)) return "产品动态";
+  if (/行业|融资|收购|政策|监管|财报|人事|商业|市场|公司/i.test(s)) return "行业动态";
+  return "其他";
+}
+
 export function resolveProtocol(cfg: Pick<BrowserAiConfig, "protocol" | "baseUrl" | "provider">): AiProtocol {
   if (cfg.protocol === "gemini" || cfg.protocol === "anthropic" || cfg.protocol === "openai") {
     return cfg.protocol;
@@ -70,27 +104,32 @@ export function resolveProtocol(cfg: Pick<BrowserAiConfig, "protocol" | "baseUrl
 function buildBrowserAiRequest(
   cfg: BrowserAiConfig,
   messages: { role: "system" | "user"; content: string }[],
-  opts: { temperature?: number; maxTokens?: number } = {},
+  opts: { temperature?: number; maxTokens?: number; isProbe?: boolean } = {},
 ) {
-  const baseUrl = cfg.baseUrl.trim().replace(/\/+$/, "");
+  const baseUrl = normalizeBaseUrl(cfg.baseUrl);
   const protocol = resolveProtocol(cfg);
+  const modelId = cfg.model.trim();
+  const key = cfg.apiKey.trim();
   const temperature = opts.temperature ?? 0.2;
   const maxTokens = opts.maxTokens ?? 1000;
   const systemText = messages.filter((m) => m.role === "system").map((m) => m.content).join("\n");
   const userMsgs = messages.filter((m) => m.role !== "system");
 
   if (protocol === "gemini") {
-    const modelPath = cfg.model.startsWith("models/") ? cfg.model : `models/${cfg.model}`;
-    const key = cfg.apiKey.trim();
+    const modelPath = modelId.startsWith("models/") ? modelId : `models/${modelId}`;
     const headers: Record<string, string> = { "Content-Type": "application/json" };
     if (key) headers["x-goog-api-key"] = key;
+    const genCfg: Record<string, unknown> = { temperature, maxOutputTokens: maxTokens };
+    if (opts.isProbe && /2\.5|thinking|flash/i.test(modelId)) {
+      genCfg.thinkingConfig = { thinkingBudget: 0 };
+    }
     const body: Record<string, unknown> = {
       contents: userMsgs.map((m) => ({ role: "user", parts: [{ text: m.content }] })),
-      generationConfig: { temperature, maxOutputTokens: maxTokens },
+      generationConfig: genCfg,
     };
     if (systemText) body.systemInstruction = { parts: [{ text: systemText }] };
-    const qs = key ? `?key=${encodeURIComponent(key)}` : "";
-    return { url: `${baseUrl}/${modelPath}:generateContent${qs}`, headers, body, protocol };
+    const rawUrl = `${baseUrl}/${modelPath}:generateContent`;
+    return { url: key ? appendQueryParam(rawUrl, "key", key) : rawUrl, headers, body, protocol };
   }
 
   if (protocol === "anthropic") {
@@ -99,9 +138,9 @@ function buildBrowserAiRequest(
       "anthropic-version": "2023-06-01",
       "anthropic-dangerous-direct-browser-access": "true",
     };
-    if (cfg.apiKey.trim()) headers["x-api-key"] = cfg.apiKey.trim();
+    if (key) headers["x-api-key"] = key;
     const body: Record<string, unknown> = {
-      model: cfg.model.trim(),
+      model: modelId,
       max_tokens: maxTokens,
       temperature,
       messages: userMsgs.map((m) => ({ role: "user", content: m.content })),
@@ -111,7 +150,7 @@ function buildBrowserAiRequest(
   }
 
   const headers: Record<string, string> = { "Content-Type": "application/json" };
-  if (cfg.apiKey.trim()) headers.Authorization = `Bearer ${cfg.apiKey.trim()}`;
+  if (key) headers.Authorization = `Bearer ${key}`;
   if (baseUrl.includes("openrouter.ai")) {
     headers["HTTP-Referer"] = typeof window !== "undefined" ? window.location.origin : "https://morning-brief";
     headers["X-Title"] = "morning-brief";
@@ -119,7 +158,7 @@ function buildBrowserAiRequest(
   return {
     url: `${baseUrl}/chat/completions`,
     headers,
-    body: { model: cfg.model.trim(), temperature, max_tokens: maxTokens, messages },
+    body: { model: modelId, temperature, max_tokens: maxTokens, messages },
     protocol,
   };
 }
@@ -128,7 +167,7 @@ function extractBrowserAiText(json: Record<string, unknown>, protocol: AiProtoco
   if (json.error) {
     const e = json.error;
     const msg = typeof e === "string" ? e : String((e as { message?: string }).message || JSON.stringify(e));
-    throw new Error(`接口业务错误：${msg.slice(0, 120)}`);
+    throw new Error(`接口业务错误：${msg.slice(0, 140)}`);
   }
   let text = "";
   if (protocol === "gemini") {
@@ -163,34 +202,40 @@ function diagnoseBrowserFetchError(err: unknown, status = 0, detail = ""): strin
   return msg || "连接失败";
 }
 
-function parseJsonObjectSafe(raw: string) {
+function parseJsonAny(raw: string): unknown {
   const cleaned = raw
     .replace(/<think>[\s\S]*?<\/think>/gi, "")
     .replace(/```(?:json)?/gi, "")
     .trim();
-  const s = cleaned.indexOf("{");
-  const e = cleaned.lastIndexOf("}");
-  if (s < 0 || e <= s) throw new Error("模型未返回有效 JSON");
-  return JSON.parse(cleaned.slice(s, e + 1)) as {
-    conclusion?: string;
-    facts?: string[];
-    numbers?: string[];
-    risks?: string[];
-  };
+  try {
+    return JSON.parse(cleaned);
+  } catch { /* fallback to outer boundary slice */ }
+  const sObj = cleaned.indexOf("{");
+  const eObj = cleaned.lastIndexOf("}");
+  const sArr = cleaned.indexOf("[");
+  const eArr = cleaned.lastIndexOf("]");
+  const hasObj = sObj >= 0 && eObj > sObj;
+  const hasArr = sArr >= 0 && eArr > sArr;
+  const order: Array<[number, number]> = [];
+  if (hasArr && (!hasObj || sArr < sObj)) {
+    order.push([sArr, eArr], ...(hasObj ? ([[sObj, eObj]] as Array<[number, number]>) : []));
+  } else if (hasObj) {
+    order.push([sObj, eObj], ...(hasArr ? ([[sArr, eArr]] as Array<[number, number]>) : []));
+  }
+  for (const [s, e] of order) {
+    try {
+      return JSON.parse(cleaned.slice(s, e + 1));
+    } catch { /* try next */ }
+  }
+  throw new Error("模型未返回有效 JSON");
 }
 
-function parseJsonArraySafe(raw: string): unknown[] {
-  const cleaned = raw
-    .replace(/<think>[\s\S]*?<\/think>/gi, "")
-    .replace(/```(?:json)?/gi, "")
-    .trim();
-  const s = cleaned.indexOf("[");
-  const e = cleaned.lastIndexOf("]");
-  if (s < 0 || e <= s) throw new Error("模型未返回有效数组");
-  return JSON.parse(cleaned.slice(s, e + 1)) as unknown[];
-}
-
-function formatDeepRead(parsed: ReturnType<typeof parseJsonObjectSafe>): string {
+function formatDeepRead(parsed: {
+  conclusion?: string;
+  facts?: string[];
+  numbers?: string[];
+  risks?: string[];
+}): string {
   const lines: string[] = [];
   if (typeof parsed.conclusion === "string" && parsed.conclusion.trim()) {
     lines.push(`结论：${parsed.conclusion.trim()}`);
@@ -219,7 +264,7 @@ function cleanJinaText(raw: string): string {
     .slice(0, 12_000);
 }
 
-/** 2 秒测试连接：本地模式走 /api/local/probe（0 跨域），公开站直连并精准诊断 CORS/协议错误 */
+/** 2 秒测试连接：兼容思考/推理模型，本地模式走 /api/local/probe（0 跨域），公开站直连并精准诊断 CORS/协议错误 */
 export async function probeBrowserAi(
   cfg: BrowserAiConfig,
   localMode: boolean,
@@ -229,7 +274,7 @@ export async function probeBrowserAi(
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(cfg),
-      signal: AbortSignal.timeout(15_000),
+      signal: AbortSignal.timeout(18_000),
     });
     const data = await res.json();
     return {
@@ -243,7 +288,8 @@ export async function probeBrowserAi(
   try {
     const req = buildBrowserAiRequest(cfg, [{ role: "user", content: "Reply OK" }], {
       temperature: 0,
-      maxTokens: 12,
+      maxTokens: 96,
+      isProbe: true,
     });
     const res = await fetch(req.url, {
       method: "POST",
@@ -261,6 +307,16 @@ export async function probeBrowserAi(
       extractBrowserAiText(json, req.protocol);
       return { ok: true, latencyMs, diagnosis: `连接成功！（${latencyMs}ms · ${req.protocol} 协议）` };
     } catch (err) {
+      const choices = json.choices as Array<{ message?: { reasoning_content?: string; reasoning?: string } }> | undefined;
+      const cands = json.candidates as Array<{ finishReason?: string }> | undefined;
+      const hasReasoning = Boolean(
+        choices?.[0]?.message?.reasoning_content
+        || choices?.[0]?.message?.reasoning
+        || cands?.[0]?.finishReason === "MAX_TOKENS",
+      );
+      if (hasReasoning && !json.error) {
+        return { ok: true, latencyMs, diagnosis: `连接成功！（${latencyMs}ms · ${req.protocol} 推理模型）` };
+      }
       return { ok: false, latencyMs, diagnosis: err instanceof Error ? err.message : "返回内容为空" };
     }
   } catch (err) {
@@ -282,7 +338,7 @@ export async function fetchBrowserModels(cfg: BrowserAiConfig, localMode: boolea
     return Array.isArray(data?.models) ? (data.models as string[]) : [];
   }
 
-  const baseUrl = cfg.baseUrl.trim().replace(/\/+$/, "");
+  const baseUrl = normalizeBaseUrl(cfg.baseUrl);
   const protocol = resolveProtocol(cfg);
   const key = cfg.apiKey.trim();
   const headers: Record<string, string> = {};
@@ -290,7 +346,7 @@ export async function fetchBrowserModels(cfg: BrowserAiConfig, localMode: boolea
   if (protocol === "gemini") {
     if (key) {
       headers["x-goog-api-key"] = key;
-      modelsUrl = `${baseUrl}/models?key=${encodeURIComponent(key)}`;
+      modelsUrl = appendQueryParam(modelsUrl, "key", key);
     }
   } else if (protocol === "anthropic") {
     headers["anthropic-version"] = "2023-06-01";
@@ -333,7 +389,13 @@ export async function runOnDemandDeepRead(
     const res = await fetch("/api/local/deep-read", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ link: item.link, title: item.zh ?? item.title, aiConfig: browserAi }),
+      body: JSON.stringify({
+        link: item.link,
+        title: item.zh ?? item.title,
+        source: item.source,
+        summary: item.summary ?? "",
+        aiConfig: browserAi,
+      }),
       signal: AbortSignal.timeout(90_000),
     });
     const data = (await res.json().catch(() => null)) as (Partial<DeepReadEntry> & { error?: string }) | null;
@@ -409,7 +471,13 @@ ${bodyText}
 
   const llmJson = (await llmRes.json()) as Record<string, unknown>;
   const content = extractBrowserAiText(llmJson, req.protocol);
-  const points = formatDeepRead(parseJsonObjectSafe(content));
+  const parsedObj = parseJsonAny(content) as {
+    conclusion?: string;
+    facts?: string[];
+    numbers?: string[];
+    risks?: string[];
+  };
+  const points = formatDeepRead(parsedObj);
   if (!points) throw new Error("AI 返回要点为空");
 
   return {
@@ -421,73 +489,86 @@ ${bodyText}
   };
 }
 
-/** 降级日「⚡ 用我的 AI 一键补译本期」：单次批量翻译最多 40 条无中文摘要的条目 */
+/** 降级日「✨ 用我的 AI 一键补译本期」：跳过已翻译条目，按 20 条/批自动续译并带出标准 7 分类与分数 */
 export async function translateBatchWithAi(
   items: BriefItem[],
   browserAi: BrowserAiConfig | null,
   localMode: boolean,
+  alreadyTranslated?: Record<string, LocalTranslationEntry>,
 ): Promise<Record<string, LocalTranslationEntry>> {
-  const targets = items.filter((it) => !it.zh).slice(0, 40);
-  if (!targets.length) return {};
+  const pending = items.filter((it) => !it.zh && !alreadyTranslated?.[it.link]?.zh);
+  if (!pending.length) return {};
 
-  if (localMode) {
-    const res = await fetch("/api/local/translate-batch", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        items: targets.map((it) => ({ link: it.link, title: it.title, source: it.source })),
-        aiConfig: browserAi,
-      }),
-      signal: AbortSignal.timeout(60_000),
-    });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data?.error || `本地补译失败（HTTP ${res.status}）`);
-    return (data?.translations as Record<string, LocalTranslationEntry>) ?? {};
-  }
-
-  if (!browserAi?.apiKey || !browserAi.baseUrl || !browserAi.model) {
-    throw new Error("NEEDS_KEY");
-  }
-
-  const list = targets.map((it, i) => ({ i, title: it.title.slice(0, 200), source: it.source }));
-  const prompt = `将以下 AI 资讯标题翻译为自然准确的中文，并写一句 25 字以内的中文导读摘要和 1-5 兴趣分。只输出 JSON 数组：[{"i":0,"zh":"中文标题","summary":"一句导读","score":4}]\n\n${JSON.stringify(list)}`;
-  const req = buildBrowserAiRequest(
-    browserAi,
-    [
-      { role: "system", content: "你是科技简报编辑，只输出纯 JSON 数组。" },
-      { role: "user", content: prompt },
-    ],
-    { temperature: 0.2, maxTokens: 2800 },
-  );
-
-  let llmRes: Response;
-  try {
-    llmRes = await fetch(req.url, {
-      method: "POST",
-      headers: req.headers,
-      body: JSON.stringify(req.body),
-      signal: AbortSignal.timeout(60_000),
-    });
-  } catch (err) {
-    throw new Error(diagnoseBrowserFetchError(err));
-  }
-  if (!llmRes.ok) {
-    const detail = await llmRes.text().catch(() => "");
-    throw new Error(diagnoseBrowserFetchError(null, llmRes.status, detail));
-  }
-  const llmJson = (await llmRes.json()) as Record<string, unknown>;
-  const content = extractBrowserAiText(llmJson, req.protocol);
-  const arr = parseJsonArraySafe(content);
   const out: Record<string, LocalTranslationEntry> = {};
-  for (const raw of arr) {
-    const row = raw as { i?: number; zh?: string; summary?: string; score?: number };
-    const item = targets[Number(row?.i)];
-    if (!item || typeof row?.zh !== "string" || !row.zh.trim()) continue;
-    out[item.link] = {
-      zh: row.zh.trim(),
-      summary: typeof row.summary === "string" ? row.summary.trim() : "",
-      score: Number.isFinite(Number(row.score)) ? Math.min(5, Math.max(1, Math.round(Number(row.score)))) : 3,
-    };
+  const BATCH_SIZE = 20;
+
+  for (let start = 0; start < pending.length; start += BATCH_SIZE) {
+    const chunk = pending.slice(start, start + BATCH_SIZE);
+
+    if (localMode) {
+      const res = await fetch("/api/local/translate-batch", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          items: chunk.map((it) => ({ link: it.link, title: it.title, source: it.source })),
+          aiConfig: browserAi,
+        }),
+        signal: AbortSignal.timeout(65_000),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data?.error || `本地补译失败（HTTP ${res.status}）`);
+      Object.assign(out, (data?.translations as Record<string, LocalTranslationEntry>) ?? {});
+      continue;
+    }
+
+    if (!browserAi?.apiKey || !browserAi.baseUrl || !browserAi.model) {
+      throw new Error("NEEDS_KEY");
+    }
+
+    const list = chunk.map((it, i) => ({ i, title: it.title.slice(0, 200), source: it.source }));
+    const prompt = `将以下 AI 资讯标题翻译为自然准确的中文，写一句 25 字内中文导读、1-5 兴趣分，并从以下 7 个标准分类中严格选一个：${CANONICAL_TAGS.join(" / ")}。
+只输出纯 JSON 对象：{"items":[{"i":0,"zh":"中文标题","summary":"一句导读","tag":"模型发布","score":4}]}
+
+${JSON.stringify(list)}`;
+    const req = buildBrowserAiRequest(
+      browserAi,
+      [
+        { role: "system", content: "你是科技简报编辑，只输出纯 JSON。" },
+        { role: "user", content: prompt },
+      ],
+      { temperature: 0.2, maxTokens: 3200 },
+    );
+
+    let llmRes: Response;
+    try {
+      llmRes = await fetch(req.url, {
+        method: "POST",
+        headers: req.headers,
+        body: JSON.stringify(req.body),
+        signal: AbortSignal.timeout(60_000),
+      });
+    } catch (err) {
+      throw new Error(diagnoseBrowserFetchError(err));
+    }
+    if (!llmRes.ok) {
+      const detail = await llmRes.text().catch(() => "");
+      throw new Error(diagnoseBrowserFetchError(null, llmRes.status, detail));
+    }
+    const llmJson = (await llmRes.json()) as Record<string, unknown>;
+    const content = extractBrowserAiText(llmJson, req.protocol);
+    const parsed = parseJsonAny(content) as { items?: unknown[] } | unknown[];
+    const arr = Array.isArray(parsed) ? parsed : (Array.isArray(parsed?.items) ? parsed.items : []);
+    for (const raw of arr) {
+      const row = raw as { i?: number; zh?: string; summary?: string; tag?: string; score?: number };
+      const item = chunk[Number(row?.i)];
+      if (!item || typeof row?.zh !== "string" || !row.zh.trim()) continue;
+      out[item.link] = {
+        zh: row.zh.trim(),
+        summary: typeof row.summary === "string" ? row.summary.trim() : "",
+        tag: normalizeClientTag(row.tag),
+        score: Number.isFinite(Number(row.score)) ? Math.min(5, Math.max(1, Math.round(Number(row.score)))) : 3,
+      };
+    }
   }
   return out;
 }

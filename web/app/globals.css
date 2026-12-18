@@ -115,7 +115,8 @@
 :root[data-theme="dark"] .bg-cyan-50 { background-color: rgb(6 182 212 / 0.14) !important; }
 :root[data-theme="dark"] .bg-teal-50 { background-color: rgb(20 184 166 / 0.14) !important; }
 :root[data-theme="dark"] .bg-indigo-50 { background-color: rgb(99 102 241 / 0.14) !important; }
-:root[data-theme="dark"] .bg-emerald-50 { background-color: rgb(16 185 129 / 0.14) !important; }
+:root[data-theme="dark"] .bg-emerald-50,
+:root[data-theme="dark"] .bg-emerald-50\/70 { background-color: rgb(16 185 129 / 0.14) !important; }
 :root[data-theme="dark"] .bg-rose-50,
 :root[data-theme="dark"] .bg-rose-100 { background-color: rgb(244 63 94 / 0.16) !important; }
 
@@ -144,6 +145,8 @@
 :root[data-theme="dark"] .text-cyan-700 { color: #22d3ee !important; }
 :root[data-theme="dark"] .text-teal-700 { color: #2dd4bf !important; }
 :root[data-theme="dark"] .text-indigo-700 { color: #a5b4fc !important; }
+:root[data-theme="dark"] .text-emerald-900,
+:root[data-theme="dark"] .text-emerald-800,
 :root[data-theme="dark"] .text-emerald-700 { color: #34d399 !important; }
 :root[data-theme="dark"] .text-rose-700,
 :root[data-theme="dark"] .text-rose-600 { color: #fb7185 !important; }
@@ -155,8 +158,18 @@
   color: #1c1917 !important;
 }
 
+:root[data-theme="dark"] .bg-ink:hover {
+  background-color: #fbbf24 !important;
+  color: #1c1917 !important;
+}
+
 :root[data-theme="dark"] .bg-ink.text-white {
   color: #1c1917 !important;
+}
+
+:root[data-theme="dark"] mark {
+  background-color: rgb(245 158 11 / 0.38) !important;
+  color: #fef3c7 !important;
 }
 
 @keyframes rise {

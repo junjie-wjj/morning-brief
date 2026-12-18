@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
+  applyLocalTranslation,
   isBelowMinScore,
   isHomeFiltered,
   itemStatusOf,
@@ -79,9 +80,12 @@ export default function Home() {
   const { settings } = state;
 
   const view = useMemo(() => {
-    const items = (payload?.items ?? []).filter((it) => !it.dupOf);
+    // 统一先叠加本地补译（zh/summary/tag/score），补译后立即可重新分组、出分数徽章并进入「今日必读」
+    const items = (payload?.items ?? [])
+      .filter((it) => !it.dupOf)
+      .map((it) => applyLocalTranslation(it, localTranslations[it.link]));
     const rawNews = items.filter((it) => !it.product);
-    const zhNewsCount = rawNews.filter((it) => Boolean(it.zh || localTranslations[it.link]?.zh)).length;
+    const zhNewsCount = rawNews.filter((it) => Boolean(it.zh)).length;
     const aiDegraded = rawNews.length > 0 && (zhNewsCount / rawNews.length < 0.5);
 
     const productItems = items.filter((it) => it.product).filter((it) => passesClientFilters(it, filterCtx));
@@ -150,19 +154,19 @@ export default function Home() {
     setTranslating(true);
     setTranslateMsg("");
     try {
-      const batch = await translateBatchWithAi(view.rawNews, browserAiConfig, localMode);
+      const batch = await translateBatchWithAi(view.rawNews, browserAiConfig, localMode, localTranslations);
       const count = Object.keys(batch).length;
       if (!count) {
         setTranslateMsg("未能返回有效翻译结果，请检查模型配置或额度。");
       } else {
         mergeLocalTranslations(batch);
-        setTranslateMsg(`已成功补译 ${count} 条资讯并缓存至本地浏览器！`);
+        setTranslateMsg(`✅ 已成功补译并重新分类 ${count} 条资讯（已缓存在本地浏览器）！`);
       }
     } catch (err) {
       const msg = err instanceof Error ? err.message : "补译失败";
       setTranslateMsg(
         msg === "NEEDS_KEY"
-          ? "请先到「设置 → 高级与同步」填入你自己的免费 AI Key（或使用本地版）。"
+          ? "请先到「设置 → AI 模型与高级」填入你自己的免费 AI Key（或使用本地版）。"
           : msg,
       );
     } finally {
@@ -247,9 +251,8 @@ export default function Home() {
               ℹ 本期部分资讯暂未完成中文加工（{view.zhNewsCount}/{view.rawNews.length} 条有摘要）
             </p>
             <p className="mt-0.5 text-amber-800">
-              公站免费 AI 档位偶发限流，系统已降级展示原始抓取（09:30 补检会自动尝试补齐）；你也可以点右侧按钮用自己的 AI 一键补译本期（仅消耗极少额度并缓存在本地）。
+              公站免费 AI 档位偶发限流，系统已降级展示原始抓取（09:30 补检会自动尝试补齐）；你也可以点右侧按钮用自己的 AI 一键补译并重分类（缓存在本地）。
             </p>
-            {translateMsg ? <p className="mt-1 font-medium text-amber-900">{translateMsg}</p> : null}
           </div>
           <button
             type="button"
@@ -257,7 +260,20 @@ export default function Home() {
             onClick={handleTranslateDegraded}
             className="shrink-0 rounded-full bg-ink px-3.5 py-1.5 text-xs font-medium text-white transition-colors hover:bg-stone-700 disabled:opacity-60"
           >
-            {translating ? "正在批量补译…" : "✨ 用我的 AI 一键补译本期"}
+            {translating ? "正在分批补译与分类…" : "✨ 用我的 AI 一键补译本期"}
+          </button>
+        </div>
+      ) : null}
+
+      {translateMsg ? (
+        <div className="mt-3 flex items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50/70 px-4 py-2 text-xs text-amber-900">
+          <span>{translateMsg}</span>
+          <button
+            type="button"
+            onClick={() => setTranslateMsg("")}
+            className="shrink-0 text-muted hover:text-ink"
+          >
+            关闭
           </button>
         </div>
       ) : null}

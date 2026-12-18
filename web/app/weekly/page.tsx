@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { withBase } from "@/lib/base-path";
+import { applyLocalTranslation } from "@/lib/client-filters";
 import { safeHref } from "@/lib/url-safety";
 import type { BriefItem } from "@/lib/types";
 import { useAppStore } from "../providers";
@@ -24,7 +25,8 @@ interface WeeklyDigest {
 }
 
 export default function WeeklyPage() {
-  const { openDrawer, dataVersion } = useAppStore();
+  const { state, openDrawer, dataVersion, localTranslations, deepReadCache } = useAppStore();
+  const titleLang = state.settings.titleLang ?? "zh";
   const [digest, setDigest] = useState<WeeklyDigest | null>(null);
   const [error, setError] = useState("");
   const [copiedRss, setCopiedRss] = useState(false);
@@ -153,7 +155,7 @@ export default function WeeklyPage() {
       <div className="grid gap-4 sm:grid-cols-2">
         <section className="rounded-2xl border border-line bg-white p-5 shadow-soft">
           <h2 className="font-serif text-base font-semibold text-ink">内容结构分布</h2>
-          <p className="mt-0.5 text-xs text-muted">按 6 大标准分类统计近 7 期资讯占比</p>
+          <p className="mt-0.5 text-xs text-muted">按 7 大标准分类统计近 7 期资讯占比</p>
           <div className="mt-4 space-y-2.5">
             {digest.tagBreakdown.map((t) => (
               <div key={t.tag} className="space-y-1">
@@ -222,52 +224,60 @@ export default function WeeklyPage() {
         </div>
 
         <div className="grid gap-3 sm:grid-cols-2">
-          {digest.highlights.map((it, idx) => (
-            <article
-              key={it.link}
-              className="flex flex-col justify-between rounded-2xl border border-line bg-white p-4 shadow-soft transition-shadow hover:shadow-lift"
-            >
-              <div>
-                <div className="flex items-center justify-between gap-2 text-[11px] text-muted">
-                  <span className="font-mono font-semibold text-amber-600">#{idx + 1}</span>
-                  <span className="truncate">{it.source}</span>
-                  {it.issue ? <span className="shrink-0 tabular-nums">{it.issue.slice(5)}</span> : null}
+          {digest.highlights.map((rawIt, idx) => {
+            const it = applyLocalTranslation(rawIt, localTranslations[rawIt.link]);
+            const displayTitle = titleLang === "en" ? it.title : (it.zh || it.title);
+            const hasPoints = Boolean(it.points || deepReadCache[it.link]?.points);
+            return (
+              <article
+                key={it.link}
+                className="flex flex-col justify-between rounded-2xl border border-line bg-white p-4 shadow-soft transition-shadow hover:shadow-lift"
+              >
+                <div>
+                  <div className="flex items-center justify-between gap-2 text-[11px] text-muted">
+                    <span className="font-mono font-semibold text-amber-600">#{idx + 1}</span>
+                    <span className="truncate">{it.source}</span>
+                    {it.issue ? <span className="shrink-0 tabular-nums">{it.issue.slice(5)}</span> : null}
+                  </div>
+                  <a
+                    href={safeHref(it.link)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-1.5 block text-[15px] font-semibold leading-snug text-ink hover:text-amber-700"
+                  >
+                    {displayTitle}
+                  </a>
+                  {titleLang === "bilingual" && it.zh && it.zh !== it.title ? (
+                    <p className="mt-0.5 text-[11.5px] text-muted">{it.title}</p>
+                  ) : null}
+                  {it.summary ? (
+                    <p className="mt-1.5 line-clamp-3 text-xs leading-5 text-ink-soft">{it.summary}</p>
+                  ) : null}
                 </div>
-                <a
-                  href={safeHref(it.link)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="mt-1.5 block text-[15px] font-semibold leading-snug text-ink hover:text-amber-700"
-                >
-                  {it.zh || it.title}
-                </a>
-                {it.summary ? (
-                  <p className="mt-1.5 line-clamp-3 text-xs leading-5 text-ink-soft">{it.summary}</p>
-                ) : null}
-              </div>
 
-              <div className="mt-3 flex items-center justify-between border-t border-line/60 pt-2.5 text-[11px]">
-                <div className="flex items-center gap-1.5">
-                  {it.tag ? (
-                    <span className="rounded-full bg-paper-deep px-2 py-0.5 text-ink-soft">{it.tag}</span>
-                  ) : null}
-                  {it.score ? (
-                    <span className="rounded-full bg-amber-50 px-2 py-0.5 font-medium text-amber-800">
-                      {it.score} 分
-                    </span>
-                  ) : null}
+                <div className="mt-3 flex items-center justify-between border-t border-line/60 pt-2.5 text-[11px]">
+                  <div className="flex items-center gap-1.5">
+                    {it.tag ? (
+                      <span className="rounded-full bg-paper-deep px-2 py-0.5 text-ink-soft">{it.tag}</span>
+                    ) : null}
+                    {it.score ? (
+                      <span className="rounded-full bg-amber-50 px-2 py-0.5 font-medium text-amber-800">
+                        {it.score} 分
+                      </span>
+                    ) : null}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => openDrawer(it)}
+                    className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50/70 px-2.5 py-0.5 font-medium text-amber-800 transition-colors hover:bg-amber-100"
+                  >
+                    <IconSparkles className="h-3 w-3" />
+                    {hasPoints ? "读要点" : "⚡ 实时精读"}
+                  </button>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => openDrawer(it)}
-                  className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50/70 px-2.5 py-0.5 font-medium text-amber-800 transition-colors hover:bg-amber-100"
-                >
-                  <IconSparkles className="h-3 w-3" />
-                  {it.points ? "读要点" : "⚡ 实时精读"}
-                </button>
-              </div>
-            </article>
-          ))}
+              </article>
+            );
+          })}
         </div>
       </section>
     </div>
