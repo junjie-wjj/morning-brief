@@ -10,6 +10,7 @@ const nextConfig: NextConfig = {
   basePath: basePath || undefined,
   images: { unoptimized: true },
   turbopack: {
+    root: process.cwd(),
     rules: {
       "*.css": {
         loaders: ["@tailwindcss/turbopack"],

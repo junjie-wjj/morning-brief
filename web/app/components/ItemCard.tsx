@@ -1,12 +1,11 @@
 "use client";
 
-import { useState } from "react";
 import type { BriefItem } from "@/lib/types";
+import { safeHref } from "@/lib/url-safety";
 import { useAppStore } from "../providers";
 import {
   IconBookmark,
   IconCheck,
-  IconChevronDown,
   IconExternal,
   IconSparkles,
   IconThumbsDown,
@@ -55,7 +54,7 @@ function ScoreBadge({ score }: { score: number }) {
   return (
     <span
       title={`兴趣分 ${score}/5`}
-      className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-[10.5px] font-medium ${tone}`}
+      className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-[10.5px] font-medium whitespace-nowrap ${tone}`}
     >
       <span className="h-1.5 w-1.5 rounded-full bg-current" />
       {score} 分
@@ -67,12 +66,14 @@ function ActionIcon({
   label,
   active,
   activeClass,
+  compact,
   onClick,
   children,
 }: {
   label: string;
   active: boolean;
   activeClass: string;
+  compact?: boolean;
   onClick: () => void;
   children: React.ReactNode;
 }) {
@@ -83,7 +84,9 @@ function ActionIcon({
       aria-label={label}
       aria-pressed={active}
       onClick={onClick}
-      className={`grid h-10 w-10 place-items-center rounded-full border transition-colors sm:h-8 sm:w-8 ${
+      className={`grid place-items-center rounded-full border transition-colors ${
+        compact ? "h-8 w-8 sm:h-7 sm:w-7" : "h-9 w-9 sm:h-8 sm:w-8"
+      } ${
         active
           ? activeClass
           : "border-transparent text-stone-400 hover:bg-paper-deep hover:text-ink"
@@ -113,7 +116,7 @@ function Highlighted({ text, q }: { text: string; q?: string }) {
   );
 }
 
-/** 0ms Local-First 资讯卡片：所有交互即点即生效，不发服务端请求 */
+/** 0ms Local-First 资讯卡片：安全外链 + 划选防误触 + 侧滑抽屉精读与「⚡ AI 实时精读」 */
 export default function ItemCard({
   item,
   variant = "default",
@@ -125,8 +128,7 @@ export default function ItemCard({
   rank?: number;
   highlight?: string;
 }) {
-  const { state, setStatus, setFeedback, deleteItem } = useAppStore();
-  const [open, setOpen] = useState(false);
+  const { state, deepReadCache, setStatus, setFeedback, deleteItem, openDrawer } = useAppStore();
 
   const localStatus = state.status[item.link] ?? "unread";
   const localVerdict = state.feedback[item.link]?.verdict ?? null;
@@ -135,41 +137,42 @@ export default function ItemCard({
   const isRead = localStatus === "read";
   const isLater = localStatus === "later";
   const title = item.zh ?? item.title;
-  const hasPoints = Boolean(item.points);
+  const hasReadyPoints = Boolean(item.points || deepReadCache[item.link]?.points);
   const isFeatured = variant === "featured";
   const isCompact = variant === "compact";
+  const href = safeHref(item.link);
 
-  // 点开标题或展开精简版时自动标为已读（已是「稍后读」的不动）
   function markReadOnOpen() {
     if (isRead || isLater) return;
     setStatus(item.link, "read");
   }
 
-  function togglePoints() {
-    if (!hasPoints) return;
-    setOpen((v) => !v);
-    if (!open) markReadOnOpen();
+  function handleOpenDrawer() {
+    // 防止用户拖鼠标划选复制文字时误触弹出抽屉
+    if (typeof window !== "undefined" && window.getSelection()?.toString().trim()) return;
+    markReadOnOpen();
+    openDrawer(item);
   }
 
   function handleDelete() {
-    if (!window.confirm(`在本地移除「${title.slice(0, 30)}」？（赞踩偏好记录仍会保留）`)) return;
+    if (!window.confirm(`在本地移除「${title.slice(0, 30)}」？（赞踩偏好记录保留，设置页可一键恢复）`)) return;
     deleteItem(item.link);
   }
 
   const articleClass = isFeatured
     ? "group flex h-full min-w-0 flex-col rounded-2xl border border-amber-200/70 bg-gradient-to-b from-amber-50/70 via-white to-white shadow-soft transition-shadow duration-200 hover:shadow-lift"
     : isCompact
-      ? "group min-w-0 py-3.5 transition-colors"
-      : "group min-w-0 rounded-2xl border border-line bg-white shadow-soft transition-shadow duration-200 hover:shadow-lift";
+      ? "group min-w-0 py-3 transition-colors"
+      : "group flex h-full min-w-0 flex-col rounded-2xl border border-line bg-white shadow-soft transition-shadow duration-200 hover:shadow-lift";
 
   return (
     <article
-      onClick={togglePoints}
-      className={`${articleClass} ${hasPoints ? "cursor-pointer" : ""}`}
-      title={hasPoints ? (open ? "点空白处收起精简版" : "点空白处读精简版，不用打开原网页") : undefined}
+      onClick={!isCompact ? handleOpenDrawer : undefined}
+      className={`${articleClass} ${!isCompact ? "cursor-pointer" : ""}`}
+      title={!isCompact ? (hasReadyPoints ? "点击空白处打开精读抽屉" : "点击空白处打开实时精读抽屉") : undefined}
     >
-      <div className={isCompact ? "min-w-0" : isFeatured ? "flex min-w-0 flex-1 flex-col p-5" : "min-w-0 p-4 sm:p-5"}>
-        <div className="flex items-start gap-3">
+      <div className={isCompact ? "min-w-0" : "flex min-w-0 flex-1 flex-col p-4 sm:p-5"}>
+        <div className="flex items-start gap-2.5">
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-1.5">
               {isFeatured && rank ? (
@@ -178,20 +181,20 @@ export default function ItemCard({
                 </span>
               ) : null}
               {item.tag ? (
-                <span className={`rounded-full border px-2 py-0.5 text-[10.5px] font-medium ${tagTone(item.tag)}`}>
+                <span className={`rounded-full border px-2 py-0.5 text-[10.5px] font-medium whitespace-nowrap ${tagTone(item.tag)}`}>
                   {item.tag}
                 </span>
               ) : null}
               {isRead ? (
-                <span className="rounded-full bg-stone-100 px-2 py-0.5 text-[10.5px] text-stone-500">已读</span>
+                <span className="rounded-full bg-stone-100 px-2 py-0.5 text-[10.5px] text-stone-500 whitespace-nowrap">已读</span>
               ) : null}
               {isLater ? (
-                <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[10.5px] text-amber-700">稍后读</span>
+                <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[10.5px] text-amber-700 whitespace-nowrap">稍后读</span>
               ) : null}
             </div>
 
             <a
-              href={item.link}
+              href={href}
               target="_blank"
               rel="noopener noreferrer"
               onClick={(e) => {
@@ -200,10 +203,10 @@ export default function ItemCard({
               }}
               className={`block font-semibold tracking-tight transition-colors ${
                 isFeatured
-                  ? "mt-2 text-[17px] leading-snug hover:text-amber-800 sm:text-lg"
+                  ? "mt-2 text-[16.5px] leading-snug hover:text-amber-800 sm:text-[17.5px]"
                   : isCompact
-                    ? "mt-1.5 text-[14.5px] leading-6 hover:text-amber-800"
-                    : "mt-2 text-[15.5px] leading-6 hover:text-amber-800"
+                    ? "mt-1 text-[14px] leading-5 hover:text-amber-800"
+                    : "mt-2 text-[15px] leading-6 hover:text-amber-800"
               } ${isRead ? "text-stone-400 hover:text-stone-600" : "text-ink"}`}
             >
               {highlight ? <Highlighted text={title} q={highlight} /> : title}
@@ -213,8 +216,8 @@ export default function ItemCard({
               <p
                 className={
                   isCompact
-                    ? "mt-1 line-clamp-2 text-[12.5px] leading-5 text-muted"
-                    : `mt-1.5 text-[13.5px] leading-6 text-ink-soft ${isFeatured ? "sm:text-sm" : ""}`
+                    ? "mt-1 line-clamp-2 text-[12px] leading-5 text-muted"
+                    : "mt-1.5 text-[13.5px] leading-6 text-ink-soft"
                 }
               >
                 {highlight ? <Highlighted text={item.summary} q={highlight} /> : item.summary}
@@ -231,7 +234,7 @@ export default function ItemCard({
                   <span key={r.link} className="inline-flex items-center gap-1.5">
                     {i > 0 ? <span className="text-line">·</span> : null}
                     <a
-                      href={r.link}
+                      href={safeHref(r.link)}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="inline-flex items-center gap-0.5 text-amber-700 underline decoration-amber-200 underline-offset-2 hover:decoration-amber-500"
@@ -244,37 +247,23 @@ export default function ItemCard({
               </div>
             ) : null}
 
-            {hasPoints ? (
-              <button
-                type="button"
-                aria-expanded={open}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  togglePoints();
-                }}
-                className="mt-2 inline-flex items-center gap-1.5 rounded-full py-1 text-[11px] font-medium text-amber-700 transition-colors hover:text-amber-900"
-              >
-                <IconSparkles className="h-3.5 w-3.5" />
-                {open ? "收起精简版" : "原文精简版 · 不打开网页也能读"}
-                <IconChevronDown className={`h-3.5 w-3.5 transition-transform ${open ? "rotate-180" : ""}`} />
-              </button>
-            ) : null}
-
-            {open && item.points ? (
-              <div className="mt-2 rounded-xl border border-amber-200/70 bg-amber-50/60 px-3.5 py-3">
-                <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-amber-700">
-                  原文精简
-                </p>
-                {item.points.split("\n").filter(Boolean).map((line, i) => (
-                  <p key={i} className="mt-2 text-[13px] leading-6 text-ink-soft first:mt-1.5">
-                    {highlight ? <Highlighted text={line} q={highlight} /> : line}
-                  </p>
-                ))}
-                <p className="mt-2.5 text-[10.5px] text-muted">
-                  {item.bodyChars ? `已处理全文 ${item.bodyChars} 字` : ""}
-                  {item.bodyVia ? ` · 来源 ${item.bodyVia}` : ""}
-                  {item.pointsReason ? ` · ${item.pointsReason}` : ""}
-                </p>
+            {!isCompact ? (
+              <div className="mt-2.5 flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleOpenDrawer();
+                  }}
+                  className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition-colors ${
+                    hasReadyPoints
+                      ? "border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100"
+                      : "border-line bg-paper/70 text-muted hover:border-amber-300 hover:text-amber-800"
+                  }`}
+                >
+                  <IconSparkles className="h-3 w-3" />
+                  {hasReadyPoints ? "打开原文精简版" : "⚡ AI 实时精读"}
+                </button>
               </div>
             ) : null}
           </div>
@@ -286,8 +275,8 @@ export default function ItemCard({
       <div
         className={
           isCompact
-            ? "mt-2 flex flex-wrap items-center justify-between gap-2"
-            : "flex flex-wrap items-center justify-between gap-2 border-t border-line/70 px-4 py-2.5 sm:px-5"
+            ? "mt-1.5 flex items-center justify-between gap-2"
+            : "flex items-center justify-between gap-2 border-t border-line/70 px-4 py-2 sm:px-5"
         }
       >
         <span className="flex min-w-0 flex-1 items-center gap-1.5 text-[10.5px] text-muted">
@@ -298,64 +287,63 @@ export default function ItemCard({
               <span className="shrink-0">{formatDate(item.date)}</span>
             </>
           ) : null}
-          {!isCompact && item.zh && item.zh !== item.title ? (
-            <span className="hidden truncate text-stone-400 md:inline">
-              · 原标题：{highlight ? <Highlighted text={item.title} q={highlight} /> : item.title}
-            </span>
-          ) : null}
         </span>
 
         <div className="flex shrink-0 items-center gap-0.5" onClick={(e) => e.stopPropagation()}>
           <ActionIcon
             label="有用，多推这类"
+            compact={isCompact}
             active={localVerdict === "up"}
             activeClass="border-emerald-200 bg-emerald-50 text-emerald-700"
             onClick={() => setFeedback(item, localVerdict === "up" ? null : "up")}
           >
-            <IconThumbsUp className="h-4 w-4" />
+            <IconThumbsUp className={isCompact ? "h-3.5 w-3.5" : "h-4 w-4"} />
           </ActionIcon>
           <ActionIcon
             label="不感兴趣，少推这类"
+            compact={isCompact}
             active={localVerdict === "down"}
             activeClass="border-rose-200 bg-rose-50 text-rose-700"
             onClick={() => setFeedback(item, localVerdict === "down" ? null : "down")}
           >
-            <IconThumbsDown className="h-4 w-4" />
+            <IconThumbsDown className={isCompact ? "h-3.5 w-3.5" : "h-4 w-4"} />
           </ActionIcon>
 
-          <span className="mx-0.5 h-4 w-px bg-line" />
+          <span className="mx-0.5 h-3.5 w-px bg-line" />
 
           <button
             type="button"
             onClick={() => setStatus(item.link, isRead ? "unread" : "read")}
             title={isRead ? "撤销已读" : "标为已读"}
             aria-label={isRead ? "撤销已读" : "标为已读"}
-            className={`grid h-10 w-10 place-items-center rounded-full transition-colors sm:h-8 sm:w-8 ${
-              isRead ? "text-emerald-700 hover:bg-emerald-50" : "text-stone-400 hover:bg-paper-deep hover:text-ink"
-            }`}
+            className={`grid place-items-center rounded-full transition-colors ${
+              isCompact ? "h-8 w-8 sm:h-7 sm:w-7" : "h-9 w-9 sm:h-8 sm:w-8"
+            } ${isRead ? "text-emerald-700 hover:bg-emerald-50" : "text-stone-400 hover:bg-paper-deep hover:text-ink"}`}
           >
-            <IconCheck className="h-4 w-4" />
+            <IconCheck className={isCompact ? "h-3.5 w-3.5" : "h-4 w-4"} />
           </button>
           <button
             type="button"
             onClick={() => setStatus(item.link, isLater ? "unread" : "later")}
             title={isLater ? "取消稍后读" : "稍后读"}
             aria-label={isLater ? "取消稍后读" : "稍后读"}
-            className={`grid h-10 w-10 place-items-center rounded-full transition-colors sm:h-8 sm:w-8 ${
-              isLater ? "text-amber-700 hover:bg-amber-50" : "text-stone-400 hover:bg-paper-deep hover:text-ink"
-            }`}
+            className={`grid place-items-center rounded-full transition-colors ${
+              isCompact ? "h-8 w-8 sm:h-7 sm:w-7" : "h-9 w-9 sm:h-8 sm:w-8"
+            } ${isLater ? "text-amber-700 hover:bg-amber-50" : "text-stone-400 hover:bg-paper-deep hover:text-ink"}`}
           >
-            <IconBookmark className="h-4 w-4" />
+            <IconBookmark className={isCompact ? "h-3.5 w-3.5" : "h-4 w-4"} />
           </button>
-          <button
-            type="button"
-            onClick={handleDelete}
-            title="移除这条（仅作用于你自己的视图）"
-            aria-label="移除这条"
-            className="grid h-10 w-10 place-items-center rounded-full text-stone-400 transition-colors hover:bg-rose-50 hover:text-rose-600 sm:h-8 sm:w-8"
-          >
-            <IconTrash className="h-4 w-4" />
-          </button>
+          {!isCompact ? (
+            <button
+              type="button"
+              onClick={handleDelete}
+              title="在本地移除这条（设置页可恢复）"
+              aria-label="移除这条"
+              className="grid h-9 w-9 place-items-center rounded-full text-stone-400 transition-colors hover:bg-rose-50 hover:text-rose-600 sm:h-8 sm:w-8"
+            >
+              <IconTrash className="h-4 w-4" />
+            </button>
+          ) : null}
         </div>
       </div>
     </article>

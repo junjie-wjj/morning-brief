@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   isBelowMinScore,
+  isHomeFiltered,
   itemStatusOf,
   passesClientFilters,
   rankScore,
@@ -11,17 +12,15 @@ import {
 } from "@/lib/client-filters";
 import { fetchLatest, getCachedLatest } from "@/lib/data-client";
 import { groupOrderFor } from "@/lib/grouping";
-import type { BriefItem, LatestPayload } from "@/lib/types";
+import { DEFAULT_SETTINGS, type BriefItem, type LatestPayload } from "@/lib/types";
 import { useAppStore } from "./providers";
 import ItemCard from "./components/ItemCard";
 import MarkAllReadButton from "./components/MarkAllReadButton";
+import SourceHealthBar from "./components/SourceHealthBar";
 import Loading from "./loading";
 import {
-  IconArrowRight,
-  IconCalendar,
   IconChevronDown,
   IconCpu,
-  IconNewspaper,
   IconSliders,
   IconSparkles,
   IconSun,
@@ -43,7 +42,7 @@ function greeting() {
 }
 
 export default function Home() {
-  const { state, filterCtx, dataVersion } = useAppStore();
+  const { state, filterCtx, dataVersion, saveSettings } = useAppStore();
   const [payload, setPayload] = useState<LatestPayload | null>(() => getCachedLatest());
   const [error, setError] = useState("");
 
@@ -68,8 +67,12 @@ export default function Home() {
 
   const view = useMemo(() => {
     const items = (payload?.items ?? []).filter((it) => !it.dupOf);
+    const rawNews = items.filter((it) => !it.product);
+    const zhNewsCount = rawNews.filter((it) => Boolean(it.zh)).length;
+    const aiDegraded = rawNews.length > 0 && (zhNewsCount / rawNews.length < 0.5);
+
     const productItems = items.filter((it) => it.product).filter((it) => passesClientFilters(it, filterCtx));
-    const newsItems = items.filter((it) => !it.product).filter((it) => passesClientFilters(it, filterCtx));
+    const newsItems = rawNews.filter((it) => passesClientFilters(it, filterCtx));
 
     const newsVisible = sortByRank(newsItems.filter((it) => !isBelowMinScore(it, settings)), filterCtx);
     const lowScore = sortByRank(newsItems.filter((it) => isBelowMinScore(it, settings)), filterCtx);
@@ -97,7 +100,7 @@ export default function Home() {
       .filter((it) => itemStatusOf(it.link, state.status) === "unread")
       .map((it) => it.link);
 
-    return { items, productGroups, must, groups, lowScore, displayed, unreadLinks };
+    return { items, rawNews, zhNewsCount, aiDegraded, productGroups, must, groups, lowScore, displayed, unreadLinks };
   }, [payload, filterCtx, settings, state.status]);
 
   if (!payload && !error) return <Loading />;
@@ -112,86 +115,111 @@ export default function Home() {
   }
 
   const latestIssue = payload?.issue ?? null;
-  const isFiltered =
-    settings.minScore !== 3 ||
-    settings.unreadOnly ||
-    settings.hideDownvoted ||
-    settings.blockedKeywords.length > 0 ||
-    settings.tags ||
-    settings.sources ||
-    settings.products;
-
+  const filtered = isHomeFiltered(settings);
   const card = (it: BriefItem) => <ItemCard key={it.link} item={it} />;
 
   return (
     <div className="min-w-0">
-      <section className="animate-rise overflow-hidden rounded-3xl border border-amber-200/60 bg-gradient-to-b from-white via-white to-amber-50/50 shadow-soft">
-        <div className="flex flex-col gap-5 p-6 sm:p-8">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.22em] text-amber-700">
-              <IconSun className="h-4 w-4" />
+      {/* 精简版晨报 Hero：首屏不冗余占位，手机打开第一眼即可看到今日必读 */}
+      <section className="animate-rise rounded-3xl border border-amber-200/60 bg-gradient-to-b from-white via-white to-amber-50/45 px-5 py-4 shadow-soft sm:px-7 sm:py-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.2em] text-amber-700">
+              <IconSun className="h-3.5 w-3.5" />
               {latestIssue ? `${latestIssue.replace(/-/g, " · ")} 刊` : "全部条目"}
             </p>
-            <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
-              <span className="rounded-full border border-line bg-white px-2.5 py-1">
-                共 {view.displayed.length} 条
-              </span>
-              {view.unreadLinks.length > 0 ? (
+            <h1 className="mt-1 font-serif text-2xl font-semibold tracking-tight text-ink sm:text-[1.85rem]">
+              {greeting()}，这是今天的 AI 早餐。
+            </h1>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
+            <span className="rounded-full border border-line bg-white px-2.5 py-1">
+              共 {view.displayed.length} 条
+            </span>
+            {view.unreadLinks.length > 0 ? (
+              <>
+                <span className="rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-amber-800">
+                  {view.unreadLinks.length} 条未读
+                </span>
                 <MarkAllReadButton
                   links={view.unreadLinks}
                   scopeLabel={latestIssue ? `${latestIssue} 期` : "当前页面"}
                   label="今日看完"
                 />
-              ) : null}
-              {view.unreadLinks.length > 0 ? (
-                <span className="rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-amber-800">
-                  {view.unreadLinks.length} 条未读
-                </span>
-              ) : null}
-              {isFiltered ? (
-                <Link
-                  href="/settings"
-                  className="inline-flex items-center gap-1 rounded-full border border-line bg-white px-2.5 py-1 hover:border-amber-300 hover:text-amber-800"
-                >
-                  <IconSliders className="h-3.5 w-3.5" />
-                  筛选中
-                </Link>
-              ) : null}
-            </div>
-          </div>
-
-          <h1 className="font-serif text-3xl font-semibold tracking-tight text-ink sm:text-[2.6rem] sm:leading-[1.15]">
-            {greeting()}，
-            <br className="sm:hidden" />
-            这是今天的 AI 早餐。
-          </h1>
-
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-muted">
-            <Link href="/archive" className="group inline-flex items-center gap-1 font-medium text-ink hover:text-amber-800">
-              <IconCalendar className="h-4 w-4 text-amber-600" />
-              查看历史
-              <IconArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
-            </Link>
-            <Link href="/settings" className="group inline-flex items-center gap-1 font-medium text-ink hover:text-amber-800">
-              <IconSliders className="h-4 w-4 text-amber-600" />
-              筛选设置
-            </Link>
-            <span className="hidden items-center gap-1 sm:inline-flex">
-              <IconNewspaper className="h-4 w-4 text-amber-600" />
-              摘要由 AI 生成，以原文为准
-            </span>
+              </>
+            ) : null}
+            {filtered ? (
+              <Link
+                href="/settings"
+                className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-2.5 py-1 text-amber-800 hover:bg-amber-100"
+              >
+                <IconSliders className="h-3.5 w-3.5" />
+                已自定义筛选
+              </Link>
+            ) : null}
           </div>
         </div>
       </section>
 
-      {view.items.length === 0 && (
+      {/* AI 加工降级提示横幅：杜绝「必读消失 + 满屏英文却一声不吭」 */}
+      {view.aiDegraded ? (
+        <div className="mt-4 rounded-2xl border border-amber-300/80 bg-amber-50/80 px-4 py-3 text-xs leading-5 text-amber-900">
+          <p className="font-medium">
+            ℹ 本期部分资讯暂未完成中文加工（{view.zhNewsCount}/{view.rawNews.length} 条有摘要）
+          </p>
+          <p className="mt-0.5 text-amber-800">
+            免费 AI 档位偶发限流，系统已降级展示原始抓取（09:30 补检窗口会自动尝试重跑补齐）；你也可以点任意卡片的「⚡ AI 实时精读」直接查看中文要点。
+          </p>
+        </div>
+      ) : null}
+
+      {view.items.length === 0 ? (
         <p className="mt-6 text-sm text-muted">
           还没有简报数据。请运行 <code className="rounded bg-paper-deep px-1.5 py-0.5">node brief.mjs</code> 生成数据分片。
         </p>
-      )}
+      ) : view.displayed.length === 0 ? (
+        /* 全部读完或筛选过严时的友好空态（消灭大白屏） */
+        <div className="mt-8 rounded-3xl border border-dashed border-line bg-white/75 px-6 py-12 text-center shadow-soft">
+          <IconSun className="mx-auto h-9 w-9 text-amber-500" />
+          <p className="mt-3 font-serif text-lg font-semibold text-ink">
+            {settings.unreadOnly ? "今天的早餐全部看完啦" : "当前筛选条件下暂无匹配条目"}
+          </p>
+          <p className="mt-1 text-xs text-muted">
+            {settings.unreadOnly
+              ? "你开启了「只显示未读」，本期新闻已全部处理完毕；可以去历史页翻看往期或关闭只看未读。"
+              : "你设置的兴趣分下限、分类、屏蔽词或隐藏点踩过滤掉了本期全部条目。"}
+          </p>
+          <div className="mt-4 flex flex-wrap justify-center gap-2">
+            {settings.unreadOnly ? (
+              <button
+                type="button"
+                onClick={() => saveSettings({ ...settings, unreadOnly: false })}
+                className="rounded-full bg-ink px-4 py-1.5 text-xs font-medium text-white hover:bg-stone-700"
+              >
+                显示今日全部条目
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => saveSettings(DEFAULT_SETTINGS)}
+                className="rounded-full bg-ink px-4 py-1.5 text-xs font-medium text-white hover:bg-stone-700"
+              >
+                恢复默认筛选
+              </button>
+            )}
+            <Link
+              href="/archive"
+              className="rounded-full border border-line bg-white px-4 py-1.5 text-xs text-ink-soft hover:border-amber-300"
+            >
+              去历史页逛逛
+            </Link>
+          </div>
+        </div>
+      ) : null}
 
       {view.must.length > 0 && (
-        <section className="mt-10">
+        <section className="mt-7">
           <header className="flex items-end justify-between">
             <div className="flex items-center gap-2">
               <IconSparkles className="h-4 w-4 text-amber-600" />
@@ -199,7 +227,7 @@ export default function Home() {
             </div>
             <span className="text-[11px] text-muted">按兴趣分与你的本地反馈实时排序</span>
           </header>
-          <div className="mt-4 grid auto-rows-min grid-cols-1 gap-4 md:grid-cols-3">
+          <div className="mt-3.5 grid auto-rows-min grid-cols-1 gap-4 md:grid-cols-3">
             {view.must.map((it, i) => (
               <ItemCard key={it.link} item={it} rank={i + 1} variant="featured" />
             ))}
@@ -207,9 +235,22 @@ export default function Home() {
         </section>
       )}
 
+      {view.groups.map((g) => (
+        <section key={g.tag} className="mt-10">
+          <header className="flex items-end justify-between border-b border-line pb-2.5">
+            <h2 className="font-serif text-xl font-semibold tracking-tight text-ink">{g.tag}</h2>
+            <span className="text-[11px] text-muted">{g.list.length} 条</span>
+          </header>
+          {/* 桌面宽屏双列排布，控制单行中文长度，提升阅读舒适度 */}
+          <div className="mt-4 grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-2">
+            {g.list.map(card)}
+          </div>
+        </section>
+      ))}
+
       {view.productGroups.length > 0 && (
-        <section className="mt-12">
-          <header className="flex items-end justify-between">
+        <section className="mt-10">
+          <header className="flex items-end justify-between border-b border-line pb-2.5">
             <div className="flex items-center gap-2">
               <IconCpu className="h-4 w-4 text-indigo-600" />
               <h2 className="font-serif text-xl font-semibold tracking-tight text-ink">产品追踪</h2>
@@ -236,42 +277,21 @@ export default function Home() {
         </section>
       )}
 
-      {view.groups.map((g) => (
-        <section key={g.tag} className="mt-12">
-          <header className="flex items-end justify-between border-b border-line pb-3">
-            <h2 className="font-serif text-xl font-semibold tracking-tight text-ink">{g.tag}</h2>
-            <span className="text-[11px] text-muted">{g.list.length} 条</span>
-          </header>
-          <div className="mt-4 flex min-w-0 flex-col gap-4">
-            {g.list.map(card)}
-          </div>
-        </section>
-      ))}
-
       {view.lowScore.length > 0 && (
-        <details className="group mt-12 rounded-2xl border border-line bg-white/60">
+        <details className="group mt-10 rounded-2xl border border-line bg-white/60">
           <summary className="flex cursor-pointer select-none items-center justify-between px-5 py-4 text-sm text-muted hover:text-ink">
             <span>
               已按兴趣分过滤 <span className="font-semibold text-ink">{view.lowScore.length}</span> 条低分条目
             </span>
             <IconChevronDown className="h-4 w-4 transition-transform group-open:rotate-180" />
           </summary>
-          <div className="flex min-w-0 flex-col gap-4 px-5 pb-5">
+          <div className="grid min-w-0 grid-cols-1 gap-4 px-5 pb-5 lg:grid-cols-2">
             {view.lowScore.map(card)}
           </div>
         </details>
       )}
 
-      <nav className="mt-12 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs text-muted">
-        <Link href="/later" className="inline-flex items-center gap-1 hover:text-ink">
-          <IconCalendar className="h-3.5 w-3.5" />
-          攒下来的都在「稍后读」
-        </Link>
-        <Link href="/archive" className="inline-flex items-center gap-1 hover:text-ink">
-          <IconNewspaper className="h-3.5 w-3.5" />
-          更早的简报在「历史」
-        </Link>
-      </nav>
+      <SourceHealthBar items={payload?.sourceHealth} />
     </div>
   );
 }

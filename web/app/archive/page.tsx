@@ -25,7 +25,8 @@ function ArchiveContent() {
   const hideDown = params.get("nodown") === "1";
   const hideBlock = params.get("noblock") === "1";
   const rawIssue = params.get("issue") ?? "";
-  const issueSel = /^\d{4}-\d{2}-\d{2}$/.test(rawIssue) ? rawIssue : "";
+  const issueSel = /^\d{4}-\d{2}-\d{2}$/.test(rawIssue) || rawIssue === "legacy" ? rawIssue : "";
+  const rawMonth = params.get("month") ?? "";
   const page = Math.max(1, Number(params.get("page")) || 1);
 
   const [manifest, setManifest] = useState<ManifestPayload | null>(() => getCachedManifest());
@@ -33,8 +34,14 @@ function ArchiveContent() {
   const [loadingMonths, setLoadingMonths] = useState(false);
   const [error, setError] = useState("");
 
+  const activeMonth = useMemo(() => {
+    if (issueSel && issueSel !== "legacy") return issueSel.slice(0, 7);
+    if (rawMonth && manifest?.months.some((m) => m.month === rawMonth)) return rawMonth;
+    return manifest?.months[0]?.month ?? "";
+  }, [issueSel, rawMonth, manifest]);
+
   const ensureMonths = useCallback(async (months: string[], force = false) => {
-    const needed = months.filter((m) => force || !getCachedMonths().has(m));
+    const needed = months.filter((m) => m && (force || !getCachedMonths().has(m)));
     if (!needed.length) {
       setLoadedMonths(new Map(getCachedMonths()));
       return;
@@ -44,22 +51,24 @@ function ArchiveContent() {
       await Promise.all(needed.map((m) => fetchMonthShard(m, force)));
       setLoadedMonths(new Map(getCachedMonths()));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "加载历史分片失败");
+      setError(err instanceof Error ? err.message : "加载历史数据失败");
     } finally {
       setLoadingMonths(false);
     }
   }, []);
 
-  // 初始化：先拉 1KB manifest，再按需加载目标月份（仅拉最新 1 个月或指定日期所在月）
+  // 初始化 + 搜索词自动并发拉齐全库（彻底解决「只搜了1个月、找不到上个月新闻」的体验坑）
   useEffect(() => {
     let active = true;
     fetchManifest(dataVersion > 0)
       .then(async (m) => {
         if (!active) return;
         setManifest(m);
-        const targetMonth = issueSel ? issueSel.slice(0, 7) : m.months[0]?.month;
-        if (targetMonth) {
-          await ensureMonths([targetMonth], dataVersion > 0);
+        if (q || issueSel === "legacy") {
+          await ensureMonths(m.months.map((x) => x.month), dataVersion > 0);
+        } else {
+          const target = (issueSel && issueSel !== "legacy" ? issueSel.slice(0, 7) : rawMonth) || m.months[0]?.month;
+          if (target) await ensureMonths([target], dataVersion > 0);
         }
       })
       .catch((err) => {
@@ -68,30 +77,14 @@ function ArchiveContent() {
     return () => {
       active = false;
     };
-  }, [issueSel, dataVersion, ensureMonths]);
-
-  // 翻页触达已加载末尾时自动预加载下一个更早月份
-  const loadedMonthCount = manifest
-    ? manifest.months.filter((m) => loadedMonths.has(m.month)).length
-    : 0;
-  const hasUnloadedMonths = Boolean(manifest && loadedMonthCount < manifest.months.length);
-
-  const loadAllMonths = useCallback(async () => {
-    if (!manifest) return;
-    await ensureMonths(manifest.months.map((m) => m.month));
-  }, [manifest, ensureMonths]);
-
-  const loadMoreMonth = useCallback(async () => {
-    if (!manifest) return;
-    const next = manifest.months.find((m) => !loadedMonths.has(m.month));
-    if (next) await ensureMonths([next.month]);
-  }, [manifest, loadedMonths, ensureMonths]);
+  }, [q, issueSel, rawMonth, dataVersion, ensureMonths]);
 
   const withParams = useCallback(
     (patch: Record<string, string | null>) => {
       const next = new URLSearchParams();
       if (q) next.set("q", q);
       if (sort === "relevance") next.set("sort", "relevance");
+      if (rawMonth) next.set("month", rawMonth);
       if (issueSel) next.set("issue", issueSel);
       if (hideDown) next.set("nodown", "1");
       if (hideBlock) next.set("noblock", "1");
@@ -103,25 +96,35 @@ function ArchiveContent() {
       const s = next.toString();
       return s ? `/archive?${s}` : "/archive";
     },
-    [q, sort, issueSel, hideDown, hideBlock, page],
+    [q, sort, rawMonth, issueSel, hideDown, hideBlock, page],
   );
 
   const deletedSet = useMemo(() => new Set(state.deleted), [state.deleted]);
 
-  const allLoadedItems = useMemo(() => {
+  // 决定当前视图作用域：搜索/查看更早时查全库，平时只看当前选中月份（丝滑不卡顿）
+  const scopedItems = useMemo(() => {
     const map = new Map<string, BriefItem>();
-    for (const list of loadedMonths.values()) {
+    const sourceLists = q || issueSel === "legacy"
+      ? [...loadedMonths.values()]
+      : activeMonth && loadedMonths.has(activeMonth)
+        ? [loadedMonths.get(activeMonth)!]
+        : [...loadedMonths.values()];
+    for (const list of sourceLists) {
       for (const it of list) {
         if (!it.dupOf && !deletedSet.has(it.link)) map.set(it.link, it);
       }
     }
     return [...map.values()];
-  }, [loadedMonths, deletedSet]);
+  }, [loadedMonths, deletedSet, q, issueSel, activeMonth]);
 
   const filtered = useMemo(() => {
     const needle = q.toLowerCase();
-    const list = allLoadedItems.filter((it) => {
-      if (issueSel && it.issue !== issueSel) return false;
+    const list = scopedItems.filter((it) => {
+      if (issueSel === "legacy") {
+        if (it.issue) return false;
+      } else if (issueSel && it.issue !== issueSel) {
+        return false;
+      }
       if (hideDown && state.feedback[it.link]?.verdict === "down") return false;
       if (hideBlock && titleMatchesBlocklist(it, state.settings.blockedKeywords)) return false;
       if (needle) {
@@ -145,43 +148,32 @@ function ArchiveContent() {
       list.sort((a, b) => (b.date ?? "").localeCompare(a.date ?? "") || b.link.localeCompare(a.link));
     }
     return list;
-  }, [allLoadedItems, issueSel, hideDown, hideBlock, q, sort, state.feedback, state.settings.blockedKeywords]);
+  }, [scopedItems, issueSel, hideDown, hideBlock, q, sort, state.feedback, state.settings.blockedKeywords]);
 
   const offset = (page - 1) * PAGE_SIZE;
   const pageItems = filtered.slice(offset, offset + PAGE_SIZE);
-  const hasOlderInLoaded = page * PAGE_SIZE < filtered.length;
-
-  // 若用户在当前已加载页翻到最后一页且还有更早月份未加载，自动再拉一个月
-  useEffect(() => {
-    if (!manifest || issueSel || hasOlderInLoaded || !hasUnloadedMonths || page <= 1) return;
-    const next = manifest.months.find((m) => !getCachedMonths().has(m.month));
-    if (!next) return;
-    let active = true;
-    fetchMonthShard(next.month)
-      .then(() => {
-        if (active) setLoadedMonths(new Map(getCachedMonths()));
-      })
-      .catch(() => {});
-    return () => {
-      active = false;
-    };
-  }, [manifest, issueSel, hasOlderInLoaded, hasUnloadedMonths, page]);
+  const hasOlder = page * PAGE_SIZE < filtered.length;
 
   const unreadLinks = useMemo(
-    () =>
-      filtered
-        .filter((it) => itemStatusOf(it.link, state.status) === "unread")
-        .map((it) => it.link),
+    () => filtered.filter((it) => itemStatusOf(it.link, state.status) === "unread").map((it) => it.link),
     [filtered, state.status],
   );
-
   const downedLinks = useMemo(
-    () =>
-      allLoadedItems
-        .filter((it) => state.feedback[it.link]?.verdict === "down")
-        .map((it) => it.link),
-    [allLoadedItems, state.feedback],
+    () => scopedItems.filter((it) => state.feedback[it.link]?.verdict === "down").map((it) => it.link),
+    [scopedItems, state.feedback],
   );
+
+  // 当前月份下的日期胶囊（最多 31 个，告别 64 个横条死命划）
+  const monthIssues = useMemo(() => {
+    if (!manifest || !activeMonth) return [];
+    return manifest.issues.filter((x) => x.month === activeMonth);
+  }, [manifest, activeMonth]);
+
+  const legacyCount = useMemo(() => {
+    if (!manifest) return 0;
+    const datedSum = manifest.issues.reduce((s, x) => s + x.count, 0);
+    return Math.max(0, manifest.totalItems - datedSum);
+  }, [manifest]);
 
   const entries = useMemo(() => {
     const groups = new Map<string, BriefItem[]>();
@@ -198,7 +190,7 @@ function ArchiveContent() {
   function onSearchSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const val = String(new FormData(e.currentTarget).get("q") ?? "").trim();
-    router.push(withParams({ q: val || null, page: null }));
+    router.push(withParams({ q: val || null, issue: null, page: null }));
   }
 
   return (
@@ -209,49 +201,19 @@ function ArchiveContent() {
           Archive
         </p>
         <h1 className="mt-1 font-serif text-2xl font-semibold tracking-tight text-ink">
-          历史
+          历史合订本
           <span className="ml-2 align-middle font-sans text-xs font-normal text-muted">
             {q ? (
-              <>与「{q}」相关 · 已加载 {filtered.length} 条{filtered.length > PAGE_SIZE ? ` · 第 ${page} 页` : ""}</>
+              <>全库搜到「{q}」共 {filtered.length} 条{loadingMonths ? "（检索中…）" : ""}</>
+            ) : issueSel === "legacy" ? (
+              <>更早未分期 · {filtered.length} 条</>
             ) : issueSel ? (
               <>{issueSel} 期 · {filtered.length} 条</>
             ) : (
-              <>
-                第 {page} 页 · 已加载 {filtered.length} 条
-                {manifest && manifest.totalItems > filtered.length ? `（全库共 ${manifest.totalItems} 条）` : ""}
-              </>
+              <>{activeMonth} · {filtered.length} 条（全库共 {manifest?.totalItems ?? 0} 条）</>
             )}
           </span>
         </h1>
-
-        {!q && manifest && manifest.issues.length > 0 && (
-          <nav aria-label="按期号浏览" className="-mx-1 mt-3 flex gap-1.5 overflow-x-auto px-1 pb-1">
-            <Link
-              href={withParams({ issue: null, page: null })}
-              className={`shrink-0 rounded-full px-3 py-1.5 text-xs transition-colors ${
-                issueSel
-                  ? "border border-line bg-white text-ink-soft hover:border-amber-300"
-                  : "bg-ink text-paper"
-              }`}
-            >
-              全部
-            </Link>
-            {manifest.issues.map(({ issue, count }) => (
-              <Link
-                key={issue}
-                href={withParams({ issue, page: null })}
-                className={`shrink-0 rounded-full px-3 py-1.5 text-xs transition-colors ${
-                  issueSel === issue
-                    ? "bg-ink text-paper"
-                    : "border border-line bg-white text-ink-soft hover:border-amber-300 hover:text-amber-800"
-                }`}
-              >
-                {issue.slice(5).replace("-", "/")}
-                <span className="ml-1 opacity-60">{count}</span>
-              </Link>
-            ))}
-          </nav>
-        )}
 
         <form onSubmit={onSearchSubmit} className="mt-3 flex gap-2">
           <div className="relative flex-1">
@@ -261,8 +223,8 @@ function ArchiveContent() {
               type="search"
               name="q"
               defaultValue={q}
-              placeholder="本地毫秒级搜索标题、摘要或原文精简版，如 Kimi、免费额度、Claude"
-              aria-label="搜索历史条目"
+              placeholder="全库毫秒搜索标题、摘要或精简版，如 Kimi、免费额度、Claude"
+              aria-label="搜索全部历史条目"
               className="w-full rounded-full border border-line bg-white py-2 pl-9 pr-3 text-sm text-ink outline-none placeholder:text-muted/70 focus:border-amber-400 focus:ring-2 focus:ring-amber-100"
             />
           </div>
@@ -270,11 +232,79 @@ function ArchiveContent() {
             type="submit"
             className="shrink-0 rounded-full bg-ink px-4 py-2 text-sm font-medium text-paper transition-colors hover:bg-ink-soft"
           >
-            搜索
+            全库搜索
           </button>
         </form>
 
-        <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-muted">
+        {/* 按月一级导航 + 当月日期胶囊（干净直观，支持 270 条早期未分期数据直达） */}
+        {!q && manifest && manifest.months.length > 0 ? (
+          <div className="mt-3 space-y-2">
+            <nav aria-label="按月份浏览" className="flex flex-wrap items-center gap-1.5">
+              {manifest.months.map(({ month, count }) => {
+                const isActive = issueSel !== "legacy" && activeMonth === month;
+                return (
+                  <Link
+                    key={month}
+                    href={withParams({ month, issue: null, page: null })}
+                    className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${
+                      isActive
+                        ? "bg-amber-500 text-white shadow-sm"
+                        : "border border-line bg-white text-ink-soft hover:border-amber-300 hover:text-amber-800"
+                    }`}
+                  >
+                    {month}
+                    <span className="ml-1 opacity-75">{count}</span>
+                  </Link>
+                );
+              })}
+              {legacyCount > 0 ? (
+                <Link
+                  href={withParams({ issue: "legacy", month: null, page: null })}
+                  className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${
+                    issueSel === "legacy"
+                      ? "bg-amber-500 text-white shadow-sm"
+                      : "border border-line bg-white text-ink-soft hover:border-amber-300 hover:text-amber-800"
+                  }`}
+                >
+                  更早未分期
+                  <span className="ml-1 opacity-75">{legacyCount}</span>
+                </Link>
+              ) : null}
+            </nav>
+
+            {issueSel !== "legacy" && monthIssues.length > 0 ? (
+              <nav aria-label="按日期浏览" className="flex flex-wrap gap-1.5">
+                <Link
+                  href={withParams({ issue: null, month: activeMonth, page: null })}
+                  className={`rounded-full px-2.5 py-1 text-xs transition-colors ${
+                    !issueSel
+                      ? "bg-ink text-paper"
+                      : "border border-line bg-white text-ink-soft hover:border-amber-300"
+                  }`}
+                >
+                  全月
+                </Link>
+                {monthIssues.map(({ issue, count }) => (
+                  <Link
+                    key={issue}
+                    href={withParams({ issue, month: activeMonth, page: null })}
+                    className={`rounded-full px-2.5 py-1 text-xs transition-colors ${
+                      issueSel === issue
+                        ? "bg-ink text-paper"
+                        : "border border-line bg-white text-ink-soft hover:border-amber-300 hover:text-amber-800"
+                    }`}
+                  >
+                    {issue.slice(8)}日
+                    <span className="ml-0.5 opacity-60">{count}</span>
+                  </Link>
+                ))}
+              </nav>
+            ) : null}
+          </div>
+        ) : null}
+
+        {/* 统一筛选工具条：搜索态也保留隐藏点踩/屏蔽词开关 */}
+        <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-muted">
           {q ? (
             <>
               <span className="inline-flex overflow-hidden rounded-full border border-line">
@@ -291,80 +321,58 @@ function ArchiveContent() {
                   按相关度
                 </Link>
               </span>
-              {hasUnloadedMonths ? (
-                <button
-                  type="button"
-                  disabled={loadingMonths}
-                  onClick={loadAllMonths}
-                  className="rounded-full border border-amber-300 bg-amber-50 px-2.5 py-1 text-amber-800 hover:bg-amber-100"
-                >
-                  {loadingMonths ? "加载中…" : `加载全部 ${manifest?.months.length} 个月分片全库搜索`}
-                </button>
-              ) : null}
               <Link href="/archive" className="text-amber-800 underline underline-offset-2 hover:text-amber-900">
                 清除搜索
               </Link>
             </>
-          ) : (
-            <>
-              {unreadLinks.length > 0 ? (
-                <MarkAllReadButton
-                  links={unreadLinks}
-                  scopeLabel={issueSel ? `${issueSel} 期` : "当前已加载范围"}
-                />
-              ) : null}
-              <Link
-                href={withParams({ nodown: hideDown ? null : "1", page: null })}
-                className={`rounded-full border px-2.5 py-1 transition-colors ${
-                  hideDown
-                    ? "border-rose-200 bg-rose-50 text-rose-700"
-                    : "border-line bg-white text-ink-soft hover:border-amber-300 hover:text-amber-800"
-                }`}
-              >
-                {hideDown ? "已隐藏点踩条目 ✓" : "隐藏点踩条目"}
-              </Link>
-              <Link
-                href={withParams({ noblock: hideBlock ? null : "1", page: null })}
-                className={`rounded-full border px-2.5 py-1 transition-colors ${
-                  hideBlock
-                    ? "border-rose-200 bg-rose-50 text-rose-700"
-                    : "border-line bg-white text-ink-soft hover:border-amber-300 hover:text-amber-800"
-                }`}
-              >
-                {hideBlock ? "已隐藏屏蔽词条目 ✓" : "屏蔽词也隐藏"}
-              </Link>
-              <DeleteDownvotedButton links={downedLinks} />
-              {hasUnloadedMonths && !issueSel ? (
-                <button
-                  type="button"
-                  disabled={loadingMonths}
-                  onClick={loadAllMonths}
-                  className="rounded-full border border-line bg-white px-2.5 py-1 text-ink-soft hover:border-amber-300 hover:text-amber-800"
-                >
-                  {loadingMonths ? "加载更早月份…" : `加载全部月份（已载 ${loadedMonthCount}/${manifest?.months.length}）`}
-                </button>
-              ) : null}
-              {issueSel ? (
-                <Link href="/archive" className="text-amber-800 underline underline-offset-2 hover:text-amber-900">
-                  查看全部
-                </Link>
-              ) : null}
-            </>
-          )}
+          ) : unreadLinks.length > 0 ? (
+            <MarkAllReadButton
+              links={unreadLinks}
+              scopeLabel={issueSel && issueSel !== "legacy" ? `${issueSel} 期` : `${activeMonth} 月`}
+            />
+          ) : null}
+
+          <Link
+            href={withParams({ nodown: hideDown ? null : "1", page: null })}
+            className={`rounded-full border px-2.5 py-1 transition-colors ${
+              hideDown
+                ? "border-rose-200 bg-rose-50 text-rose-700"
+                : "border-line bg-white text-ink-soft hover:border-amber-300 hover:text-amber-800"
+            }`}
+          >
+            {hideDown ? "已隐藏点踩 ✓" : "隐藏点踩"}
+          </Link>
+          <Link
+            href={withParams({ noblock: hideBlock ? null : "1", page: null })}
+            className={`rounded-full border px-2.5 py-1 transition-colors ${
+              hideBlock
+                ? "border-rose-200 bg-rose-50 text-rose-700"
+                : "border-line bg-white text-ink-soft hover:border-amber-300 hover:text-amber-800"
+            }`}
+          >
+            {hideBlock ? "已隐藏屏蔽词 ✓" : "屏蔽词也隐藏"}
+          </Link>
+          {!q ? <DeleteDownvotedButton links={downedLinks} /> : null}
         </div>
       </header>
 
       {error ? <p className="mt-4 text-sm text-rose-600">{error}</p> : null}
 
+      {loadingMonths && pageItems.length === 0 ? (
+        <div className="mt-6">
+          <Loading />
+        </div>
+      ) : null}
+
       {pageItems.length === 0 && !loadingMonths && (
         <p className="mt-6 text-sm text-muted">
-          {q ? <>没有在已加载月份中找到与「{q}」相关的条目。</> : <>还没有历史数据。</>}
+          {q ? <>全库没有找到与「{q}」相关的条目，换个关键词试试？</> : <>当前范围暂无历史条目。</>}
         </p>
       )}
 
       {entries.map(([issue, list]) => (
         <section key={issue} className="mt-8">
-          {!issueSel && (
+          {(!issueSel || issueSel === "legacy") && (
             <div className="sticky top-[61px] z-30 -mx-1 flex items-baseline gap-3 border-b border-line bg-paper/90 px-1 py-2.5 backdrop-blur">
               <h2 className="font-serif text-lg font-semibold tracking-tight text-ink">
                 {issue === "更早" ? "更早（未分期）" : issue}
@@ -380,39 +388,35 @@ function ArchiveContent() {
         </section>
       ))}
 
-      <nav className="mt-10 flex items-center justify-between gap-3 border-t border-line pt-4 text-sm">
-        {page > 1 ? (
-          <Link
-            href={withParams({ page: String(page - 1) })}
-            className="inline-flex items-center gap-1 rounded-full border border-line bg-white px-4 py-2 text-ink-soft hover:border-amber-300 hover:text-amber-800"
-          >
-            <IconChevronDown className="h-4 w-4 rotate-90" />
-            较新的一页
-          </Link>
-        ) : (
-          <span />
-        )}
-        {hasOlderInLoaded ? (
-          <Link
-            href={withParams({ page: String(page + 1) })}
-            className="inline-flex items-center gap-1 rounded-full border border-line bg-white px-4 py-2 text-ink-soft hover:border-amber-300 hover:text-amber-800"
-          >
-            更早的一页
-            <IconChevronDown className="h-4 w-4 -rotate-90" />
-          </Link>
-        ) : hasUnloadedMonths && !issueSel ? (
-          <button
-            type="button"
-            disabled={loadingMonths}
-            onClick={loadMoreMonth}
-            className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-4 py-2 text-amber-800 hover:bg-amber-100"
-          >
-            {loadingMonths ? "加载更早月份中…" : "加载更早月份"}
-          </button>
-        ) : (
-          <span className="text-xs text-muted">已经是最后一页</span>
-        )}
-      </nav>
+      {filtered.length > PAGE_SIZE ? (
+        <nav className="mt-10 flex items-center justify-between gap-3 border-t border-line pt-4 text-sm">
+          {page > 1 ? (
+            <Link
+              href={withParams({ page: String(page - 1) })}
+              className="inline-flex items-center gap-1 rounded-full border border-line bg-white px-4 py-2 text-ink-soft hover:border-amber-300 hover:text-amber-800"
+            >
+              <IconChevronDown className="h-4 w-4 rotate-90" />
+              较新的一页
+            </Link>
+          ) : (
+            <span />
+          )}
+          <span className="text-xs text-muted">
+            第 {page} / {Math.ceil(filtered.length / PAGE_SIZE)} 页
+          </span>
+          {hasOlder ? (
+            <Link
+              href={withParams({ page: String(page + 1) })}
+              className="inline-flex items-center gap-1 rounded-full border border-line bg-white px-4 py-2 text-ink-soft hover:border-amber-300 hover:text-amber-800"
+            >
+              更早的一页
+              <IconChevronDown className="h-4 w-4 -rotate-90" />
+            </Link>
+          ) : (
+            <span className="text-xs text-muted">已是末页</span>
+          )}
+        </nav>
+      ) : null}
     </div>
   );
 }

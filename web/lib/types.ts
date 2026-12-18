@@ -3,7 +3,6 @@
 export type ItemStatus = "unread" | "read" | "later";
 export type Verdict = "up" | "down";
 
-// 关注方向名单：与流水线 lib/watch-topics.mjs 的 WATCH_TOPICS 保持一致
 export const WATCH_TOPICS = [
   "免费额度",
   "榜单动态",
@@ -12,13 +11,21 @@ export const WATCH_TOPICS = [
   "OpenRouter 免费模型",
 ] as const;
 
+export const CANONICAL_TAGS = [
+  "模型发布",
+  "福利资源",
+  "产品动态",
+  "研究进展",
+  "行业动态",
+  "其他",
+] as const;
+
 export interface RelatedLink {
   title: string;
   link: string;
   source: string;
 }
 
-/** 静态分片中的单条新闻/产品更新（与 lib/shards.mjs 输出一一对应） */
 export interface BriefItem {
   link: string;
   date: string | null;
@@ -51,6 +58,14 @@ export interface PreferenceTermSummary {
   net: number;
 }
 
+export interface SourceHealthItem {
+  name: string;
+  status: "ok" | "warn" | "error";
+  count: number;
+  zeroStreak?: number;
+  error: string | null;
+}
+
 /** data/latest.json 结构 */
 export interface LatestPayload {
   generatedAt: string;
@@ -58,6 +73,7 @@ export interface LatestPayload {
   activeModel: string | null;
   preferenceTerms: PreferenceTermSummary[];
   filterOptions: FilterOptions;
+  sourceHealth?: SourceHealthItem[];
   items: BriefItem[];
 }
 
@@ -90,6 +106,7 @@ export interface Settings {
   unreadOnly: boolean;
   products: string[] | null;
   blockedKeywords: string[];
+  customTopics: string[];
   hideDownvoted: boolean;
   blockMode: "hide" | "drop";
   dropLowScore: boolean;
@@ -103,6 +120,7 @@ export const DEFAULT_SETTINGS: Settings = {
   unreadOnly: false,
   products: null,
   blockedKeywords: [],
+  customTopics: [],
   hideDownvoted: true,
   blockMode: "hide",
   dropLowScore: false,
@@ -117,24 +135,13 @@ export interface FeedbackEntry {
   source: string | null;
 }
 
-export interface StatusEntry {
-  status: ItemStatus;
-  updatedAt: string;
-}
-
-/** 存在浏览器 localStorage 并可选同步到私有 Gist 的用户状态（极小，通常 < 5 KB） */
 export interface UserState {
   version: 1;
   updatedAt: string;
-  /** link → "read" | "later"（未出现的默认为 unread） */
   status: Record<string, ItemStatus>;
-  /** 各链接状态最近修改时间戳，用于双设备离线冲突合并 */
   statusUpdatedAt?: Record<string, string>;
-  /** link → 带快照的赞/踩记录（条目被删后偏好画像不失真） */
   feedback: Record<string, FeedbackEntry>;
-  /** 用户本地删除（隐藏）的条目链接列表 */
   deleted: string[];
-  /** 筛选与抓取侧设置 */
   settings: Settings;
   settingsUpdatedAt?: string;
 }
@@ -162,4 +169,19 @@ export interface GistSyncConfig {
   token: string;
   gistId: string;
   lastSyncedAt?: string;
+}
+
+export interface BrowserAiConfig {
+  provider: "openrouter" | "deepseek" | "siliconflow" | "gemini" | "custom";
+  apiKey: string;
+  baseUrl: string;
+  model: string;
+}
+
+export interface DeepReadEntry {
+  points: string;
+  bodyChars: number;
+  bodyVia: string;
+  model: string;
+  createdAt: string;
 }

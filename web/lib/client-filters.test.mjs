@@ -5,12 +5,14 @@ import {
   computeInsights,
   computePreferenceStats,
   createEmptyUserState,
+  isHomeFiltered,
   mergeUserStates,
   normalizeUserState,
   passesClientFilters,
   rankScore,
   sortByRank,
 } from "./client-filters.ts";
+import { safeHref } from "./url-safety.ts";
 
 test("computePreferenceStats：多条赞踩按条数正确累加并封顶 ±2，且删条目后仍有效", () => {
   const feedback = {};
@@ -109,4 +111,29 @@ test("computeInsights：偏好搜索词按净赞排序且截断前 5 个", () =>
   const insights = computeInsights([], state, 100);
   assert.equal(insights.searchTerms.length, 5);
   assert.deepEqual(insights.searchTerms.map((x) => x.term), ["Prod7", "Prod6", "Prod5", "Prod4", "Prod3"]);
+});
+
+test("isHomeFiltered：默认 hideDownvoted=true 时不算筛选中，启用屏蔽词/改分/选分类时返回 true", () => {
+  const fresh = createEmptyUserState();
+  assert.equal(isHomeFiltered(fresh.settings), false);
+
+  const s1 = { ...fresh.settings, minScore: 4 };
+  assert.equal(isHomeFiltered(s1), true);
+
+  const s2 = { ...fresh.settings, blockedKeywords: ["推广"] };
+  assert.equal(isHomeFiltered(s2), true);
+
+  const s3 = { ...fresh.settings, tags: ["模型发布"] };
+  assert.equal(isHomeFiltered(s3), true);
+
+  const s4 = { ...fresh.settings, unreadOnly: true };
+  assert.equal(isHomeFiltered(s4), true);
+});
+
+test("safeHref：仅放行 http/https 外链，拦截 javascript:/data: 恶意链接", () => {
+  assert.equal(safeHref("https://openai.com/news"), "https://openai.com/news");
+  assert.equal(safeHref("http://example.com/a"), "http://example.com/a");
+  assert.equal(safeHref("javascript:alert(1)"), "#");
+  assert.equal(safeHref("data:text/html,<h1>x</h1>"), "#");
+  assert.equal(safeHref(""), "#");
 });

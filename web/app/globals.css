@@ -34,7 +34,7 @@
     background-image:
       radial-gradient(56rem 30rem at 50% -12%, rgb(251 191 36 / 0.12), transparent 62%),
       radial-gradient(40rem 24rem at 100% 0%, rgb(99 102 241 / 0.06), transparent 60%);
-    background-attachment: fixed;
+    background-repeat: no-repeat;
     color: var(--color-ink);
     font-family: var(--font-sans);
   }

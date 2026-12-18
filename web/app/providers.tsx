@@ -19,9 +19,21 @@ import {
 } from "@/lib/client-filters";
 import { invalidateDataCache } from "@/lib/data-client";
 import { createPrivateGist, pullGistState, pushGistState } from "@/lib/gist-sync";
-import { loadLocalState, loadSyncConfig, saveLocalState, saveSyncConfig } from "@/lib/store";
+import {
+  estimateStorageBytes,
+  loadBrowserAiConfig,
+  loadDeepReadCache,
+  loadLocalState,
+  loadSyncConfig,
+  saveBrowserAiConfig,
+  saveDeepReadCache,
+  saveLocalState,
+  saveSyncConfig,
+} from "@/lib/store";
 import type {
   BriefItem,
+  BrowserAiConfig,
+  DeepReadEntry,
   GistSyncConfig,
   ItemStatus,
   Settings,
@@ -31,10 +43,13 @@ import type {
 
 export type SyncPhase = "idle" | "syncing" | "ok" | "error";
 
-// 客户端外部存储（配合 React 19 useSyncExternalStore 实现零 hydration 告警、零多余重渲染）
 const SERVER_STATE: UserState = createEmptyUserState("");
+const EMPTY_DEEP_CACHE: Record<string, DeepReadEntry> = {};
+
 let clientStateCache: UserState | null = null;
 let clientSyncCache: GistSyncConfig | null | undefined = undefined;
+let clientAiCache: BrowserAiConfig | null | undefined = undefined;
+let clientDeepReadCache: Record<string, DeepReadEntry> | null = null;
 const listeners = new Set<() => void>();
 
 function emit() {
@@ -70,17 +85,50 @@ function setClientSyncConfig(next: GistSyncConfig | null) {
   emit();
 }
 
+function getClientAiConfig(): BrowserAiConfig | null {
+  if (clientAiCache === undefined) clientAiCache = loadBrowserAiConfig();
+  return clientAiCache;
+}
+
+function setClientAiConfig(next: BrowserAiConfig | null) {
+  clientAiCache = next;
+  saveBrowserAiConfig(next);
+  emit();
+}
+
+function getClientDeepReadCache(): Record<string, DeepReadEntry> {
+  if (!clientDeepReadCache) clientDeepReadCache = loadDeepReadCache();
+  return clientDeepReadCache;
+}
+
+function setClientDeepReadCache(next: Record<string, DeepReadEntry>) {
+  clientDeepReadCache = next;
+  saveDeepReadCache(next);
+  emit();
+}
+
 interface AppStoreValue {
   hydrated: boolean;
+  localMode: boolean;
   state: UserState;
   filterCtx: ClientFilterContext;
   dataVersion: number;
+  deepReadCache: Record<string, DeepReadEntry>;
+  browserAiConfig: BrowserAiConfig | null;
+  storageBytes: number;
+  activeDrawerItem: BriefItem | null;
+  openDrawer: (item: BriefItem) => void;
+  closeDrawer: () => void;
   setStatus: (link: string, status: ItemStatus) => void;
   setFeedback: (item: BriefItem, verdict: Verdict | null) => void;
   deleteItem: (link: string) => void;
+  restoreAllDeleted: () => number;
   markAllRead: (links: string[]) => void;
   deleteDownvoted: (links?: string[]) => number;
+  clearReadLater: () => number;
   saveSettings: (next: Settings) => void;
+  saveDeepRead: (link: string, entry: DeepReadEntry) => void;
+  setBrowserAiConfig: (cfg: BrowserAiConfig | null) => void;
   exportStateJson: () => string;
   importStateJson: (raw: string) => { ok: boolean; error?: string };
   syncConfig: GistSyncConfig | null;
@@ -89,6 +137,7 @@ interface AppStoreValue {
   connectGist: (token: string, existingGistId?: string) => Promise<{ ok: boolean; gistId?: string; error?: string }>;
   syncNow: () => Promise<{ ok: boolean; error?: string }>;
   disconnectGist: () => void;
+  bumpDataVersion: () => void;
 }
 
 const AppStoreContext = createContext<AppStoreValue | null>(null);
@@ -101,10 +150,14 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
   );
   const state = useSyncExternalStore(subscribe, getClientState, () => SERVER_STATE);
   const syncConfig = useSyncExternalStore(subscribe, getClientSyncConfig, () => null);
+  const browserAiConfig = useSyncExternalStore(subscribe, getClientAiConfig, () => null);
+  const deepReadCache = useSyncExternalStore(subscribe, getClientDeepReadCache, () => EMPTY_DEEP_CACHE);
 
+  const [localMode, setLocalMode] = useState(false);
   const [syncPhase, setSyncPhase] = useState<SyncPhase>("idle");
   const [syncMessage, setSyncMessage] = useState("");
   const [dataVersion, setDataVersion] = useState(0);
+  const [activeDrawerItem, setActiveDrawerItem] = useState<BriefItem | null>(null);
   const pushTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const schedulePush = useCallback(() => {
@@ -137,6 +190,14 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
   );
 
   useEffect(() => {
+    // 探测是否运行在本地一键服务模式下（存在 /api/local/info）
+    fetch("/api/local/info")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((info) => {
+        if (info?.local === true) setLocalMode(true);
+      })
+      .catch(() => {});
+
     const cfg = getClientSyncConfig();
     if (cfg) {
       pullGistState(cfg.token, cfg.gistId)
@@ -229,6 +290,14 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
     [commitState],
   );
 
+  const restoreAllDeleted = useCallback(() => {
+    const count = getClientState().deleted.length;
+    if (!count) return 0;
+    const now = new Date().toISOString();
+    commitState((prev) => ({ ...prev, updatedAt: now, deleted: [] }));
+    return count;
+  }, [commitState]);
+
   const markAllRead = useCallback(
     (links: string[]) => {
       if (!links.length) return;
@@ -270,6 +339,25 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
     [commitState],
   );
 
+  const clearReadLater = useCallback(() => {
+    const cur = getClientState();
+    const laterLinks = Object.entries(cur.status)
+      .filter(([, st]) => st === "later")
+      .map(([l]) => l);
+    if (!laterLinks.length) return 0;
+    const now = new Date().toISOString();
+    commitState((prev) => {
+      const status = { ...prev.status };
+      const statusUpdatedAt = { ...(prev.statusUpdatedAt ?? {}) };
+      for (const l of laterLinks) {
+        status[l] = "read";
+        statusUpdatedAt[l] = now;
+      }
+      return { ...prev, updatedAt: now, status, statusUpdatedAt };
+    });
+    return laterLinks.length;
+  }, [commitState]);
+
   const saveSettings = useCallback(
     (next: Settings) => {
       const now = new Date().toISOString();
@@ -282,6 +370,15 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
     },
     [commitState],
   );
+
+  const saveDeepRead = useCallback((link: string, entry: DeepReadEntry) => {
+    const next = { ...getClientDeepReadCache(), [link]: entry };
+    setClientDeepReadCache(next);
+  }, []);
+
+  const setBrowserAiConfig = useCallback((cfg: BrowserAiConfig | null) => {
+    setClientAiConfig(cfg);
+  }, []);
 
   const exportStateJson = useCallback(() => JSON.stringify(getClientState(), null, 2), []);
 
@@ -308,18 +405,12 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
       let gistId = (existingGistId ?? "").trim();
       if (gistId) {
         const remote = await pullGistState(cleanToken, gistId);
-        if (remote) {
-          setClientState(mergeUserStates(getClientState(), remote));
-        }
+        if (remote) setClientState(mergeUserStates(getClientState(), remote));
         await pushGistState(cleanToken, gistId, getClientState());
       } else {
         gistId = await createPrivateGist(cleanToken, getClientState());
       }
-      setClientSyncConfig({
-        token: cleanToken,
-        gistId,
-        lastSyncedAt: new Date().toISOString(),
-      });
+      setClientSyncConfig({ token: cleanToken, gistId, lastSyncedAt: new Date().toISOString() });
       setSyncPhase("ok");
       setSyncMessage("已绑定私有 Gist 并完成同步");
       return { ok: true, gistId };
@@ -359,20 +450,39 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
     setSyncMessage("");
   }, []);
 
+  const openDrawer = useCallback((item: BriefItem) => setActiveDrawerItem(item), []);
+  const closeDrawer = useCallback(() => setActiveDrawerItem(null), []);
+  const bumpDataVersion = useCallback(() => {
+    invalidateDataCache();
+    setDataVersion((v) => v + 1);
+  }, []);
+
   const filterCtx = useMemo(() => buildFilterContext(state), [state]);
+  const storageBytes = hydrated ? estimateStorageBytes() : 0;
 
   const value = useMemo<AppStoreValue>(
     () => ({
       hydrated,
+      localMode,
       state,
       filterCtx,
       dataVersion,
+      deepReadCache,
+      browserAiConfig,
+      storageBytes,
+      activeDrawerItem,
+      openDrawer,
+      closeDrawer,
       setStatus,
       setFeedback,
       deleteItem,
+      restoreAllDeleted,
       markAllRead,
       deleteDownvoted,
+      clearReadLater,
       saveSettings,
+      saveDeepRead,
+      setBrowserAiConfig,
       exportStateJson,
       importStateJson,
       syncConfig,
@@ -381,18 +491,30 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
       connectGist,
       syncNow,
       disconnectGist,
+      bumpDataVersion,
     }),
     [
       hydrated,
+      localMode,
       state,
       filterCtx,
       dataVersion,
+      deepReadCache,
+      browserAiConfig,
+      storageBytes,
+      activeDrawerItem,
+      openDrawer,
+      closeDrawer,
       setStatus,
       setFeedback,
       deleteItem,
+      restoreAllDeleted,
       markAllRead,
       deleteDownvoted,
+      clearReadLater,
       saveSettings,
+      saveDeepRead,
+      setBrowserAiConfig,
       exportStateJson,
       importStateJson,
       syncConfig,
@@ -401,6 +523,7 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
       connectGist,
       syncNow,
       disconnectGist,
+      bumpDataVersion,
     ],
   );
 

@@ -17,8 +17,11 @@ jobs:
           cache: npm
           cache-dependency-path: web/package-lock.json
 
-      - name: 运行管线与前端纯逻辑单元测试
-        run: node --test lib/*.test.mjs web/lib/*.test.mjs
+      - name: 安装管线依赖
+        run: npm ci
+
+      - name: 运行全部单元测试
+        run: npm test
 
       - name: 安装前端依赖
         working-directory: web

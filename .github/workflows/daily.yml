@@ -1,8 +1,14 @@
 name: daily-brief
 
+# ------------------------------------------------------------------
+# 自定义每日定时抓取时间：修改下方 cron 即可（GitHub 使用 UTC 时间 = 北京时间 - 8 小时）
+#   - '0 23 * * *'   = 北京时间 07:00（每日主抓）
+#   - '30 1 * * *'   = 北京时间 09:30（智能补检：7 点成功则 5 秒跳过不花额度，失败/降级则自动补跑）
+# ------------------------------------------------------------------
 on:
   schedule:
-    - cron: '0 23 * * *'   # UTC 23:00 = 北京时间早上 07:00
+    - cron: '0 23 * * *'
+    - cron: '30 1 * * *'
   workflow_dispatch:
     inputs:
       skip_points:
@@ -40,27 +46,41 @@ jobs:
           cache: npm
           cache-dependency-path: web/package-lock.json
 
-      - name: 拉取历史数据分片（data-store 分支，首次 Fork 自动跳过）
+      - name: 安装管线轻量依赖（Readability 正文抽取）
+        run: npm ci
+
+      - name: 拉取历史数据分片（data-store 保留 30 天滚动历史，首次 Fork 自动跳过）
         shell: bash
         run: |
           mkdir -p prev-data
-          if git fetch origin data-store --depth=1 2>/dev/null; then
+          if git fetch origin data-store --depth=30 2>/dev/null; then
             git archive FETCH_HEAD | tar -x -C prev-data
             echo "✓ 已恢复历史分片"
           else
             echo "ℹ 首次运行（尚无 data-store 分支），将从零建立分片"
           fi
 
-      - name: 决定本次是否执行抓取管线
+      - name: 09:30 补跑健康检查
+        id: health
+        if: github.event_name == 'schedule' && github.event.schedule == '30 1 * * *'
+        run: node scripts/check-need-run.mjs prev-data
+
+      - name: 决定本次运行模式
         id: mode
         shell: bash
         run: |
-          if [[ "${{ github.event_name }}" == "push" && -f "prev-data/latest.json" ]]; then
+          if [[ "${{ github.event_name }}" == "schedule" && "${{ github.event.schedule }}" == "30 1 * * *" && "${{ steps.health.outputs.need }}" == "false" ]]; then
             echo "scrape=false" >> "$GITHUB_OUTPUT"
+            echo "deploy=false" >> "$GITHUB_OUTPUT"
+          elif [[ "${{ github.event_name }}" == "push" && -f "prev-data/latest.json" ]]; then
+            echo "scrape=false" >> "$GITHUB_OUTPUT"
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
           elif [[ "${{ github.event_name }}" == "workflow_dispatch" && "${{ inputs.ui_only }}" == "true" && -f "prev-data/latest.json" ]]; then
             echo "scrape=false" >> "$GITHUB_OUTPUT"
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
           else
             echo "scrape=true" >> "$GITHUB_OUTPUT"
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
           fi
 
       - name: 拉取站长私有 Gist 偏好（可选，未配置自动跳过）
@@ -71,35 +91,63 @@ jobs:
           GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
           GIST_ID: ${{ secrets.GIST_ID }}
 
-      - name: 运行增量抓取与 AI 加工管线
+      - name: 运行高可靠增量抓取与跨供应商 AI 加工管线
         if: steps.mode.outputs.scrape == 'true'
         run: node brief.mjs
         env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          LLM_PROVIDER: ${{ secrets.LLM_PROVIDER }}
           LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
           LLM_BASE_URL: ${{ secrets.LLM_BASE_URL }}
           LLM_MODEL: ${{ secrets.LLM_MODEL }}
           LLM_MODEL_FALLBACKS: ${{ secrets.LLM_MODEL_FALLBACKS }}
+          LLM_FALLBACK_PROVIDER: ${{ secrets.LLM_FALLBACK_PROVIDER }}
+          LLM_FALLBACK_API_KEY: ${{ secrets.LLM_FALLBACK_API_KEY }}
+          LLM_FALLBACK_BASE_URL: ${{ secrets.LLM_FALLBACK_BASE_URL }}
+          LLM_FALLBACK_MODEL: ${{ secrets.LLM_FALLBACK_MODEL }}
+          TAVILY_API_KEY: ${{ secrets.TAVILY_API_KEY }}
           POINTS_ENABLED: ${{ inputs.skip_points && '0' || '1' }}
           PREV_DATA_DIR: prev-data
           SITE_DATA_DIR: site-data
 
-      - name: 持久化历史分片到 data-store 孤儿分支（不污染 main 历史）
+      - name: 防缩水熔断校验 + 30 天滚动提交持久化到 data-store（永不误删历史）
         if: steps.mode.outputs.scrape == 'true'
         shell: bash
         run: |
+          node -e '
+            const fs = require("fs");
+            const prevTotal = fs.existsSync("prev-data/manifest.json")
+              ? JSON.parse(fs.readFileSync("prev-data/manifest.json", "utf8")).totalItems || 0
+              : 0;
+            const nextTotal = JSON.parse(fs.readFileSync("site-data/manifest.json", "utf8")).totalItems || 0;
+            console.log(`数据防缩水检查：上次 ${prevTotal} 条 → 本次 ${nextTotal} 条`);
+            if (prevTotal >= 50 && nextTotal < Math.floor(prevTotal * 0.8)) {
+              console.error(`✗ 触发防缩水熔断：条目数异常骤降（${prevTotal} → ${nextTotal}），中止推送以保护历史数据！`);
+              process.exit(1);
+            }
+          '
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          TMP_DIR=$(mktemp -d)
-          cp -r site-data/* "$TMP_DIR/"
-          cd "$TMP_DIR"
-          git init -b data-store
+          DATA_WORK=$(mktemp -d)
+          if git clone --branch data-store --depth=30 "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "$DATA_WORK" 2>/dev/null; then
+            find "$DATA_WORK" -mindepth 1 -maxdepth 1 ! -name '.git' -exec rm -rf {} +
+          else
+            git init -b data-store "$DATA_WORK"
+          fi
+          cp -r site-data/* "$DATA_WORK/"
+          cd "$DATA_WORK"
           git add -A
-          git commit -m "data: update shards $(date -u +%Y-%m-%d)"
-          git push --force "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" data-store:data-store
+          if ! git diff --cached --quiet; then
+            git commit -m "data: update shards $(date -u +%Y-%m-%d)"
+            git push "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" data-store:data-store
+          else
+            echo "ℹ 数据无变化，跳过推送"
+          fi
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: 准备前端静态数据（仅发布公开阅读所需的分片）
+      - name: 准备前端静态数据
+        if: steps.mode.outputs.deploy == 'true'
         shell: bash
         run: |
           SRC_DIR="site-data"
@@ -113,6 +161,7 @@ jobs:
           cp "$SRC_DIR"/issues/*.json web/public/data/issues/ 2>/dev/null || true
 
       - name: 构建纯静态前端（自动适配当前仓库名子路径）
+        if: steps.mode.outputs.deploy == 'true'
         working-directory: web
         shell: bash
         run: |
@@ -125,12 +174,18 @@ jobs:
           fi
           NEXT_PUBLIC_BASE_PATH="$BASE_PATH" npm run build
 
-      - uses: actions/upload-pages-artifact@v3
+      - name: 上传 Pages 产物
+        if: steps.mode.outputs.deploy == 'true'
+        uses: actions/upload-pages-artifact@v3
         with:
           path: web/out
 
+    outputs:
+      deploy: ${{ steps.mode.outputs.deploy }}
+
   deploy:
     needs: build
+    if: needs.build.outputs.deploy == 'true'
     runs-on: ubuntu-latest
     environment:
       name: github-pages

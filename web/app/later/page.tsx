@@ -8,7 +8,7 @@ import ItemCard from "../components/ItemCard";
 import { IconCalendar, IconNewspaper } from "../components/Icons";
 
 export default function LaterPage() {
-  const { state, dataVersion } = useAppStore();
+  const { state, dataVersion, clearReadLater } = useAppStore();
   const [pool, setPool] = useState<Map<string, BriefItem>>(() => {
     const m = new Map<string, BriefItem>();
     for (const it of getCachedLatest()?.items ?? []) m.set(it.link, it);
@@ -26,7 +26,7 @@ export default function LaterPage() {
       .map(([link]) => link);
   }, [state.status, state.deleted]);
 
-  // 若有「稍后读」链接不在已缓存数据中，按需逐月拉取历史分片补齐
+  // 并发拉取缺失的月分片（替代旧版串行逐月循环）
   useEffect(() => {
     let active = true;
     const missing = laterLinks.filter((l) => !pool.has(l));
@@ -36,15 +36,18 @@ export default function LaterPage() {
       setLoading(true);
       try {
         const nextPool = new Map(pool);
-        const latest = await fetchLatest(dataVersion > 0);
-        for (const it of latest.items) nextPool.set(it.link, it);
+        const [latest, manifest] = await Promise.all([
+          fetchLatest(dataVersion > 0).catch(() => null),
+          fetchManifest(dataVersion > 0).catch(() => null),
+        ]);
+        for (const it of latest?.items ?? []) nextPool.set(it.link, it);
 
-        if (laterLinks.some((l) => !nextPool.has(l))) {
-          const manifest = await fetchManifest(dataVersion > 0);
-          for (const { month } of manifest.months) {
-            const list = await fetchMonthShard(month);
+        if (manifest && laterLinks.some((l) => !nextPool.has(l))) {
+          const allMonths = await Promise.all(
+            manifest.months.map((m) => fetchMonthShard(m.month).catch(() => [] as BriefItem[])),
+          );
+          for (const list of allMonths) {
             for (const it of list) nextPool.set(it.link, it);
-            if (!laterLinks.some((l) => !nextPool.has(l))) break;
           }
         }
         if (active) setPool(nextPool);
@@ -65,19 +68,35 @@ export default function LaterPage() {
       .sort((a, b) => (b.date ?? "").localeCompare(a.date ?? ""));
   }, [laterLinks, pool]);
 
+  function handleClear() {
+    if (!window.confirm(`把全部 ${items.length} 条「稍后读」标为已读并清空列表？`)) return;
+    clearReadLater();
+  }
+
   return (
-    <div className="max-w-2xl">
-      <header className="border-b border-line pb-4">
-        <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.22em] text-amber-700">
-          <IconCalendar className="h-4 w-4" />
-          Reading List
-        </p>
-        <h1 className="mt-1 font-serif text-2xl font-semibold tracking-tight text-ink">
-          稍后读
-          <span className="ml-2 align-middle font-sans text-xs font-normal text-muted">
-            {items.length} 条{loading ? "（加载历史中…）" : ""}
-          </span>
-        </h1>
+    <div className="mx-auto max-w-3xl">
+      <header className="flex flex-wrap items-end justify-between gap-3 border-b border-line pb-4">
+        <div>
+          <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.22em] text-amber-700">
+            <IconCalendar className="h-4 w-4" />
+            Reading List
+          </p>
+          <h1 className="mt-1 font-serif text-2xl font-semibold tracking-tight text-ink">
+            稍后读
+            <span className="ml-2 align-middle font-sans text-xs font-normal text-muted">
+              {items.length} 条{loading ? "（加载历史中…）" : ""}
+            </span>
+          </h1>
+        </div>
+        {items.length > 0 ? (
+          <button
+            type="button"
+            onClick={handleClear}
+            className="rounded-full border border-line bg-white px-3 py-1.5 text-xs text-ink-soft transition-colors hover:border-emerald-300 hover:text-emerald-700"
+          >
+            全部标为已读并清空
+          </button>
+        ) : null}
       </header>
       {items.length === 0 && !loading && (
         <div className="mt-8 rounded-2xl border border-dashed border-line bg-white/60 px-6 py-12 text-center">

@@ -17,11 +17,25 @@ const DEFAULT_SETTINGS_FALLBACK: Settings = {
   unreadOnly: false,
   products: null,
   blockedKeywords: [],
+  customTopics: [],
   hideDownvoted: true,
   blockMode: "hide",
   dropLowScore: false,
   watchTopics: null,
 };
+
+/** 精准判断用户是否修改了首页可见筛选（修复此前默认 hideDownvoted=true 导致「筛选中」假警报） */
+export function isHomeFiltered(settings: Settings): boolean {
+  return (
+    settings.minScore !== DEFAULT_SETTINGS_FALLBACK.minScore ||
+    settings.unreadOnly !== DEFAULT_SETTINGS_FALLBACK.unreadOnly ||
+    settings.hideDownvoted !== DEFAULT_SETTINGS_FALLBACK.hideDownvoted ||
+    settings.blockedKeywords.length > 0 ||
+    settings.tags !== null ||
+    settings.sources !== null ||
+    settings.products !== null
+  );
+}
 
 // 与流水线 lib/preferences.mjs 保持一致
 const TAG_SEARCH_QUERIES: Record<string, string> = {
@@ -96,6 +110,9 @@ export function normalizeUserState(raw: unknown): UserState {
     products: strArrOrNull(s.products),
     blockedKeywords: Array.isArray(s.blockedKeywords)
       ? s.blockedKeywords.filter((x): x is string => typeof x === "string" && x.trim().length > 0)
+      : [],
+    customTopics: Array.isArray(s.customTopics)
+      ? s.customTopics.map((x) => (typeof x === "string" ? x.trim() : "")).filter(Boolean).slice(0, 10)
       : [],
     hideDownvoted: typeof s.hideDownvoted === "boolean" ? s.hideDownvoted : true,
     blockMode: s.blockMode === "drop" ? "drop" : "hide",

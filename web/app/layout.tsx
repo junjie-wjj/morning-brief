@@ -3,6 +3,7 @@ import Link from "next/link";
 import { BASE_PATH, withBase } from "@/lib/base-path";
 import NavLinks from "./components/NavLinks";
 import SwRegister from "./components/SwRegister";
+import DeepReadDrawer from "./components/DeepReadDrawer";
 import { IconSun } from "./components/Icons";
 import { AppStoreProvider } from "./providers";
 import "./globals.css";
@@ -63,6 +64,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               <p>morning-brief · 纯静态零成本架构 · 每日自动更新</p>
             </div>
           </footer>
+          <DeepReadDrawer />
           <SwRegister />
         </AppStoreProvider>
       </body>

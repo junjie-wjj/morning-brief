@@ -1,6 +1,11 @@
 # 密钥等敏感配置，绝不能提交到 GitHub（否则 key 公开泄露）
 .env
 
+# 依赖与构建产物
+node_modules/
+dist/
+local-data/
+
 # 本地应用数据库与临时分片（线上数据存于独立的 data-store 分支，不污染 main）
 web/data/
 web/public/data/
