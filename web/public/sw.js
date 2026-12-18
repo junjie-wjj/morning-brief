@@ -38,7 +38,7 @@ function isCacheFirst(pathname) {
 }
 
 function isSwrData(pathname) {
-  return pathname.includes("/data/") && pathname.endsWith(".json");
+  return pathname.includes("/data/") && (pathname.endsWith(".json") || pathname.endsWith(".xml"));
 }
 
 async function broadcastUpdate(url) {

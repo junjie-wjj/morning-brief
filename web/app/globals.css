@@ -17,6 +17,21 @@
   --shadow-lift: 0 2px 4px rgb(28 25 23 / 0.05), 0 18px 40px -24px rgb(28 25 23 / 0.35);
 }
 
+/* 护眼暖暗色主题（清晨/夜间阅读不刺眼） */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --color-paper: #161412;
+  --color-paper-deep: #221f1c;
+  --color-surface: #1e1b18;
+  --color-ink: #f2ede6;
+  --color-ink-soft: #d6cfc6;
+  --color-muted: #9e958b;
+  --color-line: #332e29;
+  --color-amber-soft: #3a2d17;
+  --shadow-soft: 0 1px 2px rgb(0 0 0 / 0.35), 0 12px 32px -18px rgb(0 0 0 / 0.65);
+  --shadow-lift: 0 2px 6px rgb(0 0 0 / 0.45), 0 18px 40px -20px rgb(0 0 0 / 0.75);
+}
+
 @layer base {
   html {
     scroll-behavior: smooth;
@@ -37,6 +52,13 @@
     background-repeat: no-repeat;
     color: var(--color-ink);
     font-family: var(--font-sans);
+    transition: background-color 0.2s ease, color 0.2s ease;
+  }
+
+  :root[data-theme="dark"] body {
+    background-image:
+      radial-gradient(56rem 30rem at 50% -12%, rgb(245 158 11 / 0.09), transparent 60%),
+      radial-gradient(40rem 24rem at 100% 0%, rgb(99 102 241 / 0.05), transparent 58%);
   }
 
   ::selection {
@@ -48,6 +70,65 @@
     outline: 2px solid #b45309;
     outline-offset: 2px;
   }
+}
+
+/* 暗色模式下平滑适配白色卡片、柔和琥珀背景与输入框 */
+:root[data-theme="dark"] .bg-white,
+:root[data-theme="dark"] .bg-white\/95,
+:root[data-theme="dark"] .bg-white\/90,
+:root[data-theme="dark"] .bg-white\/80 {
+  background-color: var(--color-surface) !important;
+}
+
+:root[data-theme="dark"] .from-white,
+:root[data-theme="dark"] .via-white {
+  --tw-gradient-from: #211d19 !important;
+  --tw-gradient-via: #1e1b18 !important;
+}
+
+:root[data-theme="dark"] .to-amber-50\/45,
+:root[data-theme="dark"] .bg-amber-50,
+:root[data-theme="dark"] .bg-amber-50\/80,
+:root[data-theme="dark"] .bg-amber-50\/70,
+:root[data-theme="dark"] .bg-amber-50\/60 {
+  background-color: rgb(245 158 11 / 0.11) !important;
+  --tw-gradient-to: rgb(245 158 11 / 0.12) !important;
+}
+
+:root[data-theme="dark"] .bg-stone-100,
+:root[data-theme="dark"] .bg-stone-50 {
+  background-color: #292521 !important;
+}
+
+:root[data-theme="dark"] .border-amber-200,
+:root[data-theme="dark"] .border-amber-200\/80,
+:root[data-theme="dark"] .border-amber-200\/60,
+:root[data-theme="dark"] .border-amber-300,
+:root[data-theme="dark"] .border-amber-300\/80 {
+  border-color: rgb(245 158 11 / 0.3) !important;
+}
+
+:root[data-theme="dark"] .text-amber-900,
+:root[data-theme="dark"] .text-amber-800,
+:root[data-theme="dark"] .text-amber-700 {
+  color: #fbbf24 !important;
+}
+
+:root[data-theme="dark"] .bg-ink {
+  background-color: #f59e0b !important;
+  color: #1c1917 !important;
+}
+
+:root[data-theme="dark"] .bg-ink.text-white {
+  color: #1c1917 !important;
+}
+
+:root[data-theme="dark"] .bg-rose-50 {
+  background-color: rgb(244 63 94 / 0.12) !important;
+}
+
+:root[data-theme="dark"] .bg-emerald-50 {
+  background-color: rgb(16 185 129 / 0.12) !important;
 }
 
 @keyframes rise {

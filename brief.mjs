@@ -27,6 +27,7 @@ import {
 import { partitionForEnrich, mergeIntoShards } from './lib/shards.mjs';
 import { searchTavily } from './lib/tavily.mjs';
 import { filterFixedTerms, watchOpenRouter } from './lib/watch-topics.mjs';
+import { buildWeeklyDigest, buildWeeklyPrompt, renderRssFeed } from './lib/weekly.mjs';
 
 // 读取根目录 .env（零依赖；不覆盖已存在的系统/CI 环境变量）
 try {
@@ -1025,6 +1026,36 @@ async function main() {
     sourceHealth,
   });
   writeShardOutputs(SITE_DATA_DIR, shardOut);
+
+  // 生成 AI 趋势周报（weekly.json）与中文精选 RSS 2.0（feed.xml）
+  try {
+    const allMonthlyItems = [];
+    for (const list of shardOut.monthlyShards.values()) allMonthlyItems.push(...list);
+    let baseWeekly = buildWeeklyDigest(allMonthlyItems, { generatedAt: nowIso });
+    let aiEditorial = null;
+    if (LLM_CHAIN.length && Date.now() < pipelineDeadline && baseWeekly.highlights.length >= 3) {
+      try {
+        const weeklyRaw = await withTimeout(
+          (signal) => chatWithFallback([{ role: 'user', content: buildWeeklyPrompt(baseWeekly) }], { signal, maxTokens: 600 }),
+          45_000,
+          '周报 AI 点评',
+        );
+        aiEditorial = parseLlmJson(weeklyRaw);
+      } catch (err) {
+        console.warn(`⚠ 周报 AI 点评降级为统计摘要（${err.message}）`);
+      }
+    }
+    const weeklyJson = aiEditorial ? buildWeeklyDigest(allMonthlyItems, { generatedAt: nowIso, aiEditorial }) : baseWeekly;
+    writeFileSync(path.join(SITE_DATA_DIR, 'weekly.json'), JSON.stringify(weeklyJson));
+    const rssXml = renderRssFeed(allMonthlyItems, {
+      siteUrl: process.env.SITE_URL || 'https://junjie-wjj.github.io/morning-brief/',
+      generatedAt: nowIso,
+    });
+    writeFileSync(path.join(SITE_DATA_DIR, 'feed.xml'), rssXml, 'utf8');
+    console.log(`✓ 周报（${weeklyJson.weekRange.start}..${weeklyJson.weekRange.end}，${weeklyJson.highlights.length} 条精选）与 RSS（feed.xml）已写出`);
+  } catch (err) {
+    console.warn(`⚠ 生成周报/RSS 失败（不影响日报主流程）：${err.message}`);
+  }
 
   for (const r of results) {
     console.log(r.status === 'ok' ? `✓ ${r.name}: ${r.items.length} 条` : `✗ ${r.name}: ${r.status}`);

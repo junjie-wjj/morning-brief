@@ -15,6 +15,7 @@ import { groupOrderFor } from "@/lib/grouping";
 import { DEFAULT_SETTINGS, type BriefItem, type LatestPayload } from "@/lib/types";
 import { useAppStore } from "./providers";
 import ItemCard from "./components/ItemCard";
+import LocalRefreshBar from "./components/LocalRefreshBar";
 import MarkAllReadButton from "./components/MarkAllReadButton";
 import SourceHealthBar from "./components/SourceHealthBar";
 import Loading from "./loading";
@@ -161,6 +162,9 @@ export default function Home() {
           </div>
         </div>
       </section>
+
+      {/* 本地一键启动模式专属：随时手动立即抓取 + 实时进度 */}
+      <LocalRefreshBar />
 
       {/* AI 加工降级提示横幅：杜绝「必读消失 + 满屏英文却一声不吭」 */}
       {view.aiDegraded ? (

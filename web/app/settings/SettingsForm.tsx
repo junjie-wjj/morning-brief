@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { BROWSER_AI_PRESETS } from "@/lib/deep-read";
 import {
@@ -61,6 +61,81 @@ function Chip({
       />
       {children}
     </label>
+  );
+}
+
+function LocalScheduleSection() {
+  const { localMode } = useAppStore();
+  const [timesText, setTimesText] = useState("07:00");
+  const [saving, setSaving] = useState(false);
+  const [msg, setMsg] = useState("");
+
+  useEffect(() => {
+    if (!localMode) return;
+    let active = true;
+    fetch("/api/local/info", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (active && d && Array.isArray(d.scheduleTimes)) {
+          setTimesText(d.scheduleTimes.join(", "));
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [localMode]);
+
+  if (!localMode) return null;
+
+  async function saveSchedule() {
+    setSaving(true);
+    setMsg("");
+    try {
+      const res = await fetch("/api/local/schedule", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ times: timesText }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "保存失败");
+      setTimesText((data.scheduleTimes || []).join(", "));
+      setMsg(
+        data.scheduleTimes?.length
+          ? `已生效并写入 .env：每日北京时间 ${data.scheduleTimes.join(" / ")} 自动抓取`
+          : "已关闭定时自动抓取（仍可随时点首页「立即抓取更新」）",
+      );
+    } catch (err) {
+      setMsg(err instanceof Error ? err.message : "保存失败");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <Section
+      title="本地定时抓取时间（北京时间）"
+      hint="支持配置多个时间段（24 小时制，逗号分隔，例如 07:00, 19:00）；留空表示关闭定时只手动抓取。"
+    >
+      <div className="flex flex-wrap items-center gap-2">
+        <input
+          type="text"
+          value={timesText}
+          onChange={(e) => setTimesText(e.target.value)}
+          placeholder="07:00 或 07:00, 19:00"
+          className="min-w-0 flex-1 rounded-xl border border-line bg-paper/40 px-3 py-2 text-sm text-ink focus:border-amber-400 focus:outline-none"
+        />
+        <button
+          type="button"
+          disabled={saving}
+          onClick={saveSchedule}
+          className="shrink-0 rounded-full bg-ink px-4 py-2 text-xs font-medium text-white hover:bg-stone-700 disabled:opacity-60"
+        >
+          {saving ? "保存中…" : "保存抓取时间"}
+        </button>
+      </div>
+      {msg ? <p className="mt-2 text-xs text-amber-700">{msg}</p> : null}
+    </Section>
   );
 }
 
@@ -510,6 +585,7 @@ export default function SettingsForm({
       {/* Tab 3：高级与同步 */}
       {tab === "advanced" ? (
         <div className="space-y-4">
+          <LocalScheduleSection />
           <BrowserAiSection />
 
           <SyncSection />

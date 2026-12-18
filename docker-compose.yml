@@ -4,12 +4,13 @@ services:
     container_name: morning-brief
     restart: unless-stopped
     ports:
-      - "3000:3000"
+      - "3789:3789"
     env_file:
       - .env
     environment:
-      - SITE_DATA_DIR=/app/data
-      - PREV_DATA_DIR=/app/data
-      - PORT=3000
+      - LOCAL_HOST=0.0.0.0
+      - LOCAL_PORT=3789
+      - LOCAL_DATA_DIR=/app/data
+      - AUTO_OPEN_BROWSER=0
     volumes:
       - ./docker-data:/app/data

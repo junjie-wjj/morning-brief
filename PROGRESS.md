@@ -1112,3 +1112,42 @@ items 表建 idx_issue / idx_dup / idx_date 三个索引（云端已建 + initSc
 - `node --test lib/*.test.mjs web/lib/*.test.mjs`：**123/123 通过**（新增分片/增量/超时中断/Gist 转换/客户端筛选与双设备合并测试 14 条）；
 - `npx tsc --noEmit`、`npm run lint`、`NEXT_PUBLIC_BASE_PATH=/morning-brief npm run build` 干净环境一次性通过；
 - 模拟 `/morning-brief/` 子路径静态托管实测：首页 HTML 仅 **13.6 KB**、`latest.json` **5.7 KB gzip**、`manifest.json` **1.0 KB gzip**，全部页面、SW、PWA 清单、`.nojekyll` 与月分片均返回 200。
+
+## V2 全面升级（两刀完整落地：高可靠全源 + 多供应商容灾 + 4 页 UI 重构 + 免构建本地包 + AI 周报/RSS/暗色模式，2026-12-18）
+
+基于对线上真实 3 个月（2,031 条）分片数据的全量体检，彻底推翻旧的脆弱实现，按「第一刀（线上核弹升级）」与「第二刀（免构建本地包 + 产品增值）」两阶段一次完整落地：
+
+### 第一刀：95–99% 高可靠抓取 + 8 大 AI 容灾 + 4 页 UI 重构 + AI 实时精读
+1. **高可靠抓取与前置初筛漏斗**（`sources.json`、`lib/fetch-utils.mjs`、`lib/tavily.mjs`、`lib/article.mjs`、`lib/products.mjs`、`brief.mjs`）：
+   - 全量信源迁移至声明式 `sources.json`（支持 `custom-sources.json` 扩展）；统一 3 次指数退避重试 + 自动注入 `GITHUB_TOKEN`；
+   - 修复线上真实失效源：Anthropic 改用官方 Sitemap + RSS 双通道、Reddit JSON + RSS 双通道、OpenAI Codex 开启 `allowPrerelease` 预发布回退、智谱同时追踪 `THUDM` 与 `zai-org`；
+   - HN 关键词扩充至 20 个且门槛降至 20 赞；新增 **HF Daily Papers**、**机器之心**、**V2EX AI**；中英文搜索词拆开查询解决 HN Algolia 长期 0 命中问题；
+   - 接入可选 **Tavily 免费搜索**（1,000 次/月）与用户自定义追踪词（`customTopics`）；
+   - 正文抓取升级为 **Mozilla `@mozilla/readability` + `linkedom`** + `Content-Type` 白名单 + 512 KB 体积截断；
+   - 新增零成本 Stage 1.5 前置漏斗 `preRankAndCap`（每日保送前 60 条高价值候选送入 LLM）与信源健康金丝雀追踪（连续 3 天 0 条标红预警）。
+2. **8 大 AI 多供应商 + 跨供应商容灾 + 数据安全**（`lib/llm.mjs`、`lib/enrich.mjs`、`scripts/check-need-run.mjs`、`.github/workflows/daily.yml`）：
+   - 内置 DeepSeek / OpenRouter / 硅基流动 / 智谱 / Gemini / Kimi / Ollama / 自定义 8 大预设与 `LLM_FALLBACK_*` 跨供应商降级链，兼容 `<think>` 推理输出，提供 2 秒 `probeEndpoint` 中文诊断；
+   - `normalizeTag` 严格归并至 6 大标准分类；用 `scripts/clean-shard-tags.mjs` 一次性清洗 `data-store` 全量 2,022 条历史数据中的 4 个模型幻觉脏标签与重复官方源；
+   - `daily.yml` 新增 09:30 智能补检闹钟（7 点成功则 5 秒跳过）、`data-store` 30 天滚动版本历史与 20% 条目骤降熔断保护。
+3. **4 页全面 UI/UX 重构 + 侧滑「⚡ AI 实时精读」**（`web/app/*`、`web/lib/deep-read.ts`、`web/lib/url-safety.ts`、`web/public/sw.js`）：
+   - SW 升级至 **v3**（HTML 改为 Network-First 3s 超时防发版 chunk 404 白屏）；移除移动端卡顿的 `background-attachment: fixed`；所有外链统一 `safeHref` 防 `javascript:` 注入；
+   - 新建侧滑 `DeepReadDrawer`（彻底消除卡片展开跳动与划选复制误收起）+ 按需 `⚡ AI 实时精读`（本地版走零跨域本机 API，公开站支持浏览器 BYOK 直连并本地缓存 80 篇）；
+   - 首页紧凑 Hero + AI 降级提示横幅 + 修复「筛选中」误亮（`isHomeFiltered`）+ 桌面双栏网格 + 友好空态 + 底部 `SourceHealthBar`；
+   - 历史页改用月份标签 + 当月日期切换（消灭 64 个横向溢出日期药丸并释放 270 条早期未分期历史）、搜索自动跨月全库并行检索、搜索时保留屏蔽/踩开关；
+   - 稍后读居中 + 并行加载 + 「全部标为已读并清空」；设置页居中 + 3 标签分栏 + 0ms 即时自动保存（移除遮挡底栏）+ 自定义追踪主题 + 「一键恢复全部已移除条目」+ 浏览器精读 Key 配置 + 本地空间占用显示；
+   - 清理旧模板残留（`docs/index.html`、`docs/data.json`、`web/README.md` 与 `web/public/*.svg`）。
+
+### 第二刀：免构建一键启动本地包 + AI 趋势周报 + 中文精选 RSS + 护眼暗色模式
+1. **免构建本地体验闭环**（`scripts/setup-wizard.mjs`、`scripts/local-server.mjs`、`一键启动.bat`、`start.sh`、`scripts/build-release-zip.mjs`、`.github/workflows/release.yml`、`Dockerfile`、`docker-compose.yml`）：
+   - 交互式 1 分钟向导（选供应商 + 2 秒实时连通测试 + 可选双保险备用 Key/Tavily/多时段定时）；
+   - 一体化本地服务：默认端口 `3789` 自动顺延 `3789–3810`、启动自动打开浏览器、gzip 压缩、多时段定时抓取（`SCHEDULE_TIMES`）、`/api/local/info` + `/api/local/refresh`（首页「🔄 立即抓取更新」与实时日志）+ `/api/local/deep-read`（零跨域本机精读）+ `/api/local/schedule`（网页直接修改定时时间）；
+   - 实测构建 `dist/morning-brief-local.zip` 仅 **1.88 MB**（含预构建前端与全部极简生产依赖），用户解压后 Windows 双击 `一键启动.bat` 零安装秒开；配置 `release.yml` 自动随 `v*` 标签发布到 GitHub Releases；`Dockerfile` 与 `docker-compose.yml` 统一复用 `scripts/local-server.mjs`。
+2. **AI 趋势周报 + 中文精选 RSS + 护眼暖暗色模式**（`lib/weekly.mjs`、`web/app/weekly/page.tsx`、`web/app/components/ThemeToggle.tsx`、`web/app/globals.css`）：
+   - 每日管线自动产出近 7 期 `weekly.json`（含分类占比、产品更新脉搏、Top 10 精选与 1 次 LLM 宏观趋势点评）及标准 RSS 2.0 `data/feed.xml`；
+   - 新增 `/weekly` 周报页（一键复制 RSS 链接 + 点击精选直接唤起侧滑精读抽屉）；
+   - 顶部导航新增零闪烁护眼暖暗色模式切换按钮，全面适配卡片、抽屉、输入框与徽章。
+
+### 全量验收结果
+- 全部自动化单测：`npm test` **145/145 通过**（覆盖管线、8 大 AI 降级链、Readability/防大文件、Tavily、周报/RSS、本地配置工具与前端客户端筛选/URL 安全）；
+- 静态检查与构建：`npx tsc --noEmit` 0 错误、`npm run lint` 0 警告、`NEXT_PUBLIC_BASE_PATH=/morning-brief npm run build` 9/9 页面（含 `/weekly`）干净导出；
+- Release ZIP 与本地服务实测：`node scripts/build-release-zip.mjs` 产出 **1.88 MB** 完整包；启动 `scripts/local-server.mjs` 实测 `/api/local/info`、5 个页面、SW 与 4 类静态数据（含 `weekly.json` 与 `feed.xml`）全部返回 200。

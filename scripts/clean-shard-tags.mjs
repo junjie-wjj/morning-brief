@@ -4,6 +4,7 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { mergeIntoShards } from '../lib/shards.mjs';
+import { buildWeeklyDigest, renderRssFeed } from '../lib/weekly.mjs';
 
 const dir = path.resolve(process.argv[2] ?? 'web/public/data');
 const issuesDir = path.join(dir, 'issues');
@@ -43,7 +44,14 @@ writeFileSync(path.join(dir, 'pipeline-state.json'), JSON.stringify(out.pipeline
 for (const [month, list] of out.monthlyShards.entries()) {
   writeFileSync(path.join(issuesDir, `${month}.json`), JSON.stringify(list));
 }
+const allMonthlyItems = [];
+for (const list of out.monthlyShards.values()) allMonthlyItems.push(...list);
+const weeklyJson = buildWeeklyDigest(allMonthlyItems, { generatedAt: out.manifest.generatedAt });
+writeFileSync(path.join(dir, 'weekly.json'), JSON.stringify(weeklyJson));
+const rssXml = renderRssFeed(allMonthlyItems, { generatedAt: out.manifest.generatedAt });
+writeFileSync(path.join(dir, 'feed.xml'), rssXml, 'utf8');
 
 console.log(`✓ 历史脏数据清洗完成（${dir}）`);
 console.log(`  总可见条目：${out.manifest.totalItems} 条 / 分类（${out.manifest.filterOptions.tags.length}）：${out.manifest.filterOptions.tags.join('、')}`);
 console.log(`  资讯来源（${out.manifest.filterOptions.sources.length}）：${out.manifest.filterOptions.sources.join('、')}`);
+console.log(`  周报（${weeklyJson.weekRange.start}..${weeklyJson.weekRange.end}，${weeklyJson.highlights.length} 条精选）与 feed.xml 已同步生成`);

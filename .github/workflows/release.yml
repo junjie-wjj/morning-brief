@@ -1,0 +1,60 @@
+name: Release Local Package
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "可选：手动构建发布标签（留空仅打包上传为 Artifact）"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+jobs:
+  build-release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: |
+            package-lock.json
+            web/package-lock.json
+
+      - name: 安装依赖
+        run: |
+          npm ci
+          npm --prefix web ci
+
+      - name: 运行测试与静态打包
+        run: |
+          npm test
+          node scripts/build-release-zip.mjs
+
+      - name: 上传构建产物（Artifact）
+        uses: actions/upload-artifact@v4
+        with:
+          name: morning-brief-local
+          path: dist/morning-brief-local.zip
+          retention-days: 30
+
+      - name: 发布到 GitHub Releases（仅 tag 推送或指定 tag）
+        if: startsWith(github.ref, 'refs/tags/v') || inputs.tag != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG_NAME: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || inputs.tag }}
+        run: |
+          if gh release view "$TAG_NAME" >/dev/null 2>&1; then
+            gh release upload "$TAG_NAME" dist/morning-brief-local.zip --clobber
+          else
+            gh release create "$TAG_NAME" dist/morning-brief-local.zip \
+              --title "morning-brief $TAG_NAME（免构建一键启动包）" \
+              --notes "下载 \`morning-brief-local.zip\` 解压后，Windows 双击 \`一键启动.bat\`（macOS/Linux 运行 \`./start.sh\`）即可 1 分钟配置 AI 密钥并自动打开本地网页。无需 \`npm install\`，无需 \`next build\`。"
+          fi

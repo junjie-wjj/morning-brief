@@ -19,16 +19,17 @@ export const viewport: Viewport = {
   themeColor: "#F59E0B",
 };
 
-// 内联首屏并行预加载脚本：在 JS bundle 解析前就并行发起 latest.json 请求，砍掉 1 轮瀑布 RTT
-const PRELOAD_SCRIPT = `window.__MB_LATEST__=fetch(${JSON.stringify(
+// 内联首屏并行预加载 + 零闪烁护眼暗色主题初始化脚本
+const PRELOAD_SCRIPT = `(function(){try{var t=localStorage.getItem('morning-brief:theme');if(t==='dark'||(!t&&window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches)){document.documentElement.dataset.theme='dark';}}catch(e){}})();window.__MB_LATEST__=fetch(${JSON.stringify(
   `${BASE_PATH}/data/latest.json`,
 )}).then(function(r){return r.ok?r.json():null}).catch(function(){return null});`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="zh-CN" className="h-full antialiased">
+    <html lang="zh-CN" className="h-full antialiased" suppressHydrationWarning>
       <head>
         <link rel="preload" href={withBase("/data/latest.json")} as="fetch" crossOrigin="anonymous" />
+        <link rel="alternate" type="application/rss+xml" title="信息早餐 · AI 每日精选简报" href={withBase("/data/feed.xml")} />
         <script dangerouslySetInnerHTML={{ __html: PRELOAD_SCRIPT }} />
       </head>
       <body className="flex min-h-full flex-col">
@@ -61,7 +62,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <footer className="border-t border-line/70">
             <div className="mx-auto flex max-w-6xl flex-col gap-1 px-4 py-6 text-xs text-muted sm:flex-row sm:items-center sm:justify-between sm:px-6">
               <p>摘要由 LLM 生成，仅供导读，以原文为准；你的已读与偏好保存在本地浏览器。</p>
-              <p>morning-brief · 纯静态零成本架构 · 每日自动更新</p>
+              <p className="flex items-center gap-3">
+                <a href={withBase("/data/feed.xml")} target="_blank" rel="noopener noreferrer" className="hover:text-amber-700 hover:underline">
+                  RSS 订阅
+                </a>
+                <span>·</span>
+                <span>morning-brief · 纯静态零成本架构 · 每日自动更新</span>
+              </p>
             </div>
           </footer>
           <DeepReadDrawer />

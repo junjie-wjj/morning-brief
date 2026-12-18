@@ -106,6 +106,7 @@ jobs:
           LLM_FALLBACK_BASE_URL: ${{ secrets.LLM_FALLBACK_BASE_URL }}
           LLM_FALLBACK_MODEL: ${{ secrets.LLM_FALLBACK_MODEL }}
           TAVILY_API_KEY: ${{ secrets.TAVILY_API_KEY }}
+          SITE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
           POINTS_ENABLED: ${{ inputs.skip_points && '0' || '1' }}
           PREV_DATA_DIR: prev-data
           SITE_DATA_DIR: site-data
@@ -158,6 +159,8 @@ jobs:
           mkdir -p web/public/data/issues
           cp "$SRC_DIR/manifest.json" web/public/data/
           cp "$SRC_DIR/latest.json" web/public/data/
+          cp "$SRC_DIR/weekly.json" web/public/data/ 2>/dev/null || true
+          cp "$SRC_DIR/feed.xml" web/public/data/ 2>/dev/null || true
           cp "$SRC_DIR"/issues/*.json web/public/data/issues/ 2>/dev/null || true
 
       - name: 构建纯静态前端（自动适配当前仓库名子路径）
