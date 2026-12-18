@@ -1,0 +1,17 @@
+.git
+.github
+**/node_modules
+**/.next
+web/out
+web/data
+web/public/data
+web/.env*
+web/.netlify
+.env
+.env.*
+!.env.example
+dist
+local-data
+docker-data
+.playwright-mcp
+*.bak

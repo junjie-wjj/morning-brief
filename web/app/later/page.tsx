@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { fetchLatest, fetchManifest, fetchMonthShard, getCachedLatest, getCachedMonths } from "@/lib/data-client";
 import type { BriefItem } from "@/lib/types";
 import { useAppStore } from "../providers";
@@ -18,6 +18,9 @@ export default function LaterPage() {
     return m;
   });
   const [loading, setLoading] = useState(false);
+  // 记录已扫描全部分片的 dataVersion，彻底杜绝历史中已删链接触发无限死循环
+  const scannedVersionRef = useRef<number>(-1);
+  const poolRef = useRef(pool);
 
   const laterLinks = useMemo(() => {
     const deleted = new Set(state.deleted);
@@ -26,16 +29,20 @@ export default function LaterPage() {
       .map(([link]) => link);
   }, [state.status, state.deleted]);
 
-  // 并发拉取缺失的月分片（替代旧版串行逐月循环）
+  useEffect(() => {
+    poolRef.current = pool;
+  }, [pool]);
+
   useEffect(() => {
     let active = true;
-    const missing = laterLinks.filter((l) => !pool.has(l));
+    const missing = laterLinks.filter((l) => !poolRef.current.has(l));
     if (!missing.length) return;
+    if (scannedVersionRef.current === dataVersion) return;
 
     (async () => {
       setLoading(true);
       try {
-        const nextPool = new Map(pool);
+        const nextPool = new Map(poolRef.current);
         const [latest, manifest] = await Promise.all([
           fetchLatest(dataVersion > 0).catch(() => null),
           fetchManifest(dataVersion > 0).catch(() => null),
@@ -43,14 +50,19 @@ export default function LaterPage() {
         for (const it of latest?.items ?? []) nextPool.set(it.link, it);
 
         if (manifest && laterLinks.some((l) => !nextPool.has(l))) {
-          const allMonths = await Promise.all(
-            manifest.months.map((m) => fetchMonthShard(m.month).catch(() => [] as BriefItem[])),
+          const settled = await Promise.allSettled(
+            manifest.months.map((m) => fetchMonthShard(m.month)),
           );
-          for (const list of allMonths) {
-            for (const it of list) nextPool.set(it.link, it);
+          for (const res of settled) {
+            if (res.status === "fulfilled") {
+              for (const it of res.value) nextPool.set(it.link, it);
+            }
           }
         }
-        if (active) setPool(nextPool);
+        scannedVersionRef.current = dataVersion;
+        if (active && nextPool.size !== poolRef.current.size) {
+          setPool(nextPool);
+        }
       } finally {
         if (active) setLoading(false);
       }
@@ -59,7 +71,7 @@ export default function LaterPage() {
     return () => {
       active = false;
     };
-  }, [laterLinks, dataVersion, pool]);
+  }, [laterLinks, dataVersion]);
 
   const items = useMemo(() => {
     return laterLinks

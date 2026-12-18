@@ -48,7 +48,11 @@ function SettingsInner() {
           所有改动 0ms 即时自动保存在本地浏览器，无需点保存、互不干扰他人。
         </p>
       </header>
-      <SettingsForm options={options} insights={insights} />
+      <SettingsForm
+        options={options}
+        insights={insights}
+        sourceStats={manifest?.sourceStats ?? latest?.sourceStats}
+      />
     </div>
   );
 }

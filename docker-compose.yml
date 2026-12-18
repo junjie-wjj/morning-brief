@@ -4,7 +4,9 @@ services:
     container_name: morning-brief
     restart: unless-stopped
     ports:
-      - "3789:3789"
+      # 默认仅绑定宿主机回环地址，防止局域网/公网无鉴权调用本机 AI 额度；
+      # 如需局域网访问请按需改为 "3789:3789" 并放在反向代理鉴权之后。
+      - "127.0.0.1:3789:3789"
     env_file:
       - .env
     environment:

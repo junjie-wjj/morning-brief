@@ -1,12 +1,14 @@
 // 浏览器 localStorage 持久化封装（隐私模式/配额满/损坏 JSON 全部安全兜底不崩）
 import { createEmptyUserState, normalizeUserState } from "./client-filters";
-import type { BrowserAiConfig, DeepReadEntry, GistSyncConfig, UserState } from "./types";
+import type { BrowserAiConfig, DeepReadEntry, GistSyncConfig, LocalTranslationEntry, UserState } from "./types";
 
 const STATE_KEY = "morning_brief_user_state_v1";
 const SYNC_KEY = "morning_brief_gist_sync_v1";
 const AI_KEY = "morning_brief_browser_ai_v1";
 const DEEP_READ_KEY = "morning_brief_deep_read_cache_v1";
+const TRANS_KEY = "morning_brief_local_trans_v1";
 const MAX_DEEP_READ_CACHE = 80;
+const MAX_TRANS_CACHE = 120;
 
 export function loadLocalState(): UserState {
   if (typeof window === "undefined") return createEmptyUserState();
@@ -64,8 +66,16 @@ export function loadBrowserAiConfig(): BrowserAiConfig | null {
     if (!raw) return null;
     const p = JSON.parse(raw) as Partial<BrowserAiConfig>;
     if (!p.apiKey?.trim() || !p.baseUrl?.trim() || !p.model?.trim()) return null;
+    const proto = p.protocol === "gemini" || p.protocol === "anthropic" || p.protocol === "openai"
+      ? p.protocol
+      : p.provider === "gemini"
+        ? "gemini"
+        : p.provider === "anthropic"
+          ? "anthropic"
+          : "openai";
     return {
       provider: p.provider ?? "openrouter",
+      protocol: proto,
       apiKey: p.apiKey.trim(),
       baseUrl: p.baseUrl.trim().replace(/\/+$/, ""),
       model: p.model.trim(),
@@ -79,9 +89,39 @@ export function saveBrowserAiConfig(cfg: BrowserAiConfig | null): void {
   if (typeof window === "undefined") return;
   try {
     if (!cfg) window.localStorage.removeItem(AI_KEY);
-    else window.localStorage.setItem(AI_KEY, JSON.stringify(cfg));
+    else {
+      const normalized: BrowserAiConfig = {
+        ...cfg,
+        apiKey: cfg.apiKey.trim(),
+        baseUrl: cfg.baseUrl.trim().replace(/\/+$/, ""),
+        model: cfg.model.trim(),
+      };
+      window.localStorage.setItem(AI_KEY, JSON.stringify(normalized));
+    }
   } catch {
     /* 隐私模式静默忽略 */
+  }
+}
+
+export function loadLocalTranslations(): Record<string, LocalTranslationEntry> {
+  if (typeof window === "undefined") return {};
+  try {
+    const raw = window.localStorage.getItem(TRANS_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === "object" ? (parsed as Record<string, LocalTranslationEntry>) : {};
+  } catch {
+    return {};
+  }
+}
+
+export function saveLocalTranslations(map: Record<string, LocalTranslationEntry>): void {
+  if (typeof window === "undefined") return;
+  try {
+    const entries = Object.entries(map).slice(-MAX_TRANS_CACHE);
+    window.localStorage.setItem(TRANS_KEY, JSON.stringify(Object.fromEntries(entries)));
+  } catch {
+    /* 存储满时忽略 */
   }
 }
 
@@ -113,7 +153,7 @@ export function estimateStorageBytes(): number {
   if (typeof window === "undefined") return 0;
   try {
     let bytes = 0;
-    for (const k of [STATE_KEY, SYNC_KEY, AI_KEY, DEEP_READ_KEY]) {
+    for (const k of [STATE_KEY, SYNC_KEY, AI_KEY, DEEP_READ_KEY, TRANS_KEY]) {
       const v = window.localStorage.getItem(k);
       if (v) bytes += v.length * 2;
     }

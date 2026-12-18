@@ -1,20 +1,22 @@
 #!/usr/bin/env node
 /**
  * morning-brief 本地一体化服务（Windows 一键启动包 / Mac / Linux / Docker 共用）：
- * - 托管预构建静态前端（web/out）与本机数据分片（./local-data，首次可回退内置种子）
- * - 默认监听 3789 端口，若冲突自动顺延 3789–3810 并打印真实访问地址
- * - 启动后自动打开浏览器（Docker 或 AUTO_OPEN_BROWSER=0 时不弹）
- * - 支持多时段自定义定时抓取（SCHEDULE_TIMES=07:00,19:00，北京时间）
- * - 提供本机专属增强 API：
- *     GET  /api/local/info        查看本地状态、抓取进度、定时计划
- *     POST /api/local/refresh     点击「立即抓取更新」立刻跑一次 brief.mjs
- *     POST /api/local/deep-read   零跨域本机实时抓取原文并用 .env 里的 AI 供应商精读
- *     POST /api/local/schedule    网页端直接修改定时抓取时间并持久化到 .env
+ * - 托管预构建静态前端（web/out）与本机数据分片（./local-data）
+ * - 默认监听 3789 端口，冲突自动顺延 3789–3810 并自动打开浏览器
+ * - 安全加固：
+ *     1. 全部 POST /api/local/* 强制校验同源 Origin/Host + Content-Type: application/json（拦截跨站 no-cors CSRF）
+ *     2. /api/local/deep-read 启用公网 IP 校验（阻断本机/内网/云元数据 SSRF）
+ *     3. 静态路径使用 path.relative 边界检查 + decodeURIComponent 容错 + stream.pipeline 防崩溃
+ * - 持久化与闭环：
+ *     1. 定时配置持久化至 DATA_DIR/local-settings.json（Docker 重启不丢）并同步 .env
+ *     2. 网页端偏好/自定义追踪词直通 POST /api/local/preferences → DATA_DIR/preferences.json，本地版无需 Gist 即可生效
+ *     3. 本机零跨域 AI 探针 / 拉取模型列表 / 实时精读 / 降级日一键补译
  */
 import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
 import zlib from "node:zlib";
+import { pipeline } from "node:stream";
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { fetchArticleBody, trimBoilerplate } from "../lib/article.mjs";
@@ -26,7 +28,15 @@ import {
   buildReducePrompt,
   applyReduced,
 } from "../lib/extract.mjs";
-import { resolveLlmChain, chatWithChain, parseLlmJson } from "../lib/llm.mjs";
+import { userStateToPreferences } from "../lib/gist-prefs.mjs";
+import {
+  resolveLlmChain,
+  chatWithChain,
+  parseLlmJson,
+  probeEndpoint,
+  fetchEndpointModels,
+  normalizeProtocol,
+} from "../lib/llm.mjs";
 import { serializeEnvUpdates } from "./setup-wizard.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -59,9 +69,9 @@ const MAX_PORT_TRIES = 22; // 3789..3810
 const STATIC_DIR = path.resolve(ROOT, process.env.STATIC_DIR || "web/out");
 const DATA_DIR = path.resolve(ROOT, process.env.LOCAL_DATA_DIR || "local-data");
 const FALLBACK_DATA_DIR = path.join(STATIC_DIR, "data");
+const LOCAL_SETTINGS_PATH = path.join(DATA_DIR, "local-settings.json");
+const LOCAL_PREFS_PATH = path.join(DATA_DIR, "preferences.json");
 const AUTO_OPEN = process.env.AUTO_OPEN_BROWSER !== "0" && !fs.existsSync("/.dockerenv");
-
-fs.mkdirSync(DATA_DIR, { recursive: true });
 
 const MIME = {
   ".html": "text/html; charset=utf-8",
@@ -81,6 +91,27 @@ const MIME = {
 
 const COMPRESSIBLE = new Set([".html", ".js", ".mjs", ".css", ".json", ".xml", ".svg", ".webmanifest", ".txt"]);
 
+export function parseScheduleTimes(raw) {
+  return String(raw || "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter((s) => /^([01]\d|2[0-3]):[0-5]\d$/.test(s));
+}
+
+function loadInitialSchedule() {
+  try {
+    if (fs.existsSync(LOCAL_SETTINGS_PATH)) {
+      const saved = JSON.parse(fs.readFileSync(LOCAL_SETTINGS_PATH, "utf8"));
+      if (Array.isArray(saved?.scheduleTimes)) {
+        return parseScheduleTimes(saved.scheduleTimes.join(","));
+      }
+    }
+  } catch {
+    // 损坏文件安全回退环境变量
+  }
+  return parseScheduleTimes(process.env.SCHEDULE_TIMES ?? "07:00");
+}
+
 const state = {
   port: PREFERRED_PORT,
   refreshing: false,
@@ -88,16 +119,9 @@ const state = {
   lastRunOk: null,
   lastRunError: "",
   logTail: [],
-  scheduleTimes: parseScheduleTimes(process.env.SCHEDULE_TIMES ?? "07:00"),
+  scheduleTimes: loadInitialSchedule(),
   lastTriggeredSlotKey: "",
 };
-
-export function parseScheduleTimes(raw) {
-  return String(raw || "")
-    .split(",")
-    .map((s) => s.trim())
-    .filter((s) => /^([01]\d|2[0-3]):[0-5]\d$/.test(s));
-}
 
 function getBeijingClock(now = new Date()) {
   const parts = new Intl.DateTimeFormat("en-GB", {
@@ -110,9 +134,10 @@ function getBeijingClock(now = new Date()) {
     hour12: false,
   }).formatToParts(now);
   const pick = (t) => parts.find((p) => p.type === t)?.value || "00";
-  const dateStr = `${pick("year")}-${pick("month")}-${pick("day")}`;
-  const hhmm = `${pick("hour")}:${pick("minute")}`;
-  return { dateStr, hhmm };
+  return {
+    dateStr: `${pick("year")}-${pick("month")}-${pick("day")}`,
+    hhmm: `${pick("hour")}:${pick("minute")}`,
+  };
 }
 
 function pushLog(line) {
@@ -126,13 +151,19 @@ function runPipeline(reason = "manual") {
   if (state.refreshing) {
     return { started: false, refreshing: true, message: "抓取管线正在运行中，请稍候" };
   }
+  fs.mkdirSync(DATA_DIR, { recursive: true });
   state.refreshing = true;
   state.lastRunError = "";
   state.logTail = [`[${new Date().toLocaleTimeString("zh-CN")}] 开始抓取（触发方式：${reason}）...`];
 
   const child = spawn(process.execPath, [path.join(ROOT, "brief.mjs")], {
     cwd: ROOT,
-    env: { ...process.env, SITE_DATA_DIR: DATA_DIR, PREV_DATA_DIR: DATA_DIR },
+    env: {
+      ...process.env,
+      SITE_DATA_DIR: DATA_DIR,
+      PREV_DATA_DIR: DATA_DIR,
+      PREFERENCES_FILE: LOCAL_PREFS_PATH,
+    },
     stdio: ["ignore", "pipe", "pipe"],
   });
 
@@ -167,7 +198,28 @@ function runPipeline(reason = "manual") {
   return { started: true, refreshing: true, message: "已启动即时抓取，约需 30–90 秒" };
 }
 
-async function readJsonBody(req, maxBytes = 64 * 1024) {
+/** 校验写接口同源与 JSON Content-Type，彻底阻断恶意网页通过 no-cors 跨站调用本机 API */
+export function verifyLocalWriteRequest(req) {
+  const ct = String(req.headers["content-type"] || "").toLowerCase();
+  if (!ct.includes("application/json")) {
+    return { ok: false, status: 415, error: "安全策略：写接口要求 Content-Type: application/json" };
+  }
+  const host = String(req.headers.host || "").toLowerCase();
+  const origin = String(req.headers.origin || "").trim();
+  if (origin) {
+    try {
+      const originHost = new URL(origin).host.toLowerCase();
+      if (originHost !== host) {
+        return { ok: false, status: 403, error: `安全策略：拒绝跨站请求（Origin=${origin}）` };
+      }
+    } catch {
+      return { ok: false, status: 403, error: "安全策略：非法 Origin 头" };
+    }
+  }
+  return { ok: true };
+}
+
+async function readJsonBody(req, maxBytes = 256 * 1024) {
   const chunks = [];
   let total = 0;
   for await (const chunk of req) {
@@ -188,6 +240,16 @@ function sendJson(res, status, data) {
   res.end(body);
 }
 
+function buildManualEndpoint(body) {
+  if (!body || typeof body !== "object") return null;
+  const baseUrl = String(body.baseUrl || "").trim().replace(/\/+$/, "");
+  const model = String(body.model || "").trim();
+  const apiKey = String(body.apiKey || "").trim();
+  const protocol = normalizeProtocol(body.protocol, baseUrl);
+  if (!baseUrl) return null;
+  return { provider: "custom", protocol, baseUrl, apiKey, model, label: `custom/${model || protocol}` };
+}
+
 async function handleLocalDeepRead(body) {
   const link = typeof body?.link === "string" ? body.link.trim() : "";
   const title = typeof body?.title === "string" ? body.title.trim() : "未命名文章";
@@ -195,12 +257,14 @@ async function handleLocalDeepRead(body) {
     throw new Error("无效的文章链接");
   }
 
-  const chain = resolveLlmChain(process.env);
+  const manualEp = buildManualEndpoint(body?.aiConfig);
+  const chain = manualEp && manualEp.model ? [manualEp, ...resolveLlmChain(process.env)] : resolveLlmChain(process.env);
   if (!chain.length) {
     throw new Error("本机尚未配置 LLM_API_KEY，请在 .env 中配置后重启本地服务");
   }
 
-  const article = await fetchArticleBody(link);
+  // SSRF 防线：强制只允许抓取公网地址，拒绝 127.0.0.1 / 169.254.169.254 / 内网 IP
+  const article = await fetchArticleBody(link, { blockPrivateIp: true });
   const cleanBody = trimBoilerplate(article.body || "");
   if (!article.via || !cleanBody) {
     throw new Error(`未能抓取原文正文（${article.reason || "原站限制访问"}）`);
@@ -251,35 +315,79 @@ async function handleLocalDeepRead(body) {
     bodyChars: article.chars || cleanBody.length,
     bodyVia: article.via || "local-readability",
     model: usedModel,
+    createdAt: new Date().toISOString(),
   };
 }
 
-function resolveStaticFile(urlPath) {
-  const safePath = decodeURIComponent(urlPath.split("?")[0]);
-  if (safePath.includes("..")) return null;
+async function handleLocalTranslateBatch(body) {
+  const rawItems = Array.isArray(body?.items) ? body.items.slice(0, 40) : [];
+  if (!rawItems.length) return { translations: {} };
 
-  // /data/* 优先读本机动态目录 local-data/，不存在时回退内置种子
+  const manualEp = buildManualEndpoint(body?.aiConfig);
+  const chain = manualEp && manualEp.model ? [manualEp, ...resolveLlmChain(process.env)] : resolveLlmChain(process.env);
+  if (!chain.length) throw new Error("本机尚未配置 LLM_API_KEY");
+
+  const list = rawItems.map((it, idx) => ({
+    i: idx,
+    title: String(it.title || "").slice(0, 220),
+    source: String(it.source || "").slice(0, 40),
+  }));
+  const prompt = `将以下 AI 资讯标题翻译成简洁准确的中文，并给出一句 25 字内中文导读摘要和 1-5 兴趣分。只输出 JSON 数组：[{"i":0,"zh":"中文标题","summary":"一句中文导读","score":4}]\n\n${JSON.stringify(list)}`;
+  const res = await chatWithChain(chain, [{ role: "user", content: prompt }], {
+    maxTokens: 2800,
+    timeoutMs: 55_000,
+  });
+  const arr = parseLlmJson(res.content);
+  const translations = {};
+  if (Array.isArray(arr)) {
+    for (const row of arr) {
+      const item = rawItems[Number(row?.i)];
+      if (!item?.link || typeof row?.zh !== "string" || !row.zh.trim()) continue;
+      translations[item.link] = {
+        zh: row.zh.trim(),
+        summary: typeof row.summary === "string" ? row.summary.trim() : "",
+        score: Number.isFinite(Number(row.score)) ? Math.min(5, Math.max(1, Math.round(Number(row.score)))) : 3,
+      };
+    }
+  }
+  return { translations, model: res.endpoint?.label || "" };
+}
+
+function isInsideDir(baseDir, targetPath) {
+  const rel = path.relative(baseDir, targetPath);
+  return rel !== "" && !rel.startsWith("..") && !path.isAbsolute(rel);
+}
+
+function resolveStaticFile(urlPath) {
+  let safePath;
+  try {
+    safePath = decodeURIComponent(urlPath.split("?")[0]);
+  } catch {
+    return { badRequest: true };
+  }
+  if (safePath.includes("\0") || safePath.includes("..")) return null;
+
   if (safePath.startsWith("/data/")) {
     const rel = safePath.slice("/data/".length);
-    const localCandidate = path.join(DATA_DIR, rel);
-    if (localCandidate.startsWith(DATA_DIR) && fs.existsSync(localCandidate) && fs.statSync(localCandidate).isFile()) {
+    const localCandidate = path.resolve(DATA_DIR, rel);
+    if (isInsideDir(DATA_DIR, localCandidate) && fs.existsSync(localCandidate) && fs.statSync(localCandidate).isFile()) {
       return { filePath: localCandidate, isData: true };
     }
-    const seedCandidate = path.join(FALLBACK_DATA_DIR, rel);
-    if (seedCandidate.startsWith(FALLBACK_DATA_DIR) && fs.existsSync(seedCandidate) && fs.statSync(seedCandidate).isFile()) {
+    const seedCandidate = path.resolve(FALLBACK_DATA_DIR, rel);
+    if (isInsideDir(FALLBACK_DATA_DIR, seedCandidate) && fs.existsSync(seedCandidate) && fs.statSync(seedCandidate).isFile()) {
       return { filePath: seedCandidate, isData: true };
     }
     return null;
   }
 
-  let candidate = path.join(STATIC_DIR, safePath === "/" ? "index.html" : safePath);
-  if (!candidate.startsWith(STATIC_DIR)) return null;
+  let candidate = path.resolve(STATIC_DIR, safePath === "/" ? "index.html" : safePath.replace(/^\/+/, ""));
+  if (candidate !== STATIC_DIR && !isInsideDir(STATIC_DIR, candidate)) return null;
   if (fs.existsSync(candidate) && fs.statSync(candidate).isDirectory()) {
     candidate = path.join(candidate, "index.html");
   } else if (!fs.existsSync(candidate) && fs.existsSync(`${candidate}.html`)) {
     candidate = `${candidate}.html`;
   }
-  if (fs.existsSync(candidate) && fs.statSync(candidate).isFile()) {
+  if (isInsideDir(STATIC_DIR, candidate) && fs.existsSync(candidate) && fs.statSync(candidate).isFile()) {
     return { filePath: candidate, isData: false };
   }
   return null;
@@ -293,6 +401,7 @@ export function createLocalServer() {
       if (urlPath === "/api/local/info" && req.method === "GET") {
         const chain = resolveLlmChain(process.env);
         return sendJson(res, 200, {
+          local: true,
           localMode: true,
           port: state.port,
           refreshing: state.refreshing,
@@ -301,6 +410,7 @@ export function createLocalServer() {
           lastRunError: state.lastRunError,
           logTail: state.logTail.slice(-15),
           provider: chain[0]?.label || "未配置",
+          protocol: chain[0]?.protocol || "openai",
           model: chain[0]?.model || "",
           hasFallback: chain.length > 1,
           hasTavily: Boolean(process.env.TAVILY_API_KEY?.trim()),
@@ -308,34 +418,77 @@ export function createLocalServer() {
         });
       }
 
-      if (urlPath === "/api/local/refresh" && req.method === "POST") {
-        const result = runPipeline("网页手动点击");
-        return sendJson(res, 200, result);
-      }
+      // 全部 POST 写接口统一 CSRF + JSON 校验
+      if (urlPath.startsWith("/api/local/") && req.method === "POST") {
+        const guard = verifyLocalWriteRequest(req);
+        if (!guard.ok) return sendJson(res, guard.status, { error: guard.error });
 
-      if (urlPath === "/api/local/deep-read" && req.method === "POST") {
-        const body = await readJsonBody(req);
-        const result = await handleLocalDeepRead(body);
-        return sendJson(res, 200, result);
-      }
+        if (urlPath === "/api/local/refresh") {
+          return sendJson(res, 200, runPipeline("网页手动点击"));
+        }
 
-      if (urlPath === "/api/local/schedule" && req.method === "POST") {
         const body = await readJsonBody(req);
-        const raw = Array.isArray(body?.times) ? body.times.join(",") : String(body?.times ?? "");
-        const parsed = parseScheduleTimes(raw);
-        state.scheduleTimes = parsed;
-        process.env.SCHEDULE_TIMES = parsed.join(",");
-        const existing = fs.existsSync(ENV_PATH) ? fs.readFileSync(ENV_PATH, "utf8") : "";
-        fs.writeFileSync(ENV_PATH, serializeEnvUpdates(existing, { SCHEDULE_TIMES: parsed.join(",") }), "utf8");
-        return sendJson(res, 200, { ok: true, scheduleTimes: parsed });
+
+        if (urlPath === "/api/local/deep-read") {
+          return sendJson(res, 200, await handleLocalDeepRead(body));
+        }
+
+        if (urlPath === "/api/local/translate-batch") {
+          return sendJson(res, 200, await handleLocalTranslateBatch(body));
+        }
+
+        if (urlPath === "/api/local/probe") {
+          const ep = buildManualEndpoint(body) || resolveLlmChain(process.env)[0];
+          if (!ep || !ep.model) return sendJson(res, 400, { ok: false, diagnosis: "请填写接口地址与模型名称" });
+          return sendJson(res, 200, await probeEndpoint(ep));
+        }
+
+        if (urlPath === "/api/local/models") {
+          const ep = buildManualEndpoint(body) || resolveLlmChain(process.env)[0];
+          if (!ep) return sendJson(res, 400, { error: "请先填写接口地址" });
+          const models = await fetchEndpointModels(ep);
+          return sendJson(res, 200, { models });
+        }
+
+        if (urlPath === "/api/local/preferences") {
+          fs.mkdirSync(DATA_DIR, { recursive: true });
+          const prefs = userStateToPreferences(body);
+          const tmp = `${LOCAL_PREFS_PATH}.tmp.${process.pid}`;
+          fs.writeFileSync(tmp, JSON.stringify(prefs, null, 2), "utf8");
+          fs.renameSync(tmp, LOCAL_PREFS_PATH);
+          return sendJson(res, 200, { ok: true, customTopics: prefs.userSettings?.customTopics?.length ?? 0 });
+        }
+
+        if (urlPath === "/api/local/schedule") {
+          const raw = Array.isArray(body?.times) ? body.times.join(",") : String(body?.times ?? "");
+          const parsed = parseScheduleTimes(raw);
+          state.scheduleTimes = parsed;
+          process.env.SCHEDULE_TIMES = parsed.join(",");
+          fs.mkdirSync(DATA_DIR, { recursive: true });
+          fs.writeFileSync(LOCAL_SETTINGS_PATH, JSON.stringify({ scheduleTimes: parsed }, null, 2), "utf8");
+          try {
+            const existing = fs.existsSync(ENV_PATH) ? fs.readFileSync(ENV_PATH, "utf8") : "";
+            fs.writeFileSync(ENV_PATH, serializeEnvUpdates(existing, { SCHEDULE_TIMES: parsed.join(",") }), "utf8");
+          } catch {
+            // Docker 只读挂载根目录时忽略 .env，DATA_DIR/local-settings.json 已持久化
+          }
+          return sendJson(res, 200, { ok: true, scheduleTimes: parsed });
+        }
+
+        return sendJson(res, 404, { error: "未知的本地接口" });
       }
 
       const resolved = resolveStaticFile(urlPath);
+      if (resolved?.badRequest) {
+        res.writeHead(400, { "Content-Type": "text/plain; charset=utf-8" });
+        res.end("Bad Request");
+        return;
+      }
       if (!resolved) {
         const notFound = path.join(STATIC_DIR, "404.html");
         if (fs.existsSync(notFound)) {
           res.writeHead(404, { "Content-Type": "text/html; charset=utf-8" });
-          fs.createReadStream(notFound).pipe(res);
+          pipeline(fs.createReadStream(notFound), res, () => {});
           return;
         }
         res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });
@@ -359,16 +512,18 @@ export function createLocalServer() {
           "Content-Encoding": "gzip",
           Vary: "Accept-Encoding",
         });
-        fs.createReadStream(resolved.filePath).pipe(zlib.createGzip()).pipe(res);
+        pipeline(fs.createReadStream(resolved.filePath), zlib.createGzip(), res, () => {});
       } else {
         res.writeHead(200, {
           "Content-Type": contentType,
           "Cache-Control": cacheControl,
         });
-        fs.createReadStream(resolved.filePath).pipe(res);
+        pipeline(fs.createReadStream(resolved.filePath), res, () => {});
       }
     } catch (err) {
-      sendJson(res, 500, { error: err instanceof Error ? err.message : String(err) });
+      if (!res.headersSent) {
+        sendJson(res, 500, { error: err instanceof Error ? err.message : String(err) });
+      }
     }
   });
 }
@@ -409,7 +564,7 @@ function openBrowser(url) {
       spawn("xdg-open", [url], { stdio: "ignore", detached: true }).unref();
     }
   } catch {
-    // 静默忽略，用户可手动复制 URL
+    // 静默忽略
   }
 }
 
@@ -428,6 +583,7 @@ function startScheduler() {
 
 const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (isMain) {
+  fs.mkdirSync(DATA_DIR, { recursive: true });
   if (!fs.existsSync(path.join(STATIC_DIR, "index.html"))) {
     console.error(`❌ 未找到前端静态文件（${STATIC_DIR}）。请先运行 npm --prefix web run build，或直接下载 GitHub Releases 预编译安装包。`);
     process.exit(1);
@@ -444,7 +600,7 @@ if (isMain) {
       console.log("\n======================================================");
       console.log("  ☀️  信息早餐 morning-brief 本地服务已启动");
       console.log(`  🌐  访问地址：${url}`);
-      console.log(`  🤖  当前 AI：${chain.length ? `${chain[0].label} (${chain[0].model})` : "未配置 Key"}`);
+      console.log(`  🤖  当前 AI：${chain.length ? `${chain[0].label} (${chain[0].protocol})` : "未配置 Key"}`);
       console.log(`  ⏰  自动抓取：${state.scheduleTimes.length ? `每日北京时间 ${state.scheduleTimes.join(" / ")}` : "已关闭（可在网页点「立即抓取」）"}`);
       console.log(`  📁  数据目录：${DATA_DIR}`);
       console.log("  按 Ctrl+C 可安全停止服务");
@@ -452,7 +608,6 @@ if (isMain) {
 
       startScheduler();
 
-      // 冷启动无本机数据时，如已配 Key 则后台自动首抓一次
       const hasLocalData = fs.existsSync(path.join(DATA_DIR, "latest.json"));
       const hasSeedData = fs.existsSync(path.join(FALLBACK_DATA_DIR, "latest.json"));
       if (!hasLocalData && !hasSeedData && chain.length > 0) {

@@ -22,6 +22,7 @@ const DEFAULT_SETTINGS_FALLBACK: Settings = {
   blockMode: "hide",
   dropLowScore: false,
   watchTopics: null,
+  titleLang: "zh",
 };
 
 /** 精准判断用户是否修改了首页可见筛选（修复此前默认 hideDownvoted=true 导致「筛选中」假警报） */
@@ -41,6 +42,7 @@ export function isHomeFiltered(settings: Settings): boolean {
 const TAG_SEARCH_QUERIES: Record<string, string> = {
   福利资源: "free LLM API",
   模型发布: "new AI model",
+  开源工具: "open source AI MCP agent tool",
   研究进展: "AI research paper",
 };
 
@@ -51,7 +53,10 @@ export function createEmptyUserState(now = new Date().toISOString()): UserState 
     status: {},
     statusUpdatedAt: {},
     feedback: {},
+    feedbackRemovedAt: {},
     deleted: [],
+    deletedAt: {},
+    deletedRestoredAt: {},
     settings: { ...DEFAULT_SETTINGS_FALLBACK },
     settingsUpdatedAt: "",
   };
@@ -93,6 +98,19 @@ export function normalizeUserState(raw: unknown): UserState {
     }
   }
 
+  const parseTsMap = (obj: unknown): Record<string, string> => {
+    const out: Record<string, string> = {};
+    if (obj && typeof obj === "object") {
+      for (const [k, v] of Object.entries(obj as Record<string, unknown>)) {
+        if (typeof v === "string" && v) out[k] = v;
+      }
+    }
+    return out;
+  };
+  const feedbackRemovedAt = parseTsMap(r.feedbackRemovedAt);
+  const deletedAt = parseTsMap(r.deletedAt);
+  const deletedRestoredAt = parseTsMap(r.deletedRestoredAt);
+
   const deleted = Array.isArray(r.deleted)
     ? [...new Set(r.deleted.filter((x): x is string => typeof x === "string" && x.length > 0))]
     : [];
@@ -100,6 +118,7 @@ export function normalizeUserState(raw: unknown): UserState {
   const s = (r.settings && typeof r.settings === "object" ? r.settings : {}) as Record<string, unknown>;
   const strArrOrNull = (v: unknown) =>
     Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : null;
+  const titleLang = s.titleLang === "bilingual" || s.titleLang === "en" ? s.titleLang : "zh";
   const settings: Settings = {
     minScore: typeof s.minScore === "number" && Number.isInteger(s.minScore) && s.minScore >= 1 && s.minScore <= 5
       ? s.minScore
@@ -118,6 +137,7 @@ export function normalizeUserState(raw: unknown): UserState {
     blockMode: s.blockMode === "drop" ? "drop" : "hide",
     dropLowScore: typeof s.dropLowScore === "boolean" ? s.dropLowScore : false,
     watchTopics: strArrOrNull(s.watchTopics),
+    titleLang,
   };
 
   return {
@@ -126,18 +146,17 @@ export function normalizeUserState(raw: unknown): UserState {
     status,
     statusUpdatedAt,
     feedback,
+    feedbackRemovedAt,
     deleted,
+    deletedAt,
+    deletedRestoredAt,
     settings,
     settingsUpdatedAt: typeof r.settingsUpdatedAt === "string" ? r.settingsUpdatedAt : "",
   };
 }
 
 /**
- * 双设备离线并发合并（手机与电脑各自修改不同条目时不互相覆盖）：
- * - status：逐条比较 statusUpdatedAt，取较新者（缺失时间戳时合并非 unread）
- * - feedback：逐条比较 entry.updatedAt，取较新者
- * - deleted：取并集（删除操作单调收敛）
- * - settings：比较 settingsUpdatedAt（回退 updatedAt），取较新者
+ * 双设备离线并发合并（支持 LWW 删除墓碑，撤销已读/稍后读/赞踩/恢复删除绝不会在同步后复活）
  */
 export function mergeUserStates(localRaw: UserState, remoteRaw: UserState): UserState {
   const local = normalizeUserState(localRaw);
@@ -145,18 +164,31 @@ export function mergeUserStates(localRaw: UserState, remoteRaw: UserState): User
 
   const status: Record<string, ItemStatus> = {};
   const statusUpdatedAt: Record<string, string> = {};
-  const allStatusLinks = new Set([...Object.keys(local.status), ...Object.keys(remote.status)]);
+  const allStatusLinks = new Set([
+    ...Object.keys(local.status),
+    ...Object.keys(remote.status),
+    ...Object.keys(local.statusUpdatedAt ?? {}),
+    ...Object.keys(remote.statusUpdatedAt ?? {}),
+  ]);
   for (const link of allStatusLinks) {
     const ls = local.status[link];
     const rs = remote.status[link];
     const lt = local.statusUpdatedAt?.[link] ?? "";
     const rt = remote.statusUpdatedAt?.[link] ?? "";
     if (ls && !rs) {
-      status[link] = ls;
-      if (lt) statusUpdatedAt[link] = lt;
+      if (rt && rt > lt) {
+        statusUpdatedAt[link] = rt;
+      } else {
+        status[link] = ls;
+        if (lt) statusUpdatedAt[link] = lt;
+      }
     } else if (!ls && rs) {
-      status[link] = rs;
-      if (rt) statusUpdatedAt[link] = rt;
+      if (lt && lt > rt) {
+        statusUpdatedAt[link] = lt;
+      } else {
+        status[link] = rs;
+        if (rt) statusUpdatedAt[link] = rt;
+      }
     } else if (ls && rs) {
       if (rt > lt) {
         status[link] = rs;
@@ -165,20 +197,62 @@ export function mergeUserStates(localRaw: UserState, remoteRaw: UserState): User
         status[link] = ls;
         if (lt) statusUpdatedAt[link] = lt;
       }
+    } else {
+      const latestTombstone = rt > lt ? rt : lt;
+      if (latestTombstone) statusUpdatedAt[link] = latestTombstone;
     }
   }
 
   const feedback: Record<string, FeedbackEntry> = {};
-  const allFbLinks = new Set([...Object.keys(local.feedback), ...Object.keys(remote.feedback)]);
+  const feedbackRemovedAt: Record<string, string> = {};
+  const allFbLinks = new Set([
+    ...Object.keys(local.feedback),
+    ...Object.keys(remote.feedback),
+    ...Object.keys(local.feedbackRemovedAt ?? {}),
+    ...Object.keys(remote.feedbackRemovedAt ?? {}),
+  ]);
   for (const link of allFbLinks) {
     const lf = local.feedback[link];
     const rf = remote.feedback[link];
-    if (lf && !rf) feedback[link] = lf;
-    else if (!lf && rf) feedback[link] = rf;
-    else if (lf && rf) feedback[link] = rf.updatedAt > lf.updatedAt ? rf : lf;
+    const lRem = local.feedbackRemovedAt?.[link] ?? "";
+    const rRem = remote.feedbackRemovedAt?.[link] ?? "";
+    const winner = lf && rf ? (rf.updatedAt > lf.updatedAt ? rf : lf) : (lf ?? rf ?? null);
+    const maxRem = rRem > lRem ? rRem : lRem;
+    if (winner && (!maxRem || winner.updatedAt >= maxRem)) {
+      feedback[link] = winner;
+    } else if (maxRem) {
+      feedbackRemovedAt[link] = maxRem;
+    }
   }
 
-  const deleted = [...new Set([...local.deleted, ...remote.deleted])];
+  const deletedSet = new Set<string>();
+  const deletedAt: Record<string, string> = {};
+  const deletedRestoredAt: Record<string, string> = {};
+  const localDelSet = new Set(local.deleted);
+  const remoteDelSet = new Set(remote.deleted);
+  const allDelLinks = new Set([
+    ...local.deleted,
+    ...remote.deleted,
+    ...Object.keys(local.deletedAt ?? {}),
+    ...Object.keys(remote.deletedAt ?? {}),
+    ...Object.keys(local.deletedRestoredAt ?? {}),
+    ...Object.keys(remote.deletedRestoredAt ?? {}),
+  ]);
+  for (const link of allDelLinks) {
+    const lDelTs = local.deletedAt?.[link] ?? (localDelSet.has(link) ? "1" : "");
+    const rDelTs = remote.deletedAt?.[link] ?? (remoteDelSet.has(link) ? "1" : "");
+    const maxDel = rDelTs > lDelTs ? rDelTs : lDelTs;
+    const lResTs = local.deletedRestoredAt?.[link] ?? "";
+    const rResTs = remote.deletedRestoredAt?.[link] ?? "";
+    const maxRes = rResTs > lResTs ? rResTs : lResTs;
+    if (maxRes && maxRes > maxDel) {
+      deletedRestoredAt[link] = maxRes;
+    } else if (localDelSet.has(link) || remoteDelSet.has(link)) {
+      deletedSet.add(link);
+      if (maxDel && maxDel !== "1") deletedAt[link] = maxDel;
+    }
+  }
+  const deleted = [...deletedSet];
 
   const lSetTs = local.settingsUpdatedAt || "";
   const rSetTs = remote.settingsUpdatedAt || "";
@@ -194,7 +268,10 @@ export function mergeUserStates(localRaw: UserState, remoteRaw: UserState): User
     status,
     statusUpdatedAt,
     feedback,
+    feedbackRemovedAt,
     deleted,
+    deletedAt,
+    deletedRestoredAt,
     settings,
     settingsUpdatedAt,
   };

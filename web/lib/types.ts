@@ -2,6 +2,8 @@
 
 export type ItemStatus = "unread" | "read" | "later";
 export type Verdict = "up" | "down";
+export type TitleLang = "zh" | "bilingual" | "en";
+export type AiProtocol = "openai" | "gemini" | "anthropic";
 
 export const WATCH_TOPICS = [
   "免费额度",
@@ -13,9 +15,10 @@ export const WATCH_TOPICS = [
 
 export const CANONICAL_TAGS = [
   "模型发布",
-  "福利资源",
   "产品动态",
+  "开源工具",
   "研究进展",
+  "福利资源",
   "行业动态",
   "其他",
 ] as const;
@@ -66,6 +69,14 @@ export interface SourceHealthItem {
   error: string | null;
 }
 
+export interface SourceStatItem {
+  okDays: number;
+  totalDays: number;
+  rate: number;
+  lastCount: number;
+  lastOk: boolean;
+}
+
 /** data/latest.json 结构 */
 export interface LatestPayload {
   generatedAt: string;
@@ -74,6 +85,7 @@ export interface LatestPayload {
   preferenceTerms: PreferenceTermSummary[];
   filterOptions: FilterOptions;
   sourceHealth?: SourceHealthItem[];
+  sourceStats?: Record<string, SourceStatItem>;
   items: BriefItem[];
 }
 
@@ -97,6 +109,7 @@ export interface ManifestPayload {
   issues: IssueMeta[];
   months: MonthMeta[];
   filterOptions: FilterOptions;
+  sourceStats?: Record<string, SourceStatItem>;
 }
 
 export interface Settings {
@@ -111,6 +124,7 @@ export interface Settings {
   blockMode: "hide" | "drop";
   dropLowScore: boolean;
   watchTopics: string[] | null;
+  titleLang?: TitleLang;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -125,6 +139,7 @@ export const DEFAULT_SETTINGS: Settings = {
   blockMode: "hide",
   dropLowScore: false,
   watchTopics: null,
+  titleLang: "zh",
 };
 
 export interface FeedbackEntry {
@@ -141,7 +156,10 @@ export interface UserState {
   status: Record<string, ItemStatus>;
   statusUpdatedAt?: Record<string, string>;
   feedback: Record<string, FeedbackEntry>;
+  feedbackRemovedAt?: Record<string, string>;
   deleted: string[];
+  deletedAt?: Record<string, string>;
+  deletedRestoredAt?: Record<string, string>;
   settings: Settings;
   settingsUpdatedAt?: string;
 }
@@ -172,7 +190,8 @@ export interface GistSyncConfig {
 }
 
 export interface BrowserAiConfig {
-  provider: "openrouter" | "deepseek" | "siliconflow" | "gemini" | "custom";
+  provider: "openrouter" | "deepseek" | "siliconflow" | "gemini" | "anthropic" | "custom";
+  protocol?: AiProtocol;
   apiKey: string;
   baseUrl: string;
   model: string;
@@ -184,4 +203,10 @@ export interface DeepReadEntry {
   bodyVia: string;
   model: string;
   createdAt: string;
+}
+
+export interface LocalTranslationEntry {
+  zh: string;
+  summary: string;
+  score: number;
 }

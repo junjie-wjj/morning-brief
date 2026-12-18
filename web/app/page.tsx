@@ -11,8 +11,9 @@ import {
   sortByRank,
 } from "@/lib/client-filters";
 import { fetchLatest, getCachedLatest } from "@/lib/data-client";
+import { translateBatchWithAi } from "@/lib/deep-read";
 import { groupOrderFor } from "@/lib/grouping";
-import { DEFAULT_SETTINGS, type BriefItem, type LatestPayload } from "@/lib/types";
+import { DEFAULT_SETTINGS, type BriefItem, type LatestPayload, type TitleLang } from "@/lib/types";
 import { useAppStore } from "./providers";
 import ItemCard from "./components/ItemCard";
 import LocalRefreshBar from "./components/LocalRefreshBar";
@@ -43,9 +44,20 @@ function greeting() {
 }
 
 export default function Home() {
-  const { state, filterCtx, dataVersion, saveSettings } = useAppStore();
+  const {
+    state,
+    filterCtx,
+    dataVersion,
+    localMode,
+    browserAiConfig,
+    localTranslations,
+    mergeLocalTranslations,
+    saveSettings,
+  } = useAppStore();
   const [payload, setPayload] = useState<LatestPayload | null>(() => getCachedLatest());
   const [error, setError] = useState("");
+  const [translating, setTranslating] = useState(false);
+  const [translateMsg, setTranslateMsg] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -69,7 +81,7 @@ export default function Home() {
   const view = useMemo(() => {
     const items = (payload?.items ?? []).filter((it) => !it.dupOf);
     const rawNews = items.filter((it) => !it.product);
-    const zhNewsCount = rawNews.filter((it) => Boolean(it.zh)).length;
+    const zhNewsCount = rawNews.filter((it) => Boolean(it.zh || localTranslations[it.link]?.zh)).length;
     const aiDegraded = rawNews.length > 0 && (zhNewsCount / rawNews.length < 0.5);
 
     const productItems = items.filter((it) => it.product).filter((it) => passesClientFilters(it, filterCtx));
@@ -91,33 +103,69 @@ export default function Home() {
       .map((name) => {
         const list = productItems
           .filter((it) => it.product === name)
-          .sort((a, b) => ((b.date ?? "") > (a.date ?? "") ? 1 : -1));
+          .sort((a, b) => ((b.date ?? "") > (a.date ?? "") ? 1 : -1))
+          .slice(0, 3);
         return { name, list };
       })
       .sort((a, b) => ((b.list[0]?.date ?? "") > (a.list[0]?.date ?? "") ? 1 : -1));
 
-    const displayed = [...newsVisible, ...lowScore, ...productItems];
+    const visibleProducts = productGroups.flatMap((g) => g.list);
+    const displayed = [...newsVisible, ...lowScore, ...visibleProducts];
     const unreadLinks = displayed
       .filter((it) => itemStatusOf(it.link, state.status) === "unread")
       .map((it) => it.link);
 
     return { items, rawNews, zhNewsCount, aiDegraded, productGroups, must, groups, lowScore, displayed, unreadLinks };
-  }, [payload, filterCtx, settings, state.status]);
+  }, [payload, filterCtx, settings, state.status, localTranslations]);
 
   if (!payload && !error) return <Loading />;
 
   if (error && !payload) {
     return (
-      <div className="rounded-2xl border border-rose-200 bg-white p-6 text-sm text-rose-700 shadow-soft">
-        <p className="font-medium">暂时无法加载今日简报</p>
-        <p className="mt-1 text-xs text-muted">{error}</p>
+      <div className="mx-auto max-w-3xl space-y-4">
+        <LocalRefreshBar />
+        <div className="rounded-2xl border border-amber-200 bg-white p-6 text-sm shadow-soft">
+          <p className="font-serif text-lg font-semibold text-ink">
+            {localMode ? "正在准备你的第一期本地 AI 早餐" : "暂时无法加载今日简报"}
+          </p>
+          <p className="mt-1.5 text-xs leading-5 text-muted">
+            {localMode
+              ? "首次冷启动时后台正在为你抓取第一期资讯（约需 30–90 秒），进度见上方提示条，完成后本页将自动刷新；也可随时点击上方「立即抓取更新」。"
+              : error}
+          </p>
+        </div>
       </div>
     );
   }
 
   const latestIssue = payload?.issue ?? null;
   const filtered = isHomeFiltered(settings);
+  const titleLang = settings.titleLang ?? "zh";
   const card = (it: BriefItem) => <ItemCard key={it.link} item={it} />;
+
+  async function handleTranslateDegraded() {
+    setTranslating(true);
+    setTranslateMsg("");
+    try {
+      const batch = await translateBatchWithAi(view.rawNews, browserAiConfig, localMode);
+      const count = Object.keys(batch).length;
+      if (!count) {
+        setTranslateMsg("未能返回有效翻译结果，请检查模型配置或额度。");
+      } else {
+        mergeLocalTranslations(batch);
+        setTranslateMsg(`已成功补译 ${count} 条资讯并缓存至本地浏览器！`);
+      }
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "补译失败";
+      setTranslateMsg(
+        msg === "NEEDS_KEY"
+          ? "请先到「设置 → 高级与同步」填入你自己的免费 AI Key（或使用本地版）。"
+          : msg,
+      );
+    } finally {
+      setTranslating(false);
+    }
+  }
 
   return (
     <div className="min-w-0">
@@ -135,6 +183,28 @@ export default function Home() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
+            {/* 0 Token 秒切中/双/英标题语言 */}
+            <div className="inline-flex overflow-hidden rounded-full border border-line bg-white" role="group" aria-label="标题语言">
+              {(
+                [
+                  { id: "zh", label: "中" },
+                  { id: "bilingual", label: "双语" },
+                  { id: "en", label: "EN" },
+                ] as { id: TitleLang; label: string }[]
+              ).map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => saveSettings({ ...settings, titleLang: opt.id })}
+                  title="切换标题显示语言（0 Token、即时切换）"
+                  className={`px-2 py-1 text-[11px] font-medium transition-colors ${
+                    titleLang === opt.id ? "bg-ink text-white" : "text-muted hover:text-ink"
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
             <span className="rounded-full border border-line bg-white px-2.5 py-1">
               共 {view.displayed.length} 条
             </span>
@@ -166,15 +236,26 @@ export default function Home() {
       {/* 本地一键启动模式专属：随时手动立即抓取 + 实时进度 */}
       <LocalRefreshBar />
 
-      {/* AI 加工降级提示横幅：杜绝「必读消失 + 满屏英文却一声不吭」 */}
+      {/* AI 加工降级提示横幅：杜绝「必读消失 + 满屏英文却一声不吭」，支持一键用个人 AI 补译本期 */}
       {view.aiDegraded ? (
-        <div className="mt-4 rounded-2xl border border-amber-300/80 bg-amber-50/80 px-4 py-3 text-xs leading-5 text-amber-900">
-          <p className="font-medium">
-            ℹ 本期部分资讯暂未完成中文加工（{view.zhNewsCount}/{view.rawNews.length} 条有摘要）
-          </p>
-          <p className="mt-0.5 text-amber-800">
-            免费 AI 档位偶发限流，系统已降级展示原始抓取（09:30 补检窗口会自动尝试重跑补齐）；你也可以点任意卡片的「⚡ AI 实时精读」直接查看中文要点。
-          </p>
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-300/80 bg-amber-50/80 px-4 py-3 text-xs leading-5 text-amber-900">
+          <div className="min-w-0 flex-1">
+            <p className="font-medium">
+              ℹ 本期部分资讯暂未完成中文加工（{view.zhNewsCount}/{view.rawNews.length} 条有摘要）
+            </p>
+            <p className="mt-0.5 text-amber-800">
+              公站免费 AI 档位偶发限流，系统已降级展示原始抓取（09:30 补检会自动尝试补齐）；你也可以点右侧按钮用自己的 AI 一键补译本期（仅消耗极少额度并缓存在本地）。
+            </p>
+            {translateMsg ? <p className="mt-1 font-medium text-amber-900">{translateMsg}</p> : null}
+          </div>
+          <button
+            type="button"
+            disabled={translating}
+            onClick={handleTranslateDegraded}
+            className="shrink-0 rounded-full bg-ink px-3.5 py-1.5 text-xs font-medium text-white transition-colors hover:bg-stone-700 disabled:opacity-60"
+          >
+            {translating ? "正在批量补译…" : "✨ 用我的 AI 一键补译本期"}
+          </button>
         </div>
       ) : null}
 

@@ -67,7 +67,11 @@ export default function LocalRefreshBar() {
     setBusy(true);
     setNotice("");
     try {
-      const res = await fetch("/api/local/refresh", { method: "POST" });
+      const res = await fetch("/api/local/refresh", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: "{}",
+      });
       const data = await res.json();
       if (data.message) setNotice(data.message);
       wasRefreshing.current = true;

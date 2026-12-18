@@ -1151,3 +1151,28 @@ items 表建 idx_issue / idx_dup / idx_date 三个索引（云端已建 + initSc
 - 全部自动化单测：`npm test` **145/145 通过**（覆盖管线、8 大 AI 降级链、Readability/防大文件、Tavily、周报/RSS、本地配置工具与前端客户端筛选/URL 安全）；
 - 静态检查与构建：`npx tsc --noEmit` 0 错误、`npm run lint` 0 警告、`NEXT_PUBLIC_BASE_PATH=/morning-brief npm run build` 9/9 页面（含 `/weekly`）干净导出；
 - Release ZIP 与本地服务实测：`node scripts/build-release-zip.mjs` 产出 **1.88 MB** 完整包；启动 `scripts/local-server.mjs` 实测 `/api/local/info`、5 个页面、SW 与 4 类静态数据（含 `weekly.json` 与 `feed.xml`）全部返回 200。
+
+## V2.1 双轮独立全仓盲检修复与体验大升级（2026-12-18）
+
+执行两轮完全隔离、零上下文继承的独立全仓审查，交叉核实并一次性修复全部 **26 个真实缺陷（含 6 个 P0 阻断项）**，同步落地 7 项产品体验升级：
+
+### 一、26 项审计实锤全修
+- **6 个 P0 彻底根治**：
+  1. 修复本地模式握手字段错位（`local-server.mjs` 同时返回 `localMode: true` 与 `local: true`，`providers.tsx` 双字段兼容）；
+  2. 修复 `daily.yml` 推送 `data-store` 时 `git config` 未作用于 `$DATA_WORK` 导致提交必报 `Author identity unknown`；
+  3. 修复 `brief.mjs` 周报 AI 点评向 `chatWithFallback` 错传 `{ signal, maxTokens }` 引发 `AbortSignal.any` `TypeError`；
+  4. 修复 `/later/` 稍后读页面 `useEffect` 依赖 `pool` 造成的缺失链接无限循环渲染；
+  5. 新增 `.dockerignore` 阻断宿主机 `web/node_modules` 覆盖与 `.env.local` 泄漏，并将 Docker 定时配置持久化到 `DATA_DIR/local-settings.json`；
+  6. `/api/local/*` 全部写接口加严同源 `Origin/Host` + `Content-Type: application/json` 防 `no-cors` CSRF，`/api/local/deep-read` 接入 DNS/IP 逐跳公网校验阻断内网与云元数据 SSRF，`docker-compose.yml` 默认仅绑定 `127.0.0.1:3789`。
+- **P1/P2 全覆盖**：修复 CI 空串 `LLM_MODEL_FALLBACKS=""` 清空内置备用链、HTTP 200 空内容/业务 error 自动降级、`watchTopics=[]` 全关语义、`start.sh` `0755` 权限与 `一键启动.bat` CRLF + `!` 路径安全、关闭定时 `SCHEDULE_TIMES=` 落盘、向导自定义备源 URL/模型校验、护眼暗色模式全量对比度补齐（含「今日必读」渐变卡与抽屉遮罩）、Gist 同步删除/恢复墓碑与推送前先拉取合并、SW 升级 **v4**（支持 `no-cache`、`waitUntil` 保活、离线 503、月分片 SWR）、冷启动 404 引导、历史页「更早」置底与 `Promise.allSettled`、09:30 补检 0 新闻防误跳、去重失败与精简版解耦、`relDate` 跨月天数、14 天低分冷却标记、安全码点解码、`parseFeed` 协议白名单、XML 非法控制字符剔除、根站点 `SITE_URL` 适配与 `<link rel="preload">` 去重。
+
+### 二、V2.1 新增体验能力
+1. **OpenAI / Gemini / Anthropic 三大协议全面打通**（`lib/llm.mjs` + `web/lib/deep-read.ts` + `SettingsForm.tsx`）：网页设置页支持直接切换三大协议、**「🧪 测试连接（2 秒延迟 + CORS/协议精准诊断）」** 与 **「📥 拉取模型列表」**；本地模式下经本机零跨域代理通吃任意中转站。
+2. **0 Token 中/双/英标题切换 + 降级日「✨ 用我的 AI 一键补译本期」**：首页 Hero 与设置页支持 0ms 秒切中文优先 / 中英双语 / 英文原题；遇到公站限流降级日可一键批量补译并缓存本地。
+3. **7 大标准分类（新增「开源工具」）+ 重整产品追踪与信源质量**：`sources.json` 剔除凑数/非官方源（`免费 LLM API 动态`、`Qoder`、`WorkBuddy`），为 Simon Willison 加 AI 过滤，补齐 **xAI / Grok**、**Meta / Llama**、**Ollama** 一手官方追踪；`lib/shards.mjs` 累积真实近 14 天抓取成功率并在来源标签前以绿/黄/红/待统计徽章呈现。
+4. **清晰区分「眼前显示筛选」与「后台抓取控制」+ 本地版免 Gist 直通**：公开访客默认折叠后台抓取控制；本地版通过 `POST /api/local/preferences` 自动将自定义追踪词、彻底屏蔽与固定方向落盘至 `local-data/preferences.json`。
+
+### 验收结果
+- `npm test`：**151/151 全部通过**（含 6 组 V2.1 安全/多协议/墓碑/冷却专项回归测试）；
+- `npx tsc --noEmit` 0 错误、`npm run lint` 0 警告、`next build` 9/9 页面干净导出；
+- 实机打包 `morning-brief-local.zip`（**1.90 MB**）并实启 `local-server.mjs` 验证 `.bat` CRLF、CSRF 415/403 拦截、SSRF 内网拦截、`/api/local/preferences` 写入、畸形 URL 400、SW v4 及全部页面与数据接口 200。

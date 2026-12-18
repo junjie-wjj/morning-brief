@@ -91,22 +91,37 @@ jobs:
           GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
           GIST_ID: ${{ secrets.GIST_ID }}
 
+      - name: 计算站点路径（兼容根站点 <user>.github.io 与项目子路径）
+        id: site
+        shell: bash
+        run: |
+          REPO_NAME="${GITHUB_REPOSITORY#*/}"
+          if [[ "$REPO_NAME" == *.github.io ]]; then
+            echo "base_path=" >> "$GITHUB_OUTPUT"
+            echo "site_url=https://${GITHUB_REPOSITORY_OWNER}.github.io/" >> "$GITHUB_OUTPUT"
+          else
+            echo "base_path=/$REPO_NAME" >> "$GITHUB_OUTPUT"
+            echo "site_url=https://${GITHUB_REPOSITORY_OWNER}.github.io/${REPO_NAME}/" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: 运行高可靠增量抓取与跨供应商 AI 加工管线
         if: steps.mode.outputs.scrape == 'true'
         run: node brief.mjs
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           LLM_PROVIDER: ${{ secrets.LLM_PROVIDER }}
+          LLM_PROTOCOL: ${{ secrets.LLM_PROTOCOL }}
           LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
           LLM_BASE_URL: ${{ secrets.LLM_BASE_URL }}
           LLM_MODEL: ${{ secrets.LLM_MODEL }}
           LLM_MODEL_FALLBACKS: ${{ secrets.LLM_MODEL_FALLBACKS }}
           LLM_FALLBACK_PROVIDER: ${{ secrets.LLM_FALLBACK_PROVIDER }}
+          LLM_FALLBACK_PROTOCOL: ${{ secrets.LLM_FALLBACK_PROTOCOL }}
           LLM_FALLBACK_API_KEY: ${{ secrets.LLM_FALLBACK_API_KEY }}
           LLM_FALLBACK_BASE_URL: ${{ secrets.LLM_FALLBACK_BASE_URL }}
           LLM_FALLBACK_MODEL: ${{ secrets.LLM_FALLBACK_MODEL }}
           TAVILY_API_KEY: ${{ secrets.TAVILY_API_KEY }}
-          SITE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
+          SITE_URL: ${{ steps.site.outputs.site_url }}
           POINTS_ENABLED: ${{ inputs.skip_points && '0' || '1' }}
           PREV_DATA_DIR: prev-data
           SITE_DATA_DIR: site-data
@@ -127,8 +142,8 @@ jobs:
               process.exit(1);
             }
           '
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
           DATA_WORK=$(mktemp -d)
           if git clone --branch data-store --depth=30 "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "$DATA_WORK" 2>/dev/null; then
             find "$DATA_WORK" -mindepth 1 -maxdepth 1 ! -name '.git' -exec rm -rf {} +
@@ -137,6 +152,8 @@ jobs:
           fi
           cp -r site-data/* "$DATA_WORK/"
           cd "$DATA_WORK"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
           if ! git diff --cached --quiet; then
             git commit -m "data: update shards $(date -u +%Y-%m-%d)"
@@ -169,13 +186,7 @@ jobs:
         shell: bash
         run: |
           npm ci
-          REPO_NAME="${GITHUB_REPOSITORY#*/}"
-          if [[ "$REPO_NAME" == *.github.io ]]; then
-            BASE_PATH=""
-          else
-            BASE_PATH="/$REPO_NAME"
-          fi
-          NEXT_PUBLIC_BASE_PATH="$BASE_PATH" npm run build
+          NEXT_PUBLIC_BASE_PATH="${{ steps.site.outputs.base_path }}" npm run build
 
       - name: 上传 Pages 产物
         if: steps.mode.outputs.deploy == 'true'

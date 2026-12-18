@@ -2,7 +2,7 @@ import type { BriefItem } from "./types";
 
 // 与 brief.mjs 的 groupOrderFor 保持同一逻辑：已知分类按固定顺序在前，
 // 未知分类（模型偶尔自创标签）按条目数排在后面。
-const TAG_ORDER = ["模型发布", "福利资源", "产品动态", "研究进展", "行业动态", "其他"];
+const TAG_ORDER = ["模型发布", "产品动态", "开源工具", "研究进展", "福利资源", "行业动态", "其他"];
 
 export function groupOrderFor(items: BriefItem[]): string[] {
   const counts = new Map<string, number>();

@@ -62,7 +62,7 @@ function DeepReadDrawerBody({ item }: { item: BriefItem }) {
 
   return (
     <div className="fixed inset-0 z-50 flex justify-end" role="dialog" aria-modal="true" aria-label="原文精读">
-      <div className="fixed inset-0 bg-ink/30 backdrop-blur-[2px]" onClick={closeDrawer} />
+      <div className="fixed inset-0 bg-black/45 backdrop-blur-[2px]" onClick={closeDrawer} />
 
       <aside className="relative z-10 flex h-full w-full max-w-xl flex-col border-l border-line bg-paper shadow-2xl">
         <header className="flex items-start justify-between gap-3 border-b border-line bg-white/90 px-5 py-4 backdrop-blur">

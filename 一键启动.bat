@@ -1,6 +1,6 @@
 @echo off
 chcp 65001 >nul
-setlocal enabledelayedexpansion
+setlocal
 
 cd /d "%~dp0"
 
@@ -19,9 +19,9 @@ if errorlevel 1 (
   exit /b 1
 )
 
-for /f "tokens=1 delims=." %%a in ('node -p "process.versions.node"') do set NODE_MAJOR=%%a
-if !NODE_MAJOR! LSS 20 (
-  echo ❌ 当前 Node.js 版本过低（检测到 v!NODE_MAJOR!，需要 v20 及以上）。
+for /f "tokens=1 delims=." %%a in ('node -p "process.versions.node"') do set "NODE_MAJOR=%%a"
+if %NODE_MAJOR% LSS 20 (
+  echo ❌ 当前 Node.js 版本过低（检测到 v%NODE_MAJOR%，需要 v20 及以上）。
   echo    请前往 https://nodejs.org/ 升级到 Node.js 20 LTS 后再运行。
   echo.
   pause
@@ -47,7 +47,7 @@ if not exist "%~dp0web\out\index.html" (
     pause
     exit /b 1
   )
-  set NEXT_PUBLIC_BASE_PATH=
+  set "NEXT_PUBLIC_BASE_PATH="
   call npm --prefix web run build
   if errorlevel 1 (
     echo ❌ 前端构建失败。

@@ -48,16 +48,22 @@ function ArchiveContent() {
     }
     setLoadingMonths(true);
     try {
-      await Promise.all(needed.map((m) => fetchMonthShard(m, force)));
+      const settled = await Promise.allSettled(needed.map((m) => fetchMonthShard(m, force)));
+      const failedCount = settled.filter((r) => r.status === "rejected").length;
       setLoadedMonths(new Map(getCachedMonths()));
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "加载历史数据失败");
+      if (failedCount > 0 && failedCount === needed.length) {
+        setError("加载历史数据失败，请稍后重试");
+      } else if (failedCount > 0) {
+        setError(`部分月份分片（${failedCount} 个）加载失败，已展示其余已成功加载的历史`);
+      } else {
+        setError("");
+      }
     } finally {
       setLoadingMonths(false);
     }
   }, []);
 
-  // 初始化 + 搜索词自动并发拉齐全库（彻底解决「只搜了1个月、找不到上个月新闻」的体验坑）
+  // 初始化 + 搜索词自动并发拉齐全库（按有效月份校验，拒绝非法 ?month= 报 404）
   useEffect(() => {
     let active = true;
     fetchManifest(dataVersion > 0)
@@ -67,7 +73,9 @@ function ArchiveContent() {
         if (q || issueSel === "legacy") {
           await ensureMonths(m.months.map((x) => x.month), dataVersion > 0);
         } else {
-          const target = (issueSel && issueSel !== "legacy" ? issueSel.slice(0, 7) : rawMonth) || m.months[0]?.month;
+          const validMonths = new Set(m.months.map((x) => x.month));
+          const candidate = issueSel && issueSel !== "legacy" ? issueSel.slice(0, 7) : rawMonth;
+          const target = (candidate && validMonths.has(candidate) ? candidate : m.months[0]?.month) ?? "";
           if (target) await ensureMonths([target], dataVersion > 0);
         }
       })
@@ -182,7 +190,11 @@ function ArchiveContent() {
       if (!groups.has(key)) groups.set(key, []);
       groups.get(key)!.push(it);
     }
-    return [...groups.entries()].sort((a, b) => (a[0] > b[0] ? -1 : 1));
+    return [...groups.entries()].sort((a, b) => {
+      if (a[0] === "更早") return 1;
+      if (b[0] === "更早") return -1;
+      return a[0] > b[0] ? -1 : 1;
+    });
   }, [pageItems]);
 
   if (!manifest && !error) return <Loading />;
@@ -328,7 +340,13 @@ function ArchiveContent() {
           ) : unreadLinks.length > 0 ? (
             <MarkAllReadButton
               links={unreadLinks}
-              scopeLabel={issueSel && issueSel !== "legacy" ? `${issueSel} 期` : `${activeMonth} 月`}
+              scopeLabel={
+                issueSel === "legacy"
+                  ? "更早未分期"
+                  : issueSel
+                    ? `${issueSel} 期`
+                    : `${activeMonth} 月`
+              }
             />
           ) : null}
 

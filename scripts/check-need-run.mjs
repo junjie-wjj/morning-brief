@@ -16,8 +16,8 @@ try {
   if (latest?.issue === today) {
     const news = (latest.items ?? []).filter((it) => !it.product);
     const zhCount = news.filter((it) => it.zh).length;
-    const ratio = news.length ? zhCount / news.length : 1;
-    if (latest.activeModel && ratio >= 0.6) {
+    const ratio = news.length ? zhCount / news.length : 0;
+    if (latest.activeModel && news.length >= 5 && ratio >= 0.6) {
       need = false;
       reason = `今日（${today}）已正常出刊（${latest.items.length} 条，中文率 ${Math.round(ratio * 100)}%，模型 ${latest.activeModel}），跳过补跑`;
     } else {

@@ -24,10 +24,12 @@ import {
   loadBrowserAiConfig,
   loadDeepReadCache,
   loadLocalState,
+  loadLocalTranslations,
   loadSyncConfig,
   saveBrowserAiConfig,
   saveDeepReadCache,
   saveLocalState,
+  saveLocalTranslations,
   saveSyncConfig,
 } from "@/lib/store";
 import type {
@@ -36,6 +38,7 @@ import type {
   DeepReadEntry,
   GistSyncConfig,
   ItemStatus,
+  LocalTranslationEntry,
   Settings,
   UserState,
   Verdict,
@@ -45,11 +48,13 @@ export type SyncPhase = "idle" | "syncing" | "ok" | "error";
 
 const SERVER_STATE: UserState = createEmptyUserState("");
 const EMPTY_DEEP_CACHE: Record<string, DeepReadEntry> = {};
+const EMPTY_TRANS_CACHE: Record<string, LocalTranslationEntry> = {};
 
 let clientStateCache: UserState | null = null;
 let clientSyncCache: GistSyncConfig | null | undefined = undefined;
 let clientAiCache: BrowserAiConfig | null | undefined = undefined;
 let clientDeepReadCache: Record<string, DeepReadEntry> | null = null;
+let clientTransCache: Record<string, LocalTranslationEntry> | null = null;
 const listeners = new Set<() => void>();
 
 function emit() {
@@ -91,8 +96,16 @@ function getClientAiConfig(): BrowserAiConfig | null {
 }
 
 function setClientAiConfig(next: BrowserAiConfig | null) {
-  clientAiCache = next;
-  saveBrowserAiConfig(next);
+  const normalized = next
+    ? {
+        ...next,
+        apiKey: next.apiKey.trim(),
+        baseUrl: next.baseUrl.trim().replace(/\/+$/, ""),
+        model: next.model.trim(),
+      }
+    : null;
+  clientAiCache = normalized;
+  saveBrowserAiConfig(normalized);
   emit();
 }
 
@@ -107,6 +120,17 @@ function setClientDeepReadCache(next: Record<string, DeepReadEntry>) {
   emit();
 }
 
+function getClientTransCache(): Record<string, LocalTranslationEntry> {
+  if (!clientTransCache) clientTransCache = loadLocalTranslations();
+  return clientTransCache;
+}
+
+function setClientTransCache(next: Record<string, LocalTranslationEntry>) {
+  clientTransCache = next;
+  saveLocalTranslations(next);
+  emit();
+}
+
 interface AppStoreValue {
   hydrated: boolean;
   localMode: boolean;
@@ -114,6 +138,7 @@ interface AppStoreValue {
   filterCtx: ClientFilterContext;
   dataVersion: number;
   deepReadCache: Record<string, DeepReadEntry>;
+  localTranslations: Record<string, LocalTranslationEntry>;
   browserAiConfig: BrowserAiConfig | null;
   storageBytes: number;
   activeDrawerItem: BriefItem | null;
@@ -128,6 +153,7 @@ interface AppStoreValue {
   clearReadLater: () => number;
   saveSettings: (next: Settings) => void;
   saveDeepRead: (link: string, entry: DeepReadEntry) => void;
+  mergeLocalTranslations: (batch: Record<string, LocalTranslationEntry>) => void;
   setBrowserAiConfig: (cfg: BrowserAiConfig | null) => void;
   exportStateJson: () => string;
   importStateJson: (raw: string) => { ok: boolean; error?: string };
@@ -152,15 +178,29 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
   const syncConfig = useSyncExternalStore(subscribe, getClientSyncConfig, () => null);
   const browserAiConfig = useSyncExternalStore(subscribe, getClientAiConfig, () => null);
   const deepReadCache = useSyncExternalStore(subscribe, getClientDeepReadCache, () => EMPTY_DEEP_CACHE);
+  const localTranslations = useSyncExternalStore(subscribe, getClientTransCache, () => EMPTY_TRANS_CACHE);
 
   const [localMode, setLocalMode] = useState(false);
+  const localModeRef = useRef(false);
   const [syncPhase, setSyncPhase] = useState<SyncPhase>("idle");
   const [syncMessage, setSyncMessage] = useState("");
   const [dataVersion, setDataVersion] = useState(0);
   const [activeDrawerItem, setActiveDrawerItem] = useState<BriefItem | null>(null);
   const pushTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const localPrefsTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const schedulePush = useCallback(() => {
+    if (localModeRef.current) {
+      if (localPrefsTimerRef.current) clearTimeout(localPrefsTimerRef.current);
+      localPrefsTimerRef.current = setTimeout(() => {
+        fetch("/api/local/preferences", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(getClientState()),
+        }).catch(() => {});
+      }, 600);
+    }
+
     const cfg = getClientSyncConfig();
     if (!cfg) return;
     if (pushTimerRef.current) clearTimeout(pushTimerRef.current);
@@ -169,10 +209,13 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
       if (!latestCfg) return;
       setSyncPhase("syncing");
       try {
-        await pushGistState(latestCfg.token, latestCfg.gistId, getClientState());
+        const remote = await pullGistState(latestCfg.token, latestCfg.gistId).catch(() => null);
+        const merged = remote ? mergeUserStates(getClientState(), remote) : getClientState();
+        if (remote) setClientState(merged);
+        await pushGistState(latestCfg.token, latestCfg.gistId, merged);
         setClientSyncConfig({ ...latestCfg, lastSyncedAt: new Date().toISOString() });
         setSyncPhase("ok");
-        setSyncMessage("已自动同步到你的私有 Gist");
+        setSyncMessage("已自动双向合并并同步至私有 Gist");
       } catch (err) {
         setSyncPhase("error");
         setSyncMessage(err instanceof Error ? err.message : "同步失败");
@@ -190,11 +233,18 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
   );
 
   useEffect(() => {
-    // 探测是否运行在本地一键服务模式下（存在 /api/local/info）
-    fetch("/api/local/info")
+    fetch("/api/local/info", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
       .then((info) => {
-        if (info?.local === true) setLocalMode(true);
+        if (info?.localMode === true || info?.local === true) {
+          localModeRef.current = true;
+          setLocalMode(true);
+          fetch("/api/local/preferences", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(getClientState()),
+          }).catch(() => {});
+        }
       })
       .catch(() => {});
 
@@ -232,6 +282,7 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
     }
     return () => {
       if (pushTimerRef.current) clearTimeout(pushTimerRef.current);
+      if (localPrefsTimerRef.current) clearTimeout(localPrefsTimerRef.current);
       if (typeof navigator !== "undefined" && "serviceWorker" in navigator) {
         navigator.serviceWorker.removeEventListener("message", onSwMessage);
       }
@@ -262,9 +313,12 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
       const now = new Date().toISOString();
       commitState((prev) => {
         const feedback = { ...prev.feedback };
+        const feedbackRemovedAt = { ...(prev.feedbackRemovedAt ?? {}) };
         if (verdict === null) {
           delete feedback[item.link];
+          feedbackRemovedAt[item.link] = now;
         } else {
+          delete feedbackRemovedAt[item.link];
           feedback[item.link] = {
             verdict,
             updatedAt: now,
@@ -273,7 +327,7 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
             source: item.source ?? feedback[item.link]?.source ?? null,
           };
         }
-        return { ...prev, updatedAt: now, feedback };
+        return { ...prev, updatedAt: now, feedback, feedbackRemovedAt };
       });
     },
     [commitState],
@@ -284,17 +338,25 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
       const now = new Date().toISOString();
       commitState((prev) => {
         if (prev.deleted.includes(link)) return prev;
-        return { ...prev, updatedAt: now, deleted: [...prev.deleted, link] };
+        const deletedAt = { ...(prev.deletedAt ?? {}), [link]: now };
+        const deletedRestoredAt = { ...(prev.deletedRestoredAt ?? {}) };
+        delete deletedRestoredAt[link];
+        return { ...prev, updatedAt: now, deleted: [...prev.deleted, link], deletedAt, deletedRestoredAt };
       });
     },
     [commitState],
   );
 
   const restoreAllDeleted = useCallback(() => {
-    const count = getClientState().deleted.length;
+    const cur = getClientState();
+    const count = cur.deleted.length;
     if (!count) return 0;
     const now = new Date().toISOString();
-    commitState((prev) => ({ ...prev, updatedAt: now, deleted: [] }));
+    commitState((prev) => {
+      const deletedRestoredAt = { ...(prev.deletedRestoredAt ?? {}) };
+      for (const l of prev.deleted) deletedRestoredAt[l] = now;
+      return { ...prev, updatedAt: now, deleted: [], deletedRestoredAt };
+    });
     return count;
   }, [commitState]);
 
@@ -374,6 +436,12 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
   const saveDeepRead = useCallback((link: string, entry: DeepReadEntry) => {
     const next = { ...getClientDeepReadCache(), [link]: entry };
     setClientDeepReadCache(next);
+  }, []);
+
+  const mergeLocalTranslations = useCallback((batch: Record<string, LocalTranslationEntry>) => {
+    if (!Object.keys(batch).length) return;
+    const next = { ...getClientTransCache(), ...batch };
+    setClientTransCache(next);
   }, []);
 
   const setBrowserAiConfig = useCallback((cfg: BrowserAiConfig | null) => {
@@ -468,6 +536,7 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
       filterCtx,
       dataVersion,
       deepReadCache,
+      localTranslations,
       browserAiConfig,
       storageBytes,
       activeDrawerItem,
@@ -482,6 +551,7 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
       clearReadLater,
       saveSettings,
       saveDeepRead,
+      mergeLocalTranslations,
       setBrowserAiConfig,
       exportStateJson,
       importStateJson,
@@ -500,6 +570,7 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
       filterCtx,
       dataVersion,
       deepReadCache,
+      localTranslations,
       browserAiConfig,
       storageBytes,
       activeDrawerItem,
@@ -514,6 +585,7 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
       clearReadLater,
       saveSettings,
       saveDeepRead,
+      mergeLocalTranslations,
       setBrowserAiConfig,
       exportStateJson,
       importStateJson,

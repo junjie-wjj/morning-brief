@@ -1,11 +1,12 @@
-/* 信息早餐 Service Worker（v3 安全极速版）
- * 1. _next/static 与图标 & 往月历史分片：Cache-First（哈希资源永久有效，0ms 返回）
- * 2. data/latest.json、data/manifest.json、当月分片：Stale-While-Revalidate
- *    —— 0ms 秒出缓存，后台静默拉新版，内容变化时广播 DATA_UPDATED 触发页面无感刷新
- * 3. 页面导航 HTML：Network-First（3 秒超时自动回退缓存）
- *    —— 彻底杜绝发新版本后旧 HTML 请求已被替换的旧 JS chunk 导致 404 白屏！
+/* 信息早餐 Service Worker（v4 高可靠极速版）
+ * 1. _next/static 与图标：Cache-First（哈希资源永久有效，0ms 返回）
+ * 2. data/*（latest.json / manifest.json / weekly.json / feed.xml / 按月分片）：
+ *    - 携带 cache: "no-cache" / "no-store" 的显式强制刷新请求：直连网络并覆盖缓存
+ *    - 普通访问：Stale-While-Revalidate + event.waitUntil 后台保活 + 变更广播 DATA_UPDATED
+ *    - 离线且无缓存时返回标准 503 Response，绝不返回 undefined 触发 TypeError
+ * 3. 页面导航 HTML：Network-First（3 秒超时自动回退缓存），杜绝发版 chunk 404 白屏
  */
-const CACHE_NAME = "morning-brief-v3";
+const CACHE_NAME = "morning-brief-v4";
 
 self.addEventListener("install", () => {
   self.skipWaiting();
@@ -19,21 +20,9 @@ self.addEventListener("activate", (event) => {
   );
 });
 
-function currentBeijingMonth() {
-  try {
-    return new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Shanghai" })
-      .format(new Date())
-      .slice(0, 7);
-  } catch {
-    return new Date().toISOString().slice(0, 7);
-  }
-}
-
 function isCacheFirst(pathname) {
   if (pathname.includes("/_next/static/")) return true;
   if (/\/icon-\d+\.png$/.test(pathname) || pathname.endsWith("/favicon.ico")) return true;
-  const m = pathname.match(/\/data\/issues\/(\d{4}-\d{2})\.json$/);
-  if (m && m[1] !== currentBeijingMonth()) return true;
   return false;
 }
 
@@ -58,6 +47,13 @@ async function fetchWithTimeout(req, ms) {
   }
 }
 
+function offlineResponse() {
+  return new Response(JSON.stringify({ error: "离线状态且暂无本地缓存" }), {
+    status: 503,
+    headers: { "Content-Type": "application/json; charset=utf-8" },
+  });
+}
+
 self.addEventListener("fetch", (event) => {
   const req = event.request;
   if (req.method !== "GET") return;
@@ -66,7 +62,7 @@ self.addEventListener("fetch", (event) => {
   // 本地模式 API 永不缓存
   if (url.pathname.includes("/api/local/")) return;
 
-  // 1. 哈希静态资产 & 历史归档月分片：Cache-First
+  // 1. 哈希静态资产：Cache-First
   if (isCacheFirst(url.pathname)) {
     event.respondWith(
       caches.open(CACHE_NAME).then(async (cache) => {
@@ -80,8 +76,25 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // 2. 动态 JSON 分片（latest.json / manifest.json / 当月分片）：Stale-While-Revalidate + 更新广播
+  // 2. 数据分片（JSON / XML）：支持显式强制刷新 + SWR + waitUntil 保活
   if (isSwrData(url.pathname)) {
+    const forceNetwork = req.cache === "no-cache" || req.cache === "no-store" || req.cache === "reload";
+    if (forceNetwork) {
+      event.respondWith(
+        caches.open(CACHE_NAME).then(async (cache) => {
+          try {
+            const fresh = await fetch(req, { cache: "no-cache" });
+            if (fresh.ok) await cache.put(req, fresh.clone());
+            return fresh;
+          } catch {
+            const fallback = await cache.match(req);
+            return fallback || offlineResponse();
+          }
+        }),
+      );
+      return;
+    }
+
     event.respondWith(
       caches.open(CACHE_NAME).then(async (cache) => {
         const cached = await cache.match(req);
@@ -96,14 +109,19 @@ self.addEventListener("fetch", (event) => {
             }
             return fresh;
           })
-          .catch(() => cached);
-        return cached || networkPromise;
+          .catch(() => cached || offlineResponse());
+
+        if (cached) {
+          event.waitUntil(networkPromise);
+          return cached;
+        }
+        return networkPromise;
       }),
     );
     return;
   }
 
-  // 3. 页面导航 HTML：Network-First（3 秒超时退缓存），兼顾新版本永不白屏与离线可用
+  // 3. 页面导航 HTML：Network-First（3 秒超时退缓存）
   if (req.mode === "navigate") {
     event.respondWith(
       caches.open(CACHE_NAME).then(async (cache) => {

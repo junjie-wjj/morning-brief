@@ -9,7 +9,7 @@
     "keywords": [
       "OpenAI", "Anthropic", "Claude", "DeepSeek", "Gemini",
       "Qwen", "Kimi", "MiniMax", "GLM", "Grok", "xAI",
-      "Llama", "Mistral", "LLM", "MCP", "Cursor",
+      "Llama", "Mistral", "Ollama", "LLM", "MCP", "Cursor",
       "Codex", "vLLM", "AI agent", "Hugging Face"
     ]
   },
@@ -17,30 +17,30 @@
     { "name": "OpenAI · 官方新闻", "type": "rss", "url": "https://openai.com/news/rss.xml", "max": 8, "days": 7, "vendor": "openai" },
     { "name": "Google DeepMind · 官方博客", "type": "rss", "url": "https://deepmind.google/blog/rss.xml", "max": 8, "days": 7, "vendor": "deepmind" },
     { "name": "Anthropic · 官方新闻", "type": "anthropic", "url": "https://www.anthropic.com/sitemap.xml", "fallbackUrl": "https://www.anthropic.com/news", "max": 8, "days": 14, "vendor": "anthropic" },
-    { "name": "免费 LLM API 动态", "type": "gh-commits", "repo": "mnfst/awesome-free-llm-apis", "max": 6, "fetch": 30, "commitGate": "free|免费|额度|token|credit|限免|add|new" },
     { "name": "Hacker News · AI 热帖", "type": "hn-ai", "max": 15, "days": 2 },
     { "name": "Hugging Face · 官方博客", "type": "rss", "url": "https://huggingface.co/blog/feed.xml", "max": 10, "days": 7 },
     { "name": "Hugging Face · 每日热文", "type": "hf-papers", "max": 8, "days": 3 },
     { "name": "r/LocalLLaMA · 社区热帖", "type": "reddit", "subreddit": "LocalLLaMA", "max": 10, "days": 3 },
-    { "name": "Simon Willison · LLM 实践博客", "type": "rss", "url": "https://simonwillison.net/atom/everything/", "max": 12, "days": 7 },
+    { "name": "Simon Willison · LLM 实践博客", "type": "rss", "url": "https://simonwillison.net/atom/everything/", "max": 10, "days": 7, "titleFilter": "ai|llm|gpt|claude|gemini|deepseek|qwen|kimi|llama|mistral|grok|openai|anthropic|agent|mcp|prompt|model|coding|cursor|codex|ollama|sqlite|datasette|token|benchmark|inference|vllm|open.?source|hugging" },
     { "name": "TechCrunch · AI 新闻", "type": "rss", "url": "https://techcrunch.com/category/artificial-intelligence/feed/", "max": 15, "days": 3 },
     { "name": "量子位 · AI 资讯", "type": "rss", "url": "https://www.qbitai.com/feed", "max": 15, "days": 2 },
     { "name": "机器之心 · AI 前沿", "type": "rss", "url": "https://www.jiqizhixin.com/rss", "max": 12, "days": 3 },
-    { "name": "V2EX · AI 讨论", "type": "rss", "url": "https://www.v2ex.com/feed/tab/tech.xml", "max": 10, "days": 3, "titleFilter": "ai|llm|gpt|claude|gemini|deepseek|qwen|kimi|cursor|codex|mcp|agent|大模型|免费|额度|token|openrouter|grok|minimax|glm" }
+    { "name": "V2EX · AI 讨论", "type": "rss", "url": "https://www.v2ex.com/feed/tab/tech.xml", "max": 10, "days": 3, "titleFilter": "ai|llm|gpt|claude|gemini|deepseek|qwen|kimi|cursor|codex|mcp|agent|大模型|免费|额度|token|openrouter|grok|minimax|glm|ollama" }
   ],
   "products": [
+    { "name": "OpenAI / Codex", "blog": "openai", "repos": [{ "repo": "openai/codex", "allowPrerelease": true }] },
+    { "name": "Claude", "blog": "anthropic", "repos": ["anthropics/claude-code"] },
+    { "name": "Gemini", "blog": "deepmind", "repos": [{ "repo": "google-gemini/gemini-cli", "allowPrerelease": true }] },
+    { "name": "xAI / Grok", "hf": "xai-org", "news": { "zh": "Grok xAI 大模型", "en": "xAI Grok model release", "match": "grok|xai" } },
     { "name": "DeepSeek", "hf": "deepseek-ai", "orgs": ["deepseek-ai"] },
+    { "name": "Qwen", "hf": "Qwen", "repos": ["QwenLM/qwen-code"] },
     { "name": "智谱 GLM", "hf": ["zai-org", "THUDM"], "orgs": ["zai-org", "THUDM"] },
     { "name": "Kimi", "hf": "moonshotai", "repos": ["MoonshotAI/kimi-code"] },
-    { "name": "Qwen", "hf": "Qwen", "repos": ["QwenLM/qwen-code"] },
     { "name": "MiniMax", "hf": "MiniMaxAI", "orgs": ["MiniMax-AI"] },
-    { "name": "Claude", "blog": "anthropic", "repos": ["anthropics/claude-code"] },
-    { "name": "OpenAI / Codex", "blog": "openai", "repos": [{ "repo": "openai/codex", "allowPrerelease": true }] },
-    { "name": "Gemini", "blog": "deepmind", "repos": [{ "repo": "google-gemini/gemini-cli", "allowPrerelease": true }] },
+    { "name": "Meta / Llama", "hf": "meta-llama", "repos": ["meta-llama/llama-models", "meta-llama/llama-stack"] },
+    { "name": "Ollama", "repos": ["ollama/ollama"] },
     { "name": "OpenCode", "repos": ["anomalyco/opencode"] },
-    { "name": "Cursor", "news": { "zh": "Cursor AI 编程", "en": "Cursor IDE AI", "match": "cursor" } },
-    { "name": "Qoder", "news": { "zh": "Qoder 阿里", "en": "Qoder AI", "match": "qoder" } },
-    { "name": "WorkBuddy", "news": { "zh": "WorkBuddy AI", "en": "WorkBuddy", "match": "workbuddy" } }
+    { "name": "Cursor", "news": { "zh": "Cursor AI 编程", "en": "Cursor IDE AI", "match": "cursor" } }
   ],
   "fixedSearchTerms": [
     {

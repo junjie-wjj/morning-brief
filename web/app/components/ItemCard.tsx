@@ -17,9 +17,10 @@ type Variant = "default" | "featured" | "compact";
 
 const TAG_TONES: Record<string, string> = {
   模型发布: "border-sky-100 bg-sky-50 text-sky-700",
-  福利资源: "border-emerald-100 bg-emerald-50 text-emerald-700",
   产品动态: "border-violet-100 bg-violet-50 text-violet-700",
+  开源工具: "border-teal-100 bg-teal-50 text-teal-700",
   研究进展: "border-cyan-100 bg-cyan-50 text-cyan-700",
+  福利资源: "border-emerald-100 bg-emerald-50 text-emerald-700",
   行业动态: "border-amber-100 bg-amber-50 text-amber-800",
   其他: "border-stone-200 bg-stone-100 text-stone-600",
 };
@@ -128,7 +129,7 @@ export default function ItemCard({
   rank?: number;
   highlight?: string;
 }) {
-  const { state, deepReadCache, setStatus, setFeedback, deleteItem, openDrawer } = useAppStore();
+  const { state, deepReadCache, localTranslations, setStatus, setFeedback, deleteItem, openDrawer } = useAppStore();
 
   const localStatus = state.status[item.link] ?? "unread";
   const localVerdict = state.feedback[item.link]?.verdict ?? null;
@@ -136,7 +137,12 @@ export default function ItemCard({
 
   const isRead = localStatus === "read";
   const isLater = localStatus === "later";
-  const title = item.zh ?? item.title;
+  const trans = localTranslations[item.link];
+  const zhTitle = item.zh || trans?.zh || null;
+  const effectiveSummary = item.summary || trans?.summary || null;
+  const titleLang = state.settings.titleLang ?? "zh";
+  const title = titleLang === "en" ? item.title : (zhTitle ?? item.title);
+  const showOriginalSub = titleLang === "bilingual" && Boolean(zhTitle) && zhTitle !== item.title;
   const hasReadyPoints = Boolean(item.points || deepReadCache[item.link]?.points);
   const isFeatured = variant === "featured";
   const isCompact = variant === "compact";
@@ -212,7 +218,13 @@ export default function ItemCard({
               {highlight ? <Highlighted text={title} q={highlight} /> : title}
             </a>
 
-            {item.summary ? (
+            {showOriginalSub ? (
+              <p className="mt-0.5 text-[12px] leading-5 text-muted">
+                {highlight ? <Highlighted text={item.title} q={highlight} /> : item.title}
+              </p>
+            ) : null}
+
+            {effectiveSummary ? (
               <p
                 className={
                   isCompact
@@ -220,7 +232,7 @@ export default function ItemCard({
                     : "mt-1.5 text-[13.5px] leading-6 text-ink-soft"
                 }
               >
-                {highlight ? <Highlighted text={item.summary} q={highlight} /> : item.summary}
+                {highlight ? <Highlighted text={effectiveSummary} q={highlight} /> : effectiveSummary}
               </p>
             ) : null}
 

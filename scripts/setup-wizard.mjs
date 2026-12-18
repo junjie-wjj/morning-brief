@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 /**
  * 交互式本地配置向导（零额外依赖）：
- * 1. 选择主 AI 供应商（8 大预设）并填入 Key
+ * 1. 选择主 AI 供应商（8 大预设 + 支持 OpenAI/Gemini/Anthropic 三大协议）并填入 Key
  * 2. 2 秒实时探测连通性并给出中文诊断
- * 3. 可选配置跨供应商备用 Key、Tavily 免费搜索、自定义每日抓取时间与本地端口
- * 4. 安全写入/更新项目根目录 .env 文件
+ * 3. 可选配置跨供应商备用 Key（含自定义协议/地址/模型校验）、Tavily、自定义定时与本地端口
+ * 4. 安全写入/更新项目根目录 .env 文件（显式空串如 SCHEDULE_TIMES= 也会落盘持久化）
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -20,11 +20,11 @@ const PROVIDER_MENU = [
   { key: "deepseek", label: "DeepSeek（推荐：中文摘要强、极便宜、稳定）", needsKey: true },
   { key: "openrouter", label: "OpenRouter（推荐免费：聚合多家免费模型）", needsKey: true },
   { key: "siliconflow", label: "硅基流动 SiliconFlow（国内直连，有免费模型）", needsKey: true },
-  { key: "zhipu", label: "智谱清言 Zhipu（glm-4.7-flash 免费档）", needsKey: true },
-  { key: "gemini", label: "Google Gemini（免费层额度高，需海外网络）", needsKey: true },
+  { key: "zhipu", label: "智谱清言 Zhipu（glm-4.5-flash 免费档）", needsKey: true },
+  { key: "gemini", label: "Google Gemini（免费层额度高，原生 /v1beta 协议）", needsKey: true },
   { key: "kimi", label: "月之暗面 Kimi / Moonshot", needsKey: true },
   { key: "ollama", label: "本地 Ollama（完全免费离线，需先启动 Ollama）", needsKey: false },
-  { key: "custom", label: "自定义 OpenAI 兼容接口（中转站 / 私有部署）", needsKey: true },
+  { key: "custom", label: "自定义接口（OpenAI / Gemini / Anthropic 兼容中转站）", needsKey: true },
 ];
 
 export function parseEnvFile(text) {
@@ -41,6 +41,7 @@ export function parseEnvFile(text) {
   return map;
 }
 
+/** 仅跳过 undefined/null；允许显式传入空串 "" 写出 KEY=（用于持久化关闭定时等配置） */
 export function serializeEnvUpdates(existingText, updates) {
   const lines = String(existingText || "").split(/\r?\n/);
   const seen = new Set();
@@ -62,7 +63,7 @@ export function serializeEnvUpdates(existingText, updates) {
   }
   const appended = [];
   for (const [k, v] of Object.entries(updates)) {
-    if (seen.has(k) || v === undefined || v === null || v === "") continue;
+    if (seen.has(k) || v === undefined || v === null) continue;
     appended.push(`${k}=${v}`);
   }
   if (appended.length) {
@@ -82,6 +83,31 @@ function isValidSchedule(str) {
     .every((s) => /^([01]\d|2[0-3]):[0-5]\d$/.test(s));
 }
 
+async function promptCustomDetails(rl, defaultProto = "openai", defaultBase = "", defaultModel = "") {
+  const pRaw = (
+    await rl.question(`接口协议（1=OpenAI兼容 / 2=Gemini兼容 / 3=Anthropic兼容，回车默认 ${defaultProto}）: `)
+  ).trim();
+  const protocol = pRaw === "2" ? "gemini" : pRaw === "3" ? "anthropic" : pRaw === "1" ? "openai" : defaultProto;
+
+  let baseUrl = defaultBase;
+  while (true) {
+    const ans = (await rl.question(`API Base URL${defaultBase ? `（回车默认 ${defaultBase}）` : "（必填，如 https://example.com/v1）"}: `)).trim();
+    if (ans) baseUrl = ans.replace(/\/+$/, "");
+    if (baseUrl) break;
+    console.log("⚠️  Base URL 不能为空，请输入完整地址。");
+  }
+
+  let model = defaultModel;
+  while (true) {
+    const ans = (await rl.question(`模型名称${defaultModel ? `（回车默认 ${defaultModel}）` : "（必填，如 deepseek-chat）"}: `)).trim();
+    if (ans) model = ans;
+    if (model) break;
+    console.log("⚠️  模型名称不能为空。");
+  }
+
+  return { protocol, baseUrl, model };
+}
+
 async function runWizard() {
   const rl = readline.createInterface({ input, output });
   try {
@@ -92,9 +118,7 @@ async function runWizard() {
     console.log("所有配置仅保存在本机 .env 文件中，不会上传到任何第三方。\n");
 
     console.log("请选择你的主 AI 供应商：");
-    PROVIDER_MENU.forEach((p, idx) => {
-      console.log(`  [${idx + 1}] ${p.label}`);
-    });
+    PROVIDER_MENU.forEach((p, idx) => console.log(`  [${idx + 1}] ${p.label}`));
 
     let chosen = PROVIDER_MENU[0];
     while (true) {
@@ -112,15 +136,16 @@ async function runWizard() {
     }
 
     const preset = LLM_PROVIDERS[chosen.key] || LLM_PROVIDERS.custom;
+    let protocol = preset.protocol || "openai";
     let baseUrl = preset.baseUrl;
     let model = preset.defaultModel;
     let apiKey = chosen.key === "ollama" ? "ollama" : "";
 
     if (chosen.key === "custom" || chosen.key === "ollama") {
-      const customBase = (await rl.question(`API Base URL（回车默认 ${baseUrl || "必填"}）: `)).trim();
-      if (customBase) baseUrl = customBase;
-      const customModel = (await rl.question(`模型名称（回车默认 ${model || "必填"}）: `)).trim();
-      if (customModel) model = customModel;
+      const custom = await promptCustomDetails(rl, protocol, baseUrl, model);
+      protocol = custom.protocol;
+      baseUrl = custom.baseUrl;
+      model = custom.model;
     }
 
     while (true) {
@@ -133,9 +158,10 @@ async function runWizard() {
         apiKey = keyInput;
       }
 
-      console.log(`\n⏳ 正在实时测试连通性（${preset.name} · ${model}）...`);
+      console.log(`\n⏳ 正在实时测试连通性（${preset.name} · ${protocol} · ${model}）...`);
       const probe = await probeEndpoint({
         provider: chosen.key,
+        protocol,
         label: preset.name,
         baseUrl,
         apiKey,
@@ -156,8 +182,7 @@ async function runWizard() {
     }
 
     // 可选：跨供应商备用 Key
-    let fallbackProvider = "";
-    let fallbackApiKey = "";
+    let fallbackUpdates = {};
     const wantFallback = (await rl.question("是否顺手配置【备用 AI 供应商】以防主模型限流？(y/N): "))
       .trim()
       .toLowerCase();
@@ -166,10 +191,28 @@ async function runWizard() {
       const fbIdx = Number((await rl.question("请选择备用供应商序号 (1-8): ")).trim());
       if (Number.isInteger(fbIdx) && fbIdx >= 1 && fbIdx <= PROVIDER_MENU.length) {
         const fb = PROVIDER_MENU[fbIdx - 1];
-        fallbackProvider = fb.key;
-        fallbackApiKey = fb.needsKey
-          ? (await rl.question(`请输入备用供应商 ${fb.key} 的 API Key: `)).trim()
+        const fbPreset = LLM_PROVIDERS[fb.key] || LLM_PROVIDERS.custom;
+        let fbProto = fbPreset.protocol || "openai";
+        let fbBase = fbPreset.baseUrl;
+        let fbModel = fbPreset.defaultModel;
+        if (fb.key === "custom" || fb.key === "ollama") {
+          const customFb = await promptCustomDetails(rl, fbProto, fbBase, fbModel);
+          fbProto = customFb.protocol;
+          fbBase = customFb.baseUrl;
+          fbModel = customFb.model;
+        }
+        const fbKey = fb.needsKey
+          ? (await rl.question(`请输入备用供应商 ${fbPreset.name} 的 API Key: `)).trim()
           : "ollama";
+        if (fbKey || !fb.needsKey) {
+          fallbackUpdates = {
+            LLM_FALLBACK_PROVIDER: fb.key,
+            LLM_FALLBACK_PROTOCOL: fbProto,
+            LLM_FALLBACK_API_KEY: fbKey,
+            ...(fbBase ? { LLM_FALLBACK_BASE_URL: fbBase } : {}),
+            ...(fbModel ? { LLM_FALLBACK_MODEL: fbModel } : {}),
+          };
+        }
       }
     }
 
@@ -209,20 +252,16 @@ async function runWizard() {
     const existing = fs.existsSync(ENV_PATH) ? fs.readFileSync(ENV_PATH, "utf8") : "";
     const updates = {
       LLM_PROVIDER: chosen.key,
+      LLM_PROTOCOL: protocol,
       LLM_API_KEY: apiKey,
       LLM_BASE_URL: baseUrl,
       LLM_MODEL: model,
       LOCAL_PORT: localPort,
       SCHEDULE_TIMES: scheduleTimes,
       AUTO_OPEN_BROWSER: "1",
+      ...fallbackUpdates,
+      ...(tavilyKey ? { TAVILY_API_KEY: tavilyKey } : {}),
     };
-    if (fallbackProvider && fallbackApiKey) {
-      updates.LLM_FALLBACK_PROVIDER = fallbackProvider;
-      updates.LLM_FALLBACK_API_KEY = fallbackApiKey;
-    }
-    if (tavilyKey) {
-      updates.TAVILY_API_KEY = tavilyKey;
-    }
 
     fs.writeFileSync(ENV_PATH, serializeEnvUpdates(existing, updates), "utf8");
     console.log(`\n🎉 配置已保存至 ${ENV_PATH}`);

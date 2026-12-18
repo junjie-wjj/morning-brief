@@ -62,7 +62,19 @@ for (const file of [
   "start.sh",
 ]) {
   const src = path.join(ROOT, file);
-  if (fs.existsSync(src)) fs.copyFileSync(src, path.join(STAGE_DIR, file));
+  if (!fs.existsSync(src)) continue;
+  const dest = path.join(STAGE_DIR, file);
+  if (file.endsWith(".bat")) {
+    // 强制转为 Windows CRLF 换行，防止 cmd.exe 解析多行 UTF-8 块出错
+    const text = fs.readFileSync(src, "utf8").replace(/\r?\n/g, "\r\n");
+    fs.writeFileSync(dest, text, "utf8");
+  } else if (file.endsWith(".sh")) {
+    const text = fs.readFileSync(src, "utf8").replace(/\r\n/g, "\n");
+    fs.writeFileSync(dest, text, "utf8");
+    try { fs.chmodSync(dest, 0o755); } catch {}
+  } else {
+    fs.copyFileSync(src, dest);
+  }
 }
 
 // lib/（剔除 *.test.mjs）
@@ -72,7 +84,7 @@ copyDirFiltered(path.join(ROOT, "lib"), path.join(STAGE_DIR, "lib"), (_, entry) 
 
 // scripts/（仅保留本地运行所需脚本）
 fs.mkdirSync(path.join(STAGE_DIR, "scripts"), { recursive: true });
-for (const scriptName of ["local-server.mjs", "setup-wizard.mjs", "check-need-run.mjs"]) {
+for (const scriptName of ["local-server.mjs", "setup-wizard.mjs", "check-need-run.mjs", "fetch-gist-prefs.mjs"]) {
   const src = path.join(ROOT, "scripts", scriptName);
   if (fs.existsSync(src)) {
     fs.copyFileSync(src, path.join(STAGE_DIR, "scripts", scriptName));
