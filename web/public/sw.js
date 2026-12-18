@@ -69,7 +69,7 @@ self.addEventListener("fetch", (event) => {
         const hit = await cache.match(req);
         if (hit) return hit;
         const fresh = await fetch(req);
-        if (fresh.ok) cache.put(req, fresh.clone());
+        if (fresh.ok) cache.put(req, fresh.clone()).catch(() => {});
         return fresh;
       }),
     );
@@ -84,7 +84,7 @@ self.addEventListener("fetch", (event) => {
         caches.open(CACHE_NAME).then(async (cache) => {
           try {
             const fresh = await fetch(req, { cache: "no-cache" });
-            if (fresh.ok) await cache.put(req, fresh.clone());
+            if (fresh.ok) await cache.put(req, fresh.clone()).catch(() => {});
             return fresh;
           } catch {
             const fallback = await cache.match(req);
@@ -110,7 +110,7 @@ self.addEventListener("fetch", (event) => {
               prevTextPromise,
               fresh.clone().text(),
             ]);
-            await cache.put(req, fresh.clone());
+            await cache.put(req, fresh.clone()).catch(() => {});
             if (prevText !== null && prevText !== nextText) {
               broadcastUpdate(url.pathname);
             }
@@ -134,10 +134,10 @@ self.addEventListener("fetch", (event) => {
       caches.open(CACHE_NAME).then(async (cache) => {
         try {
           const fresh = await fetchWithTimeout(req, 3000);
-          if (fresh.ok) cache.put(req, fresh.clone());
+          if (fresh.ok) cache.put(req, fresh.clone()).catch(() => {});
           return fresh;
         } catch {
-          const cached = await cache.match(req);
+          const cached = (await cache.match(req)) || (url.search ? await cache.match(url.pathname) : null);
           if (cached) return cached;
           return fetch(req);
         }

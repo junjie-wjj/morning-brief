@@ -72,7 +72,11 @@ export default function LocalRefreshBar() {
         headers: { "Content-Type": "application/json" },
         body: "{}",
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setNotice(data?.error || `触发抓取失败（HTTP ${res.status}）`);
+        return;
+      }
       if (data.message) setNotice(data.message);
       wasRefreshing.current = true;
     } catch {

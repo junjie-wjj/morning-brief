@@ -65,18 +65,23 @@ export function loadBrowserAiConfig(): BrowserAiConfig | null {
     const raw = window.localStorage.getItem(AI_KEY);
     if (!raw) return null;
     const p = JSON.parse(raw) as Partial<BrowserAiConfig>;
-    if (!p.apiKey?.trim() || !p.baseUrl?.trim() || !p.model?.trim()) return null;
-    const proto = p.protocol === "gemini" || p.protocol === "anthropic" || p.protocol === "openai"
-      ? p.protocol
-      : p.provider === "gemini"
-        ? "gemini"
-        : p.provider === "anthropic"
-          ? "anthropic"
-          : "openai";
+    // 允许本地无密钥网关（如 Ollama / vLLM）留空 apiKey，只要有 baseUrl 与 model 即可生效
+    if (!p.baseUrl?.trim() || !p.model?.trim()) return null;
+    const proto =
+      p.protocol === "gemini" ||
+      p.protocol === "anthropic" ||
+      p.protocol === "openai" ||
+      p.protocol === "openai-responses"
+        ? p.protocol
+        : p.provider === "gemini"
+          ? "gemini"
+          : p.provider === "anthropic"
+            ? "anthropic"
+            : "openai";
     return {
       provider: p.provider ?? "openrouter",
       protocol: proto,
-      apiKey: p.apiKey.trim(),
+      apiKey: typeof p.apiKey === "string" ? p.apiKey.trim() : "",
       baseUrl: p.baseUrl.trim().replace(/\/+$/, ""),
       model: p.model.trim(),
     };

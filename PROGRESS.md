@@ -1192,3 +1192,22 @@ items 表建 idx_issue / idx_dup / idx_date 三个索引（云端已建 + initSc
    - `lib/preferences.mjs` 补齐「开源工具」偏好扩搜，`rankScore` 实装 `customTopics` 排序加权；`lib/shards.mjs` 与 `clean-shard-tags.mjs` 融合 `sources.json` 新名单并剔除下架项（`WorkBuddy`/`Qoder`/`免费 LLM API 动态`），`自定义追踪` 归入合成搜索并免除 3 天 0 条误报；
    - 补齐抽屉「重新精读」错误展示、暗色模式 4 处漏网对比度（Gist 绿卡、`<mark>`、`.bg-ink:hover`、星标色）、`/api/local/schedule` 400 格式校验、`setup-wizard` 重试可改地址/模型、本地精读 `metadata-fallback` 兜底与文案统一。
 3. **验收**：`npm test` **152/152 通过**、`tsc`/`eslint`/`next build` 零错误零警告、Release ZIP 实机安全 E2E（含 IPv6 SSRF 与 25:99 400 校验）全通过。
+
+## V2.0.3 前后端四协议统一收口 + 大幅代码瘦身 + 剩余隐患清零（2026-12-19）
+
+坚持「不动架构、不盲目换语言、先做减法再收口」原则，完成前后端协议层统一、死代码清理与最后一轮深层隐患修复：
+
+1. **前后端 4 协议合一（单一真相源）**：
+   - 新增零依赖共享核心 `lib/ai-protocol.mjs`（配 `lib/ai-protocol.d.mts`），完整支持 **OpenAI Chat (`/chat/completions`)**、**OpenAI Responses (`/responses`)**、**Gemini (`/v1beta`)**、**Anthropic (`/messages`)** 四大协议；
+   - 后端 `lib/llm.mjs`（494 → 224 行）与前端 `web/lib/deep-read.ts`（574 → 369 行）彻底消除重复协议实现，统一复用共享核心；
+   - 修复协议细节：移除 Gemini 探针非法 `thinkingConfig` 注入、过滤 Gemini 2.5 `part.thought === true` 思考段、OpenAI 推理模型（`o1`/`o3`/`o4-mini`/`gpt-5*`）自动切换 `max_completion_tokens` 并省略 `temperature`、兼容多模态数组内容、`custom` 预设按 URL 自动识别协议且支持本地无密钥（如 Ollama）、服务端 Gemini 仅走 `x-goog-api-key` 而浏览器端仅走 `?key=` 避开多余预检、Anthropic 裸域名自动补 `/v1`、429 含 `quota` 不误判 402、非 JSON（如 HTML 200 拦截页）立刻熔断杜绝 24 秒重试风暴。
+2. **清理彻底退役的旧代码与拆分臃肿组件**：
+   - 删除退役旧文件：`scripts/migrate-turso-to-shards.mjs`、`lib/render.test.mjs`、本地遗留 `web/.netlify/` 与空目录 `web/scripts/`；
+   - `brief.mjs` 删除 ~150 行旧静态 HTML 渲染死代码（1,107 → 957 行）；
+   - `web/app/settings/SettingsForm.tsx` 抽出独立 `web/app/components/BrowserAiSection.tsx`（1,055 → 746 行），新增**模型搜索框**（解除 60 条硬截断至最多展示 200 条过滤结果）、改 URL/协议自动切回「自定义」预设、支持无密钥本地网关与 URL 驱动 `?tab=` 切换；
+   - `Dockerfile` 同步打包 `lib/ai-protocol.mjs` 与 `lib/ai-protocol.d.mts`。
+3. **12 项隐藏 Bug 彻底清零**：
+   - Gist 同步：不再吞掉 `pullGistState` 异常（防单设备覆盖云端）、新增串行锁防启动/推流竞态、每次 `await` 后核验配置防解绑后旧 Token 死灰复燃；
+   - 本地模式：`providers.tsx` 启动握手不再无条件覆盖 `local-data/preferences.json`（防无痕窗清空本机偏好）；`verifyLocalWriteRequest` 新增本机回环 `Host` 白名单防 **DNS Rebinding**；`local-server.mjs` 修复 `PREFERRED_PORT` 非数字回退并对精读/补译绑定 `res.on("close")` 中断与缩短重试；
+   - 管线与前端：`brief.mjs` 修正 `fetchHnAi` 非法时间戳保护、`dedupeNews` 全批失败标 `dedupOk=false`、`newlyEnrichedCount` 改在入库闸门删除前统计；`shards.mjs` `zeroStreak` 按自然日去重不误累加；`weekly.mjs` 严格过滤字符串并修正 `aiGenerated` 判定；`LocalRefreshBar` 校验 `res.ok`；`ArchivePage` 切月不再闪旧月并加竞态锁；`LaterPage` 响应 `dataVersion` 强制刷新；首页一键补译按 20 条/批增量落盘（中途限流已译不丢）；`sw.js` 离线带参导航回退 `url.pathname` 且全部 `cache.put` 加 `.catch()`。
+4. **验收**：`npm test` **144/144 全部通过**（删除退役 `render.test.mjs` 9 条旧测 + 新增 v2.0.3 专项回归）；`npx tsc --noEmit` 0 错误、`npm run lint` 0 警告、`next build` 9/9 页面干净导出；`morning-brief-local.zip`（**1.90 MB**）+ 实机 E2E（含 DNS Rebinding `403`、CSRF `415/403`、IPv4/IPv6 SSRF 与全部页面/数据 `200`）100% 通过。

@@ -1,5 +1,17 @@
-// 客户端 AI 引擎：支持 OpenAI / Gemini / Anthropic 三大协议
-// 能力：按需「⚡ AI 实时精读」、2 秒连通性测试（兼容思考模型 & CORS 诊断）、拉取模型列表、降级日分批一键补译
+// 客户端 AI 引擎：直接复用项目唯一 4 协议核心 lib/ai-protocol.mjs
+// 支持 OpenAI Chat / OpenAI Responses / Gemini / Anthropic 四大协议
+// 能力：2 秒连通性测试、拉取模型列表、按需「⚡ AI 实时精读」、降级日分批增量补译
+import {
+  AI_PROTOCOLS,
+  buildProtocolRequest,
+  diagnoseLlmError,
+  extractProtocolContent,
+  fetchProtocolModels,
+  normalizeProtocol,
+  parseLlmJson,
+  probeProtocolEndpoint,
+  readJsonResponse,
+} from "../../lib/ai-protocol.mjs";
 import {
   CANONICAL_TAGS,
   type AiProtocol,
@@ -9,15 +21,11 @@ import {
   type LocalTranslationEntry,
 } from "./types";
 
-export const AI_PROTOCOLS: { id: AiProtocol; label: string; exampleUrl: string }[] = [
-  { id: "openai", label: "OpenAI 兼容（/chat/completions）", exampleUrl: "https://api.deepseek.com/v1" },
-  { id: "gemini", label: "Gemini 兼容（/v1beta）", exampleUrl: "https://generativelanguage.googleapis.com/v1beta" },
-  { id: "anthropic", label: "Anthropic 兼容（/messages）", exampleUrl: "https://api.anthropic.com/v1" },
-];
+export { AI_PROTOCOLS };
 
 export const BROWSER_AI_PRESETS: Record<
   BrowserAiConfig["provider"],
-  { label: string; protocol: AiProtocol; baseUrl: string; model: string; hint: string }
+  { label: string; protocol: AiProtocol; baseUrl: string; model: string; hint: string; needsKey: boolean }
 > = {
   openrouter: {
     label: "OpenRouter（免费池）",
@@ -25,6 +33,7 @@ export const BROWSER_AI_PRESETS: Record<
     baseUrl: "https://openrouter.ai/api/v1",
     model: "openrouter/free",
     hint: "支持浏览器 CORS 直连，注册即有免费模型池",
+    needsKey: true,
   },
   deepseek: {
     label: "DeepSeek 官方",
@@ -32,6 +41,7 @@ export const BROWSER_AI_PRESETS: Record<
     baseUrl: "https://api.deepseek.com/v1",
     model: "deepseek-chat",
     hint: "中文提炼极佳，支持浏览器直连",
+    needsKey: true,
   },
   siliconflow: {
     label: "硅基流动 SiliconFlow",
@@ -39,6 +49,7 @@ export const BROWSER_AI_PRESETS: Record<
     baseUrl: "https://api.siliconflow.cn/v1",
     model: "Qwen/Qwen2.5-7B-Instruct",
     hint: "国内直连快，含免费开源模型",
+    needsKey: true,
   },
   gemini: {
     label: "Google Gemini（原生）",
@@ -46,6 +57,7 @@ export const BROWSER_AI_PRESETS: Record<
     baseUrl: "https://generativelanguage.googleapis.com/v1beta",
     model: "gemini-2.5-flash",
     hint: "原生 Gemini /v1beta 协议，免费额度大",
+    needsKey: true,
   },
   anthropic: {
     label: "Anthropic Claude",
@@ -53,27 +65,17 @@ export const BROWSER_AI_PRESETS: Record<
     baseUrl: "https://api.anthropic.com/v1",
     model: "claude-3-5-haiku-latest",
     hint: "原生 Anthropic /messages 协议（需支持 CORS 或本地版）",
+    needsKey: true,
   },
   custom: {
     label: "自定义中转站 / 网关",
     protocol: "openai",
     baseUrl: "",
     model: "",
-    hint: "可自由切换 OpenAI / Gemini / Anthropic 协议；公开站需目标接口允许 CORS，本地版无限制",
+    hint: "支持 OpenAI Chat / OpenAI Responses / Gemini / Anthropic 四协议；本地 Ollama/vLLM 可留空 Key",
+    needsKey: false,
   },
 };
-
-function normalizeBaseUrl(rawUrl: string): string {
-  return rawUrl
-    .trim()
-    .replace(/\/+$/, "")
-    .replace(/\/(chat\/completions|completions|messages)$/i, "");
-}
-
-function appendQueryParam(url: string, key: string, val: string): string {
-  const sep = url.includes("?") ? "&" : "?";
-  return `${url}${sep}${encodeURIComponent(key)}=${encodeURIComponent(val)}`;
-}
 
 const CANONICAL_TAG_SET = new Set<string>(CANONICAL_TAGS);
 
@@ -91,143 +93,16 @@ function normalizeClientTag(raw: unknown): string {
 }
 
 export function resolveProtocol(cfg: Pick<BrowserAiConfig, "protocol" | "baseUrl" | "provider">): AiProtocol {
-  if (cfg.protocol === "gemini" || cfg.protocol === "anthropic" || cfg.protocol === "openai") {
-    return cfg.protocol;
-  }
-  const u = (cfg.baseUrl || "").toLowerCase();
-  if (/\/v1beta(?:\/|$)/.test(u) && !u.includes("/openai")) return "gemini";
+  if (cfg.protocol) return normalizeProtocol(cfg.protocol, cfg.baseUrl);
   if (cfg.provider === "gemini") return "gemini";
-  if (cfg.provider === "anthropic" || u.includes("api.anthropic.com")) return "anthropic";
-  return "openai";
+  if (cfg.provider === "anthropic") return "anthropic";
+  return normalizeProtocol("", cfg.baseUrl);
 }
 
-function buildBrowserAiRequest(
-  cfg: BrowserAiConfig,
-  messages: { role: "system" | "user"; content: string }[],
-  opts: { temperature?: number; maxTokens?: number; isProbe?: boolean } = {},
-) {
-  const baseUrl = normalizeBaseUrl(cfg.baseUrl);
-  const protocol = resolveProtocol(cfg);
-  const modelId = cfg.model.trim();
-  const key = cfg.apiKey.trim();
-  const temperature = opts.temperature ?? 0.2;
-  const maxTokens = opts.maxTokens ?? 1000;
-  const systemText = messages.filter((m) => m.role === "system").map((m) => m.content).join("\n");
-  const userMsgs = messages.filter((m) => m.role !== "system");
-
-  if (protocol === "gemini") {
-    const modelPath = modelId.startsWith("models/") ? modelId : `models/${modelId}`;
-    const headers: Record<string, string> = { "Content-Type": "application/json" };
-    if (key) headers["x-goog-api-key"] = key;
-    const genCfg: Record<string, unknown> = { temperature, maxOutputTokens: maxTokens };
-    if (opts.isProbe && /2\.5|thinking|flash/i.test(modelId)) {
-      genCfg.thinkingConfig = { thinkingBudget: 0 };
-    }
-    const body: Record<string, unknown> = {
-      contents: userMsgs.map((m) => ({ role: "user", parts: [{ text: m.content }] })),
-      generationConfig: genCfg,
-    };
-    if (systemText) body.systemInstruction = { parts: [{ text: systemText }] };
-    const rawUrl = `${baseUrl}/${modelPath}:generateContent`;
-    return { url: key ? appendQueryParam(rawUrl, "key", key) : rawUrl, headers, body, protocol };
-  }
-
-  if (protocol === "anthropic") {
-    const headers: Record<string, string> = {
-      "Content-Type": "application/json",
-      "anthropic-version": "2023-06-01",
-      "anthropic-dangerous-direct-browser-access": "true",
-    };
-    if (key) headers["x-api-key"] = key;
-    const body: Record<string, unknown> = {
-      model: modelId,
-      max_tokens: maxTokens,
-      temperature,
-      messages: userMsgs.map((m) => ({ role: "user", content: m.content })),
-      ...(systemText ? { system: systemText } : {}),
-    };
-    return { url: `${baseUrl}/messages`, headers, body, protocol };
-  }
-
-  const headers: Record<string, string> = { "Content-Type": "application/json" };
-  if (key) headers.Authorization = `Bearer ${key}`;
-  if (baseUrl.includes("openrouter.ai")) {
-    headers["HTTP-Referer"] = typeof window !== "undefined" ? window.location.origin : "https://morning-brief";
-    headers["X-Title"] = "morning-brief";
-  }
-  return {
-    url: `${baseUrl}/chat/completions`,
-    headers,
-    body: { model: modelId, temperature, max_tokens: maxTokens, messages },
-    protocol,
-  };
-}
-
-function extractBrowserAiText(json: Record<string, unknown>, protocol: AiProtocol): string {
-  if (json.error) {
-    const e = json.error;
-    const msg = typeof e === "string" ? e : String((e as { message?: string }).message || JSON.stringify(e));
-    throw new Error(`接口业务错误：${msg.slice(0, 140)}`);
-  }
-  let text = "";
-  if (protocol === "gemini") {
-    const cands = json.candidates as Array<{ content?: { parts?: Array<{ text?: string }> } }> | undefined;
-    const parts = cands?.[0]?.content?.parts;
-    if (Array.isArray(parts)) text = parts.map((p) => p?.text ?? "").join("");
-  } else if (protocol === "anthropic") {
-    const blocks = json.content as Array<{ type?: string; text?: string }> | undefined;
-    if (Array.isArray(blocks)) text = blocks.filter((b) => b.type === "text").map((b) => b.text ?? "").join("");
-  } else {
-    const choices = json.choices as Array<{ message?: { content?: string } }> | undefined;
-    text = choices?.[0]?.message?.content ?? "";
-  }
-  if (!text.trim()) throw new Error("接口返回 HTTP 200 但内容为空");
-  return text;
-}
-
-function diagnoseBrowserFetchError(err: unknown, status = 0, detail = ""): string {
-  const snippet = detail.replace(/\s+/g, " ").trim().slice(0, 140);
-  const suffix = snippet ? `（服务端原文：${snippet}）` : "";
-  if (status === 401) return `API Key 无效、与当前协议不匹配或已过期（HTTP 401）${suffix}`;
-  if (status === 402 || /balance|quota|insufficient|余额/i.test(detail)) return `余额不足或免费额度已用完（HTTP 402）${suffix}`;
-  if (status === 403) return `无权访问该模型或地区受限（HTTP 403）${suffix}`;
-  if (status === 404) return `接口地址、协议类型或模型 ID 不存在（HTTP 404），请确认 OpenAI / Gemini / Anthropic 协议是否选对${suffix}`;
-  if (status === 429) return `触发限流（HTTP 429），请稍后重试${suffix}`;
-  if (status >= 500) return `服务端临时故障（HTTP ${status}）${suffix}`;
-  const msg = err instanceof Error ? err.message : String(err ?? "");
-  if (/timeout|abort/i.test(msg)) return "请求超时（15 秒），请检查网络或代理";
-  if (/failed to fetch|networkerror|load failed/i.test(msg)) {
-    return "浏览器直连被拦截（常见原因：目标中转站未开启 CORS 跨域头，或网络不通）。解决：换 OpenRouter/DeepSeek，或下载「本地一键启动包」零跨域直通任意中转站！";
-  }
-  return msg || "连接失败";
-}
-
-function parseJsonAny(raw: string): unknown {
-  const cleaned = raw
-    .replace(/<think>[\s\S]*?<\/think>/gi, "")
-    .replace(/```(?:json)?/gi, "")
-    .trim();
-  try {
-    return JSON.parse(cleaned);
-  } catch { /* fallback to outer boundary slice */ }
-  const sObj = cleaned.indexOf("{");
-  const eObj = cleaned.lastIndexOf("}");
-  const sArr = cleaned.indexOf("[");
-  const eArr = cleaned.lastIndexOf("]");
-  const hasObj = sObj >= 0 && eObj > sObj;
-  const hasArr = sArr >= 0 && eArr > sArr;
-  const order: Array<[number, number]> = [];
-  if (hasArr && (!hasObj || sArr < sObj)) {
-    order.push([sArr, eArr], ...(hasObj ? ([[sObj, eObj]] as Array<[number, number]>) : []));
-  } else if (hasObj) {
-    order.push([sObj, eObj], ...(hasArr ? ([[sArr, eArr]] as Array<[number, number]>) : []));
-  }
-  for (const [s, e] of order) {
-    try {
-      return JSON.parse(cleaned.slice(s, e + 1));
-    } catch { /* try next */ }
-  }
-  throw new Error("模型未返回有效 JSON");
+function assertBrowserReady(cfg: BrowserAiConfig | null): asserts cfg is BrowserAiConfig {
+  if (!cfg?.baseUrl?.trim() || !cfg.model?.trim()) throw new Error("NEEDS_KEY");
+  const preset = BROWSER_AI_PRESETS[cfg.provider];
+  if (preset?.needsKey && !cfg.apiKey?.trim()) throw new Error("NEEDS_KEY");
 }
 
 function formatDeepRead(parsed: {
@@ -264,7 +139,41 @@ function cleanJinaText(raw: string): string {
     .slice(0, 12_000);
 }
 
-/** 2 秒测试连接：兼容思考/推理模型，本地模式走 /api/local/probe（0 跨域），公开站直连并精准诊断 CORS/协议错误 */
+async function callBrowserAi(
+  cfg: BrowserAiConfig,
+  messages: { role: "system" | "user"; content: string }[],
+  opts: { temperature?: number; maxTokens?: number; timeoutMs?: number } = {},
+): Promise<string> {
+  const req = buildProtocolRequest(
+    { ...cfg, protocol: resolveProtocol(cfg) },
+    messages,
+    {
+      temperature: opts.temperature ?? 0.2,
+      maxTokens: opts.maxTokens ?? 1100,
+      isBrowser: true,
+      referer: typeof window !== "undefined" ? window.location.origin : "https://morning-brief",
+    },
+  );
+  let res: Response;
+  try {
+    res = await fetch(req.url, {
+      method: "POST",
+      headers: req.headers,
+      body: JSON.stringify(req.body),
+      signal: AbortSignal.timeout(opts.timeoutMs ?? 45_000),
+    });
+  } catch (err) {
+    throw new Error(diagnoseLlmError(0, err instanceof Error ? err.message : String(err), { isBrowser: true }));
+  }
+  if (!res.ok) {
+    const detail = await res.text().catch(() => "");
+    throw new Error(diagnoseLlmError(res.status, detail, { isBrowser: true }));
+  }
+  const json = await readJsonResponse(res);
+  return extractProtocolContent(json, req.protocol);
+}
+
+/** 2 秒测试连接：兼容四协议与思考模型，本地模式走 /api/local/probe（0 跨域），公开站直连并精准诊断 */
 export async function probeBrowserAi(
   cfg: BrowserAiConfig,
   localMode: boolean,
@@ -283,45 +192,11 @@ export async function probeBrowserAi(
       diagnosis: String(data?.diagnosis || data?.error || "未知结果"),
     };
   }
-
-  const t0 = Date.now();
-  try {
-    const req = buildBrowserAiRequest(cfg, [{ role: "user", content: "Reply OK" }], {
-      temperature: 0,
-      maxTokens: 96,
-      isProbe: true,
-    });
-    const res = await fetch(req.url, {
-      method: "POST",
-      headers: req.headers,
-      body: JSON.stringify(req.body),
-      signal: AbortSignal.timeout(15_000),
-    });
-    const latencyMs = Date.now() - t0;
-    if (!res.ok) {
-      const detail = await res.text().catch(() => "");
-      return { ok: false, latencyMs, diagnosis: diagnoseBrowserFetchError(null, res.status, detail) };
-    }
-    const json = (await res.json().catch(() => ({}))) as Record<string, unknown>;
-    try {
-      extractBrowserAiText(json, req.protocol);
-      return { ok: true, latencyMs, diagnosis: `连接成功！（${latencyMs}ms · ${req.protocol} 协议）` };
-    } catch (err) {
-      const choices = json.choices as Array<{ message?: { reasoning_content?: string; reasoning?: string } }> | undefined;
-      const cands = json.candidates as Array<{ finishReason?: string }> | undefined;
-      const hasReasoning = Boolean(
-        choices?.[0]?.message?.reasoning_content
-        || choices?.[0]?.message?.reasoning
-        || cands?.[0]?.finishReason === "MAX_TOKENS",
-      );
-      if (hasReasoning && !json.error) {
-        return { ok: true, latencyMs, diagnosis: `连接成功！（${latencyMs}ms · ${req.protocol} 推理模型）` };
-      }
-      return { ok: false, latencyMs, diagnosis: err instanceof Error ? err.message : "返回内容为空" };
-    }
-  } catch (err) {
-    return { ok: false, latencyMs: Date.now() - t0, diagnosis: diagnoseBrowserFetchError(err) };
-  }
+  const res = await probeProtocolEndpoint(
+    { ...cfg, protocol: resolveProtocol(cfg) },
+    { isBrowser: true, timeoutMs: 15_000 },
+  );
+  return { ok: res.ok, latencyMs: res.latencyMs, diagnosis: res.diagnosis };
 }
 
 /** 拉取供应商可用模型列表 */
@@ -337,46 +212,10 @@ export async function fetchBrowserModels(cfg: BrowserAiConfig, localMode: boolea
     if (!res.ok) throw new Error(data?.error || `HTTP ${res.status}`);
     return Array.isArray(data?.models) ? (data.models as string[]) : [];
   }
-
-  const baseUrl = normalizeBaseUrl(cfg.baseUrl);
-  const protocol = resolveProtocol(cfg);
-  const key = cfg.apiKey.trim();
-  const headers: Record<string, string> = {};
-  let modelsUrl = `${baseUrl}/models`;
-  if (protocol === "gemini") {
-    if (key) {
-      headers["x-goog-api-key"] = key;
-      modelsUrl = appendQueryParam(modelsUrl, "key", key);
-    }
-  } else if (protocol === "anthropic") {
-    headers["anthropic-version"] = "2023-06-01";
-    headers["anthropic-dangerous-direct-browser-access"] = "true";
-    if (key) headers["x-api-key"] = key;
-  } else if (key) {
-    headers.Authorization = `Bearer ${key}`;
-  }
-
-  let res: Response;
-  try {
-    res = await fetch(modelsUrl, {
-      method: "GET",
-      headers,
-      signal: AbortSignal.timeout(15_000),
-    });
-  } catch (err) {
-    throw new Error(diagnoseBrowserFetchError(err));
-  }
-  if (!res.ok) {
-    const detail = await res.text().catch(() => "");
-    throw new Error(diagnoseBrowserFetchError(null, res.status, detail));
-  }
-  const json = (await res.json()) as { data?: Array<{ id?: string }>; models?: Array<{ name?: string; id?: string }> };
-  let ids: string[] = [];
-  if (Array.isArray(json.data)) ids = json.data.map((m) => String(m?.id ?? "").trim());
-  else if (Array.isArray(json.models)) {
-    ids = json.models.map((m) => String(m?.name ?? m?.id ?? "").replace(/^models\//, "").trim());
-  }
-  return [...new Set(ids.filter(Boolean))].sort();
+  return fetchProtocolModels(
+    { ...cfg, protocol: resolveProtocol(cfg) },
+    { isBrowser: true, timeoutMs: 15_000 },
+  );
 }
 
 /** 按需「⚡ AI 实时精读」 */
@@ -411,9 +250,7 @@ export async function runOnDemandDeepRead(
     };
   }
 
-  if (!browserAi?.apiKey || !browserAi.baseUrl || !browserAi.model) {
-    throw new Error("NEEDS_KEY");
-  }
+  assertBrowserReady(browserAi);
 
   let bodyText = "";
   let bodyVia = "jina";
@@ -422,9 +259,7 @@ export async function runOnDemandDeepRead(
       headers: { Accept: "text/plain" },
       signal: AbortSignal.timeout(25_000),
     });
-    if (jinaRes.ok) {
-      bodyText = cleanJinaText(await jinaRes.text());
-    }
+    if (jinaRes.ok) bodyText = cleanJinaText(await jinaRes.text());
   } catch {
     // 抓取失败回退到标题+摘要
   }
@@ -443,35 +278,15 @@ ${bodyText}
 只输出纯 JSON：
 {"conclusion":"一句话最核心结论","facts":["4~7条核心事实要点，每条一句话"],"numbers":["具体数字/版本号/价格/百分比，无则空数组"],"risks":["限制/争议/注意事项，无则空数组"]}`;
 
-  const req = buildBrowserAiRequest(
+  const content = await callBrowserAi(
     browserAi,
     [
       { role: "system", content: "你只输出纯 JSON，不要输出任何额外解释。" },
       { role: "user", content: prompt },
     ],
-    { temperature: 0.2, maxTokens: 1100 },
+    { temperature: 0.2, maxTokens: 1100, timeoutMs: 45_000 },
   );
-
-  let llmRes: Response;
-  try {
-    llmRes = await fetch(req.url, {
-      method: "POST",
-      headers: req.headers,
-      body: JSON.stringify(req.body),
-      signal: AbortSignal.timeout(45_000),
-    });
-  } catch (err) {
-    throw new Error(diagnoseBrowserFetchError(err));
-  }
-
-  if (!llmRes.ok) {
-    const detail = await llmRes.text().catch(() => "");
-    throw new Error(diagnoseBrowserFetchError(null, llmRes.status, detail));
-  }
-
-  const llmJson = (await llmRes.json()) as Record<string, unknown>;
-  const content = extractBrowserAiText(llmJson, req.protocol);
-  const parsedObj = parseJsonAny(content) as {
+  const parsedObj = parseLlmJson(content) as {
     conclusion?: string;
     facts?: string[];
     numbers?: string[];
@@ -489,12 +304,13 @@ ${bodyText}
   };
 }
 
-/** 降级日「✨ 用我的 AI 一键补译本期」：跳过已翻译条目，按 20 条/批自动续译并带出标准 7 分类与分数 */
+/** 降级日「✨ 用我的 AI 一键补译本期」：按 20 条/批增量回写（中途限流已翻批次绝不丢失） */
 export async function translateBatchWithAi(
   items: BriefItem[],
   browserAi: BrowserAiConfig | null,
   localMode: boolean,
   alreadyTranslated?: Record<string, LocalTranslationEntry>,
+  onBatch?: (partial: Record<string, LocalTranslationEntry>) => void,
 ): Promise<Record<string, LocalTranslationEntry>> {
   const pending = items.filter((it) => !it.zh && !alreadyTranslated?.[it.link]?.zh);
   if (!pending.length) return {};
@@ -504,6 +320,7 @@ export async function translateBatchWithAi(
 
   for (let start = 0; start < pending.length; start += BATCH_SIZE) {
     const chunk = pending.slice(start, start + BATCH_SIZE);
+    const batchOut: Record<string, LocalTranslationEntry> = {};
 
     if (localMode) {
       const res = await fetch("/api/local/translate-batch", {
@@ -517,57 +334,40 @@ export async function translateBatchWithAi(
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data?.error || `本地补译失败（HTTP ${res.status}）`);
-      Object.assign(out, (data?.translations as Record<string, LocalTranslationEntry>) ?? {});
-      continue;
-    }
-
-    if (!browserAi?.apiKey || !browserAi.baseUrl || !browserAi.model) {
-      throw new Error("NEEDS_KEY");
-    }
-
-    const list = chunk.map((it, i) => ({ i, title: it.title.slice(0, 200), source: it.source }));
-    const prompt = `将以下 AI 资讯标题翻译为自然准确的中文，写一句 25 字内中文导读、1-5 兴趣分，并从以下 7 个标准分类中严格选一个：${CANONICAL_TAGS.join(" / ")}。
+      Object.assign(batchOut, (data?.translations as Record<string, LocalTranslationEntry>) ?? {});
+    } else {
+      assertBrowserReady(browserAi);
+      const list = chunk.map((it, i) => ({ i, title: it.title.slice(0, 200), source: it.source }));
+      const prompt = `将以下 AI 资讯标题翻译为自然准确的中文，写一句 25 字内中文导读、1-5 兴趣分，并从以下 7 个标准分类中严格选一个：${CANONICAL_TAGS.join(" / ")}。
 只输出纯 JSON 对象：{"items":[{"i":0,"zh":"中文标题","summary":"一句导读","tag":"模型发布","score":4}]}
 
 ${JSON.stringify(list)}`;
-    const req = buildBrowserAiRequest(
-      browserAi,
-      [
-        { role: "system", content: "你是科技简报编辑，只输出纯 JSON。" },
-        { role: "user", content: prompt },
-      ],
-      { temperature: 0.2, maxTokens: 3200 },
-    );
+      const content = await callBrowserAi(
+        browserAi,
+        [
+          { role: "system", content: "你是科技简报编辑，只输出纯 JSON。" },
+          { role: "user", content: prompt },
+        ],
+        { temperature: 0.2, maxTokens: 3200, timeoutMs: 60_000 },
+      );
+      const parsed = parseLlmJson(content) as { items?: unknown[] } | unknown[];
+      const arr = Array.isArray(parsed) ? parsed : Array.isArray(parsed?.items) ? parsed.items : [];
+      for (const raw of arr) {
+        const row = raw as { i?: number; zh?: string; summary?: string; tag?: string; score?: number };
+        const item = chunk[Number(row?.i)];
+        if (!item || typeof row?.zh !== "string" || !row.zh.trim()) continue;
+        batchOut[item.link] = {
+          zh: row.zh.trim(),
+          summary: typeof row.summary === "string" ? row.summary.trim() : "",
+          tag: normalizeClientTag(row.tag),
+          score: Number.isFinite(Number(row.score)) ? Math.min(5, Math.max(1, Math.round(Number(row.score)))) : 3,
+        };
+      }
+    }
 
-    let llmRes: Response;
-    try {
-      llmRes = await fetch(req.url, {
-        method: "POST",
-        headers: req.headers,
-        body: JSON.stringify(req.body),
-        signal: AbortSignal.timeout(60_000),
-      });
-    } catch (err) {
-      throw new Error(diagnoseBrowserFetchError(err));
-    }
-    if (!llmRes.ok) {
-      const detail = await llmRes.text().catch(() => "");
-      throw new Error(diagnoseBrowserFetchError(null, llmRes.status, detail));
-    }
-    const llmJson = (await llmRes.json()) as Record<string, unknown>;
-    const content = extractBrowserAiText(llmJson, req.protocol);
-    const parsed = parseJsonAny(content) as { items?: unknown[] } | unknown[];
-    const arr = Array.isArray(parsed) ? parsed : (Array.isArray(parsed?.items) ? parsed.items : []);
-    for (const raw of arr) {
-      const row = raw as { i?: number; zh?: string; summary?: string; tag?: string; score?: number };
-      const item = chunk[Number(row?.i)];
-      if (!item || typeof row?.zh !== "string" || !row.zh.trim()) continue;
-      out[item.link] = {
-        zh: row.zh.trim(),
-        summary: typeof row.summary === "string" ? row.summary.trim() : "",
-        tag: normalizeClientTag(row.tag),
-        score: Number.isFinite(Number(row.score)) ? Math.min(5, Math.max(1, Math.round(Number(row.score)))) : 3,
-      };
+    if (Object.keys(batchOut).length > 0) {
+      Object.assign(out, batchOut);
+      onBatch?.(batchOut);
     }
   }
   return out;

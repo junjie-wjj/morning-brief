@@ -65,7 +65,8 @@ export function loadDotEnv(envPath = ENV_PATH) {
 loadDotEnv();
 
 const HOST = process.env.LOCAL_HOST || "127.0.0.1";
-const PREFERRED_PORT = Math.max(1024, Math.min(65535, Number(process.env.LOCAL_PORT || process.env.PORT || 3789)));
+const rawPort = Number(process.env.LOCAL_PORT || process.env.PORT || 3789);
+const PREFERRED_PORT = Number.isInteger(rawPort) && rawPort >= 1024 && rawPort <= 65535 ? rawPort : 3789;
 const MAX_PORT_TRIES = 22; // 3789..3810
 const STATIC_DIR = path.resolve(ROOT, process.env.STATIC_DIR || "web/out");
 const DATA_DIR = path.resolve(ROOT, process.env.LOCAL_DATA_DIR || "local-data");
@@ -199,13 +200,26 @@ function runPipeline(reason = "manual") {
   return { started: true, refreshing: true, message: "已启动即时抓取，约需 30–90 秒" };
 }
 
-/** 校验写接口同源与 JSON Content-Type，彻底阻断恶意网页通过 no-cors 跨站调用本机 API */
-export function verifyLocalWriteRequest(req) {
+const LOOPBACK_HOSTS = new Set(["127.0.0.1", "localhost", "::1", "[::1]"]);
+
+/** 校验写接口同源、回环 Host（防 DNS Rebinding）与 JSON Content-Type（防跨站 no-cors CSRF） */
+export function verifyLocalWriteRequest(req, listenHost = HOST) {
   const ct = String(req.headers["content-type"] || "").toLowerCase();
   if (!ct.includes("application/json")) {
     return { ok: false, status: 415, error: "安全策略：写接口要求 Content-Type: application/json" };
   }
   const host = String(req.headers.host || "").toLowerCase();
+  if (!host) {
+    return { ok: false, status: 403, error: "安全策略：缺少 Host 请求头" };
+  }
+  if (LOOPBACK_HOSTS.has(String(listenHost || "").toLowerCase())) {
+    const hostname = host.startsWith("[")
+      ? host.slice(0, host.indexOf("]") + 1)
+      : host.split(":")[0];
+    if (!LOOPBACK_HOSTS.has(hostname)) {
+      return { ok: false, status: 403, error: `安全策略：拒绝非回环 Host（${host}）防 DNS 重绑定` };
+    }
+  }
   const origin = String(req.headers.origin || "").trim();
   if (origin) {
     try {
@@ -251,7 +265,7 @@ function buildManualEndpoint(body) {
   return { provider: "custom", protocol, baseUrl, apiKey, model, label: `custom/${model || protocol}` };
 }
 
-async function handleLocalDeepRead(body) {
+async function handleLocalDeepRead(body, signal) {
   const link = typeof body?.link === "string" ? body.link.trim() : "";
   const title = typeof body?.title === "string" ? body.title.trim() : "未命名文章";
   if (!link || !/^https?:\/\//i.test(link)) {
@@ -272,7 +286,6 @@ async function handleLocalDeepRead(body) {
     throw new Error(`未能抓取原文正文（${article.reason}）`);
   }
   if (!article.via || !cleanBody) {
-    // 兜底：若目标站付费墙/反爬，与浏览器端一致回退到标题+摘要保守提炼
     const fallbackSummary = typeof body?.summary === "string" ? body.summary.trim() : "";
     const fallbackSource = typeof body?.source === "string" ? body.source.trim() : "";
     cleanBody = `标题：${title}\n来源：${fallbackSource || "未知"}\n摘要：${fallbackSummary || "无"}\n（注：原网站限制直接抓取正文，请基于标题与摘要做保守提炼并注明信息有限）`;
@@ -283,14 +296,18 @@ async function handleLocalDeepRead(body) {
   const chunks = splitIntoChunks(cleanBody, 2500).slice(0, 5);
   const extracted = [];
   for (let i = 0; i < chunks.length; i++) {
+    if (signal?.aborted) throw new Error("客户端已取消精读");
     const prompt = buildExtractPrompt(chunks[i], {
       title,
       index: i + 1,
       total: chunks.length,
     });
     const res = await chatWithChain(chain, [{ role: "user", content: prompt }], {
+      signal,
       maxTokens: 900,
-      timeoutMs: 35_000,
+      maxAttempts: 2,
+      retryBaseMs: 2500,
+      timeoutMs: 30_000,
     });
     usedModel = res.endpoint?.label || res.endpoint?.model || usedModel;
     try {
@@ -305,12 +322,15 @@ async function handleLocalDeepRead(body) {
   }
 
   let merged = mergeExtracts(extracted);
-  if (merged.facts.length > 8) {
+  if (merged.facts.length > 8 && !signal?.aborted) {
     try {
       const reducePrompt = buildReducePrompt(merged, { title });
       const reducedRes = await chatWithChain(chain, [{ role: "user", content: reducePrompt }], {
+        signal,
         maxTokens: 900,
-        timeoutMs: 35_000,
+        maxAttempts: 2,
+        retryBaseMs: 2500,
+        timeoutMs: 30_000,
       });
       usedModel = reducedRes.endpoint?.label || reducedRes.endpoint?.model || usedModel;
       merged = applyReduced(merged, parseLlmJson(reducedRes.content));
@@ -328,7 +348,7 @@ async function handleLocalDeepRead(body) {
   };
 }
 
-async function handleLocalTranslateBatch(body) {
+async function handleLocalTranslateBatch(body, signal) {
   const rawItems = Array.isArray(body?.items) ? body.items.slice(0, 25) : [];
   if (!rawItems.length) return { translations: {} };
 
@@ -343,8 +363,11 @@ async function handleLocalTranslateBatch(body) {
   }));
   const prompt = `将以下 AI 资讯标题翻译成简洁准确的中文，给出一句 25 字内中文导读摘要、1-5 兴趣分，以及分类（严格从以下选一个：${CANONICAL_TAGS.join(" / ")}）。只输出 JSON 对象：{"items":[{"i":0,"zh":"中文标题","summary":"一句中文导读","tag":"模型发布","score":4}]}\n\n${JSON.stringify(list)}`;
   const res = await chatWithChain(chain, [{ role: "user", content: prompt }], {
+    signal,
     maxTokens: 3200,
-    timeoutMs: 60_000,
+    maxAttempts: 2,
+    retryBaseMs: 2500,
+    timeoutMs: 45_000,
   });
   const parsed = parseLlmJson(res.content);
   const arr = Array.isArray(parsed) ? parsed : (Array.isArray(parsed?.items) ? parsed.items : []);
@@ -439,11 +462,15 @@ export function createLocalServer() {
         const body = await readJsonBody(req);
 
         if (urlPath === "/api/local/deep-read") {
-          return sendJson(res, 200, await handleLocalDeepRead(body));
+          const ac = new AbortController();
+          res.on("close", () => { if (!res.writableEnded) ac.abort(); });
+          return sendJson(res, 200, await handleLocalDeepRead(body, ac.signal));
         }
 
         if (urlPath === "/api/local/translate-batch") {
-          return sendJson(res, 200, await handleLocalTranslateBatch(body));
+          const ac = new AbortController();
+          res.on("close", () => { if (!res.writableEnded) ac.abort(); });
+          return sendJson(res, 200, await handleLocalTranslateBatch(body, ac.signal));
         }
 
         if (urlPath === "/api/local/probe") {

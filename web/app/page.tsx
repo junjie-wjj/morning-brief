@@ -153,22 +153,33 @@ export default function Home() {
   async function handleTranslateDegraded() {
     setTranslating(true);
     setTranslateMsg("");
+    let savedCount = 0;
     try {
-      const batch = await translateBatchWithAi(view.rawNews, browserAiConfig, localMode, localTranslations);
+      const batch = await translateBatchWithAi(
+        view.rawNews,
+        browserAiConfig,
+        localMode,
+        localTranslations,
+        (partial) => {
+          savedCount += Object.keys(partial).length;
+          mergeLocalTranslations(partial);
+        },
+      );
       const count = Object.keys(batch).length;
       if (!count) {
         setTranslateMsg("未能返回有效翻译结果，请检查模型配置或额度。");
       } else {
-        mergeLocalTranslations(batch);
         setTranslateMsg(`✅ 已成功补译并重新分类 ${count} 条资讯（已缓存在本地浏览器）！`);
       }
     } catch (err) {
       const msg = err instanceof Error ? err.message : "补译失败";
-      setTranslateMsg(
-        msg === "NEEDS_KEY"
-          ? "请先到「设置 → AI 模型与高级」填入你自己的免费 AI Key（或使用本地版）。"
-          : msg,
-      );
+      if (msg === "NEEDS_KEY") {
+        setTranslateMsg("请先到「设置 → AI 模型与高级」填入你自己的免费 AI Key（或使用本地版）。");
+      } else if (savedCount > 0) {
+        setTranslateMsg(`已保存前 ${savedCount} 条补译，后续批次中断：${msg}`);
+      } else {
+        setTranslateMsg(msg);
+      }
     } finally {
       setTranslating(false);
     }

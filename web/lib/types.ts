@@ -3,7 +3,7 @@
 export type ItemStatus = "unread" | "read" | "later";
 export type Verdict = "up" | "down";
 export type TitleLang = "zh" | "bilingual" | "en";
-export type AiProtocol = "openai" | "gemini" | "anthropic";
+export type AiProtocol = "openai" | "openai-responses" | "gemini" | "anthropic";
 
 export const WATCH_TOPICS = [
   "免费额度",

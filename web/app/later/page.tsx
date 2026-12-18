@@ -36,7 +36,9 @@ export default function LaterPage() {
   useEffect(() => {
     let active = true;
     const missing = laterLinks.filter((l) => !poolRef.current.has(l));
-    if (!missing.length) return;
+    const versionChanged = dataVersion > 0 && scannedVersionRef.current !== dataVersion;
+    if (!laterLinks.length) return;
+    if (!missing.length && !versionChanged) return;
     if (scannedVersionRef.current === dataVersion) return;
 
     (async () => {
@@ -49,7 +51,7 @@ export default function LaterPage() {
         ]);
         for (const it of latest?.items ?? []) nextPool.set(it.link, it);
 
-        if (manifest && laterLinks.some((l) => !nextPool.has(l))) {
+        if (manifest && (versionChanged || laterLinks.some((l) => !nextPool.has(l)))) {
           const settled = await Promise.allSettled(
             manifest.months.map((m) => fetchMonthShard(m.month, dataVersion > 0)),
           );
@@ -60,7 +62,7 @@ export default function LaterPage() {
           }
         }
         scannedVersionRef.current = dataVersion;
-        if (active && nextPool.size !== poolRef.current.size) {
+        if (active && (versionChanged || nextPool.size !== poolRef.current.size)) {
           setPool(nextPool);
         }
       } finally {

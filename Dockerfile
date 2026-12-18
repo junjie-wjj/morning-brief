@@ -3,6 +3,7 @@ FROM node:22-alpine AS builder
 WORKDIR /app/web
 COPY web/package.json web/package-lock.json ./
 RUN npm ci
+COPY lib/ai-protocol.mjs lib/ai-protocol.d.mts /app/lib/
 COPY web/ ./
 RUN NEXT_PUBLIC_BASE_PATH="" npm run build
 

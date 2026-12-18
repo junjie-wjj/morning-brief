@@ -188,6 +188,14 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
   const [activeDrawerItem, setActiveDrawerItem] = useState<BriefItem | null>(null);
   const pushTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const localPrefsTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const syncChainRef = useRef<Promise<void>>(Promise.resolve());
+
+  /** 串行执行所有 Gist 读写，防止启动拉取与用户操作推流并发交错；且绝不吞掉 pull 失败以免单设备覆盖云端 */
+  const enqueueGistSync = useCallback((task: () => Promise<void>) => {
+    const next = syncChainRef.current.then(task, task);
+    syncChainRef.current = next.catch(() => {});
+    return next;
+  }, []);
 
   const schedulePush = useCallback(() => {
     if (localModeRef.current) {
@@ -204,24 +212,34 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
     const cfg = getClientSyncConfig();
     if (!cfg) return;
     if (pushTimerRef.current) clearTimeout(pushTimerRef.current);
-    pushTimerRef.current = setTimeout(async () => {
-      const latestCfg = getClientSyncConfig();
-      if (!latestCfg) return;
-      setSyncPhase("syncing");
-      try {
-        const remote = await pullGistState(latestCfg.token, latestCfg.gistId).catch(() => null);
-        const merged = remote ? mergeUserStates(getClientState(), remote) : getClientState();
-        if (remote) setClientState(merged);
-        await pushGistState(latestCfg.token, latestCfg.gistId, merged);
-        setClientSyncConfig({ ...latestCfg, lastSyncedAt: new Date().toISOString() });
-        setSyncPhase("ok");
-        setSyncMessage("已自动双向合并并同步至私有 Gist");
-      } catch (err) {
-        setSyncPhase("error");
-        setSyncMessage(err instanceof Error ? err.message : "同步失败");
-      }
+    pushTimerRef.current = setTimeout(() => {
+      enqueueGistSync(async () => {
+        const latestCfg = getClientSyncConfig();
+        if (!latestCfg) return;
+        setSyncPhase("syncing");
+        try {
+          // 严禁吞掉 pull 失败：网络抖动拉取失败时中止推送，避免用单设备旧状态覆盖多端云端 Gist
+          const remote = await pullGistState(latestCfg.token, latestCfg.gistId);
+          const merged = remote ? mergeUserStates(getClientState(), remote) : getClientState();
+          if (remote) setClientState(merged);
+          // 若在 await 期间用户已解绑 Gist，立即中止，防止旧 token 死灰复燃
+          const curCfg = getClientSyncConfig();
+          if (!curCfg || curCfg.gistId !== latestCfg.gistId || curCfg.token !== latestCfg.token) return;
+          await pushGistState(latestCfg.token, latestCfg.gistId, merged);
+          const afterCfg = getClientSyncConfig();
+          if (afterCfg && afterCfg.gistId === latestCfg.gistId && afterCfg.token === latestCfg.token) {
+            setClientSyncConfig({ ...afterCfg, lastSyncedAt: new Date().toISOString() });
+            setSyncPhase("ok");
+            setSyncMessage("已自动双向合并并同步至私有 Gist");
+          }
+        } catch (err) {
+          if (!getClientSyncConfig()) return;
+          setSyncPhase("error");
+          setSyncMessage(err instanceof Error ? err.message : "同步失败");
+        }
+      });
     }, 1500);
-  }, []);
+  }, [enqueueGistSync]);
 
   const commitState = useCallback(
     (updater: (prev: UserState) => UserState) => {
@@ -239,19 +257,20 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
         if (info?.localMode === true || info?.local === true) {
           localModeRef.current = true;
           setLocalMode(true);
-          fetch("/api/local/preferences", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(getClientState()),
-          }).catch(() => {});
+          // 启动握手不再无条件覆盖 local-data/preferences.json，避免开无痕/新浏览器误清空本机已保存的偏好
         }
       })
       .catch(() => {});
 
-    const cfg = getClientSyncConfig();
-    if (cfg) {
-      pullGistState(cfg.token, cfg.gistId)
-        .then(async (remote) => {
+    const initialCfg = getClientSyncConfig();
+    if (initialCfg) {
+      enqueueGistSync(async () => {
+        const cfg = getClientSyncConfig();
+        if (!cfg) return;
+        try {
+          const remote = await pullGistState(cfg.token, cfg.gistId);
+          const curCfg = getClientSyncConfig();
+          if (!curCfg || curCfg.gistId !== cfg.gistId || curCfg.token !== cfg.token) return;
           if (remote) {
             const merged = mergeUserStates(getClientState(), remote);
             setClientState(merged);
@@ -261,14 +280,18 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
           } else {
             await pushGistState(cfg.token, cfg.gistId, getClientState());
           }
-          setClientSyncConfig({ ...cfg, lastSyncedAt: new Date().toISOString() });
-          setSyncPhase("ok");
-          setSyncMessage("已同步最新状态");
-        })
-        .catch((err) => {
+          const afterCfg = getClientSyncConfig();
+          if (afterCfg && afterCfg.gistId === cfg.gistId && afterCfg.token === cfg.token) {
+            setClientSyncConfig({ ...afterCfg, lastSyncedAt: new Date().toISOString() });
+            setSyncPhase("ok");
+            setSyncMessage("已同步最新状态");
+          }
+        } catch (err) {
+          if (!getClientSyncConfig()) return;
           setSyncPhase("error");
           setSyncMessage(err instanceof Error ? err.message : "自动同步失败");
-        });
+        }
+      });
     }
 
     const onSwMessage = (event: MessageEvent) => {
@@ -287,7 +310,7 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
         navigator.serviceWorker.removeEventListener("message", onSwMessage);
       }
     };
-  }, []);
+  }, [enqueueGistSync]);
 
   const setStatus = useCallback(
     (link: string, nextStatus: ItemStatus) => {
@@ -501,28 +524,51 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const syncNow = useCallback(async () => {
-    const cfg = getClientSyncConfig();
-    if (!cfg) return { ok: false, error: "尚未绑定私有 Gist" };
-    setSyncPhase("syncing");
-    setSyncMessage("正在同步…");
-    try {
-      const remote = await pullGistState(cfg.token, cfg.gistId);
-      const merged = remote ? mergeUserStates(getClientState(), remote) : getClientState();
-      setClientState(merged);
-      await pushGistState(cfg.token, cfg.gistId, merged);
-      setClientSyncConfig({ ...cfg, lastSyncedAt: new Date().toISOString() });
-      setSyncPhase("ok");
-      setSyncMessage("双向合并同步完成");
-      return { ok: true };
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : "同步失败";
-      setSyncPhase("error");
-      setSyncMessage(msg);
-      return { ok: false, error: msg };
-    }
-  }, []);
+    const initial = getClientSyncConfig();
+    if (!initial) return { ok: false, error: "尚未绑定私有 Gist" };
+    let result: { ok: boolean; error?: string } = { ok: true };
+    await enqueueGistSync(async () => {
+      const cfg = getClientSyncConfig();
+      if (!cfg) {
+        result = { ok: false, error: "尚未绑定私有 Gist" };
+        return;
+      }
+      setSyncPhase("syncing");
+      setSyncMessage("正在同步…");
+      try {
+        const remote = await pullGistState(cfg.token, cfg.gistId);
+        const curCfg = getClientSyncConfig();
+        if (!curCfg || curCfg.gistId !== cfg.gistId || curCfg.token !== cfg.token) {
+          result = { ok: false, error: "同步已取消" };
+          return;
+        }
+        const merged = remote ? mergeUserStates(getClientState(), remote) : getClientState();
+        setClientState(merged);
+        await pushGistState(cfg.token, cfg.gistId, merged);
+        const afterCfg = getClientSyncConfig();
+        if (afterCfg && afterCfg.gistId === cfg.gistId && afterCfg.token === cfg.token) {
+          setClientSyncConfig({ ...afterCfg, lastSyncedAt: new Date().toISOString() });
+          setSyncPhase("ok");
+          setSyncMessage("双向合并同步完成");
+        }
+        result = { ok: true };
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : "同步失败";
+        if (getClientSyncConfig()) {
+          setSyncPhase("error");
+          setSyncMessage(msg);
+        }
+        result = { ok: false, error: msg };
+      }
+    });
+    return result;
+  }, [enqueueGistSync]);
 
   const disconnectGist = useCallback(() => {
+    if (pushTimerRef.current) {
+      clearTimeout(pushTimerRef.current);
+      pushTimerRef.current = null;
+    }
     setClientSyncConfig(null);
     setSyncPhase("idle");
     setSyncMessage("");

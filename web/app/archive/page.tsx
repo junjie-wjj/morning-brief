@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { applyLocalTranslation, itemStatusOf, titleMatchesBlocklist } from "@/lib/client-filters";
@@ -33,6 +33,7 @@ function ArchiveContent() {
   const [loadedMonths, setLoadedMonths] = useState<Map<string, BriefItem[]>>(() => new Map(getCachedMonths()));
   const [loadingMonths, setLoadingMonths] = useState(false);
   const [error, setError] = useState("");
+  const reqIdRef = useRef(0);
 
   const activeMonth = useMemo(() => {
     if (issueSel && issueSel !== "legacy") return issueSel.slice(0, 7);
@@ -41,14 +42,17 @@ function ArchiveContent() {
   }, [issueSel, rawMonth, manifest]);
 
   const ensureMonths = useCallback(async (months: string[], force = false) => {
+    const reqId = ++reqIdRef.current;
     const needed = months.filter((m) => m && (force || !getCachedMonths().has(m)));
     if (!needed.length) {
       setLoadedMonths(new Map(getCachedMonths()));
+      setError("");
       return;
     }
     setLoadingMonths(true);
     try {
       const settled = await Promise.allSettled(needed.map((m) => fetchMonthShard(m, force)));
+      if (reqId !== reqIdRef.current) return;
       const failedCount = settled.filter((r) => r.status === "rejected").length;
       setLoadedMonths(new Map(getCachedMonths()));
       if (failedCount > 0 && failedCount === needed.length) {
@@ -59,7 +63,7 @@ function ArchiveContent() {
         setError("");
       }
     } finally {
-      setLoadingMonths(false);
+      if (reqId === reqIdRef.current) setLoadingMonths(false);
     }
   }, []);
 
@@ -116,7 +120,7 @@ function ArchiveContent() {
       ? [...loadedMonths.values()]
       : activeMonth && loadedMonths.has(activeMonth)
         ? [loadedMonths.get(activeMonth)!]
-        : [...loadedMonths.values()];
+        : [];
     for (const list of sourceLists) {
       for (const it of list) {
         if (!it.dupOf && !deletedSet.has(it.link)) {

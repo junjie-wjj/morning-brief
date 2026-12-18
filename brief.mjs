@@ -84,22 +84,7 @@ const PREFERENCES_FILE = process.env.PREFERENCES_FILE ?? 'web/data/preferences.j
 
 // ---------- 通用小工具 ----------
 
-const escapeHtml = (s) => String(s ?? '')
-  .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-
 const withinDays = (date, days) => !date || (Date.now() - date.getTime()) <= days * 86_400_000;
-
-const DAY_KEY = new Intl.DateTimeFormat('sv', { timeZone: 'Asia/Shanghai' });
-const dayKeyStr = (d) => DAY_KEY.format(d);
-const dayMidnightMs = (d) => Date.parse(`${dayKeyStr(d)}T00:00:00+08:00`);
-const isToday = (date) => Boolean(date) && dayKeyStr(new Date()) === dayKeyStr(date);
-const relDate = (date) => {
-  if (!date) return '';
-  const diff = Math.round((dayMidnightMs(new Date()) - dayMidnightMs(date)) / 86_400_000);
-  if (diff <= 0) return '今天';
-  if (diff === 1) return '昨天';
-  return `${diff} 天前`;
-};
 
 function withTimeout(task, ms, label) {
   const controller = new AbortController();
@@ -200,14 +185,18 @@ async function fetchHnAi(source) {
     }
   }
   return [...byId.values()]
-    .sort((a, b) => (b.points - a.points) || (b.created_at_i - a.created_at_i))
+    .sort((a, b) => (b.points - a.points) || ((b.created_at_i ?? 0) - (a.created_at_i ?? 0)))
     .slice(0, source.max ?? HN_CONFIG.max ?? 15)
-    .map((hit) => ({
-      title: hit.title,
-      link: hit.url ?? `https://news.ycombinator.com/item?id=${hit.objectID}`,
-      date: new Date(hit.created_at_i * 1000),
-      meta: `${hit.points} 分 · ${hit.num_comments ?? 0} 评论`,
-    }));
+    .map((hit) => {
+      const ts = Number(hit.created_at_i);
+      const d = Number.isFinite(ts) && ts > 0 ? new Date(ts * 1000) : null;
+      return {
+        title: hit.title,
+        link: hit.url ?? `https://news.ycombinator.com/item?id=${hit.objectID}`,
+        date: d && !Number.isNaN(d.getTime()) ? d : null,
+        meta: `${hit.points} 分 · ${hit.num_comments ?? 0} 评论`,
+      };
+    });
 }
 
 async function fetchGhCommits(source) {
@@ -531,18 +520,23 @@ async function dedupeNews(items, enriched, chatFn = chatWithFallback, deadline =
     .map((it, orig) => ({ it, orig }))
     .filter(({ orig }) => !preMergedIdx.has(orig));
 
+  let llmAttempts = 0;
+  let llmSuccess = 0;
+  let lastDedupeErr = null;
   for (let i = 0; i < rest.length; i += 40) {
     if (Date.now() > deadline) {
       console.warn(`⚠ 多源去重达到总时长上限，剩余 ${rest.length - i} 条本次不参与去重`);
       break;
     }
     const chunk = rest.slice(i, i + 40);
+    llmAttempts += 1;
     try {
       const content = await withTimeout((sig) => chatFn([
         { role: 'system', content: SYSTEM_NEWS_EDITOR },
         { role: 'user', content: buildDedupePrompt(chunk.map(({ it }) => it)) },
       ], sig), DEDUPE_BATCH_TIMEOUT_MS, '去重单批');
       const parsed = parseLlmJson(content);
+      llmSuccess += 1;
       for (const g of parsed.groups ?? []) {
         if (!Array.isArray(g)) continue;
         const mapped = g
@@ -551,8 +545,12 @@ async function dedupeNews(items, enriched, chatFn = chatWithFallback, deadline =
         rawGroups.push(mapped);
       }
     } catch (err) {
+      lastDedupeErr = err;
       console.warn(`⚠ 多源去重：一批失败（${err.message}），该批保持原样`);
     }
+  }
+  if (llmAttempts > 0 && llmSuccess === 0 && preMerged === 0) {
+    throw lastDedupeErr ?? new Error('多源去重全部批次失败');
   }
 
   const { items: deduped, merged } = applyDedupe(news, rawGroups);
@@ -651,133 +649,6 @@ async function buildAllPoints(items, pipelineDeadline = Infinity, reusedPoints =
 
   console.log(`✓ 原文精简版：新增 ${done}/${targets.length} 条成功${reusedPoints.size ? `（另复用 ${reusedPoints.size} 条）` : ''}${failed ? `，${failed} 条失败` : ''}`);
   return out;
-}
-
-// ---------- 静态 HTML 渲染（保留导出供单测验证） ----------
-
-function groupOrderFor(items) {
-  const counts = new Map();
-  for (const it of items) {
-    const tag = it.en?.tag ?? '其他';
-    counts.set(tag, (counts.get(tag) ?? 0) + 1);
-  }
-  const unknown = [...counts.keys()]
-    .filter((t) => !CANONICAL_TAGS.includes(t))
-    .sort((a, b) => (counts.get(b) - counts.get(a)) || a.localeCompare(b, 'zh'));
-  return [...CANONICAL_TAGS, ...unknown];
-}
-
-function renderRelated(it) {
-  return Array.isArray(it.related) && it.related.length
-    ? `<p class="related">相关报道：${it.related
-      .map((r) => `<a href="${escapeHtml(r.link)}" target="_blank" rel="noopener">${escapeHtml(r.source)}</a>`)
-      .join('、')}</p>`
-    : '';
-}
-
-function renderPoints(it) {
-  if (!it.points) return '';
-  const why = it.pointsReason ? `<p class="ppts-note">${escapeHtml(it.pointsReason)}</p>` : '';
-  const via = it.bodyVia ? `正文 ${it.bodyChars} 字 · 来源 ${it.bodyVia}` : '';
-  const lines = it.points.split('\n').filter(Boolean)
-    .map((l) => `<p class="ppts-line">${escapeHtml(l)}</p>`).join('\n');
-  return `<details class="ppts">
-    <summary>📖 原文精简版（不跳转也能读）</summary>
-    ${lines}
-    ${why}
-    <p class="ppts-meta">${escapeHtml(via)}</p>
-  </details>`;
-}
-
-function renderAiItem(it) {
-  const when = isToday(it.date) ? '<span class="new">今天</span>' : escapeHtml(relDate(it.date));
-  const meta = [escapeHtml(it.source), when].filter(Boolean).join(' · ');
-  const pts = renderPoints(it);
-  const related = renderRelated(it);
-  if (!it.en) {
-    return `<li>
-      <a href="${escapeHtml(it.link)}" target="_blank" rel="noopener">${escapeHtml(it.title)}</a>
-      <span class="meta">${meta} · 未经 AI 加工</span>
-      ${pts}
-      ${related}
-    </li>`;
-  }
-  const orig = it.en.zh !== it.title ? ` · 原标题：${escapeHtml(it.title)}` : '';
-  return `<li>
-    <a href="${escapeHtml(it.link)}" target="_blank" rel="noopener">${escapeHtml(it.en.zh)}</a>
-    <span class="tag">${escapeHtml(it.en.tag)}</span>
-    ${it.en.summary ? `<p class="summary">${escapeHtml(it.en.summary)}</p>` : ''}
-    <span class="meta">${meta}${orig}</span>
-    ${pts}
-    ${related}
-  </li>`;
-}
-
-function renderProductSection(items) {
-  const byProduct = new Map();
-  for (const it of items) {
-    if (!it.product) continue;
-    if (!byProduct.has(it.product)) byProduct.set(it.product, []);
-    byProduct.get(it.product).push(it);
-  }
-  if (!byProduct.size) return '';
-  const order = PRODUCTS.map((p) => p.name).filter((n) => byProduct.has(n));
-  for (const name of byProduct.keys()) if (!order.includes(name)) order.push(name);
-  const blocks = order.map((name) => {
-    const list = byProduct.get(name)
-      .sort((a, b) => (b.date?.getTime() ?? 0) - (a.date?.getTime() ?? 0))
-      .slice(0, 3);
-    return `<div class="product"><h3>${escapeHtml(name)}</h3><ul>${list.map(renderAiItem).join('\n')}</ul></div>`;
-  }).join('\n');
-  return `<section class="source products"><h2>产品追踪 <span class="count">${byProduct.size} 个产品 · 第一手发布</span></h2>${blocks}</section>`;
-}
-
-function renderAiPage(flat, enriched, { failedNote = '', pointsMap = new Map() } = {}) {
-  const items = flat.map((it) => {
-    const p = pointsMap.get(it.link);
-    return {
-      ...it,
-      en: enriched.get(it.link),
-      points: p?.points || null,
-      pointsReason: p?.points ? p.bodyReason : (p?.bodyReason ?? null),
-      bodyChars: p?.bodyChars ?? 0,
-      bodyVia: p?.bodyVia ?? null,
-    };
-  }).filter((it) => !it.dupOf);
-  const kept = items.filter((it) => it.product || !it.en || it.en.score >= 3);
-  const filtered = items.filter((it) => !it.product && it.en && it.en.score <= 2);
-  const productItems = kept.filter((it) => it.product);
-  const newsItems = kept.filter((it) => !it.product);
-
-  const must = newsItems.filter((it) => it.en)
-    .sort((a, b) => (b.en.score - a.en.score)
-      || ((isToday(b.date) ? 1 : 0) - (isToday(a.date) ? 1 : 0))
-      || ((b.date?.getTime() ?? 0) - (a.date?.getTime() ?? 0)))
-    .slice(0, 3);
-  const mustLinks = new Set(must.map((it) => it.link));
-
-  const card = (it) => `<div class="card">
-    <a href="${escapeHtml(it.link)}" target="_blank" rel="noopener">${escapeHtml(it.en.zh)}</a>
-    <span class="tag">${escapeHtml(it.en.tag)} · ${it.en.score} 分</span>
-    <p class="summary">${escapeHtml(it.en.summary)}</p>
-    <span class="meta">${[escapeHtml(it.source), isToday(it.date) ? '<span class="new">今天</span>' : escapeHtml(relDate(it.date))].filter(Boolean).join(' · ')}</span>
-    ${renderPoints(it)}
-    ${renderRelated(it)}
-  </div>`;
-
-  const mustHtml = must.length
-    ? `<section class="source"><h2>今日必读 <span class="count">按兴趣分排序</span></h2>${must.map(card).join('\n')}</section>`
-    : '';
-  const groups = groupOrderFor(newsItems)
-    .map((tag) => ({ tag, list: newsItems.filter((it) => !mustLinks.has(it.link) && (it.en?.tag ?? '其他') === tag) }))
-    .filter((g) => g.list.length)
-    .map((g) => `<section class="source"><h2>${escapeHtml(g.tag)} <span class="count">${g.list.length} 条</span></h2><ul>${g.list.map(renderAiItem).join('\n')}</ul></section>`)
-    .join('\n');
-  const productsHtml = renderProductSection(productItems);
-  const filteredHtml = filtered.length
-    ? `<details class="filtered"><summary>已按兴趣分过滤 ${filtered.length} 条低分条目（点击展开）</summary><ul>${filtered.map(renderAiItem).join('\n')}</ul></details>`
-    : '';
-  return `${failedNote}\n${mustHtml}\n${productsHtml}\n${groups}\n${filteredHtml}`;
 }
 
 // ---------- 分片读写与主流程 ----------
@@ -961,6 +832,10 @@ async function main() {
     }
   }
 
+  // 在入库闸门删除低分记录之前统计本次真实 AI 加工命中数，防止误标 activeModel: null 引发 09:30 误补跑
+  const newlyEnrichedCount = toEnrich.filter((it) => enriched?.has(it.link)).length;
+  const aiHealthy = Boolean(enriched && (toEnrich.length === 0 || newlyEnrichedCount > 0));
+
   // 三道入库闸门：分类分数门槛 + 低分不入库（记录被丢弃链接进冷却表，避免次日重复调 LLM）
   const newlyDroppedLinks = [];
   if (enriched) {
@@ -1035,9 +910,6 @@ async function main() {
     };
   });
 
-  const newlyEnrichedCount = toEnrich.filter((it) => enriched?.has(it.link)).length;
-  const aiHealthy = Boolean(enriched && (toEnrich.length === 0 || newlyEnrichedCount > 0));
-
   const shardOut = mergeIntoShards({
     prevShards: prev.prevShards,
     newItems: serializedItems,
@@ -1105,4 +977,4 @@ async function main() {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main();
 
-export { renderPoints, renderAiItem, renderAiPage, groupOrderFor, dedupeNews, withTimeout };
+export { dedupeNews, withTimeout };

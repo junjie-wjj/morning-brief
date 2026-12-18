@@ -22,9 +22,10 @@ const PROVIDER_MENU = [
   { key: "siliconflow", label: "硅基流动 SiliconFlow（国内直连，有免费模型）", needsKey: true },
   { key: "zhipu", label: "智谱清言 Zhipu（glm-4.5-flash 免费档）", needsKey: true },
   { key: "gemini", label: "Google Gemini（免费层额度高，原生 /v1beta 协议）", needsKey: true },
+  { key: "anthropic", label: "Anthropic Claude（原生 /messages 协议）", needsKey: true },
   { key: "kimi", label: "月之暗面 Kimi / Moonshot", needsKey: true },
   { key: "ollama", label: "本地 Ollama（完全免费离线，需先启动 Ollama）", needsKey: false },
-  { key: "custom", label: "自定义接口（OpenAI / Gemini / Anthropic 兼容中转站）", needsKey: true },
+  { key: "custom", label: "自定义接口（支持 4 大标准协议，本地网关可不填 Key）", needsKey: false },
 ];
 
 export function parseEnvFile(text) {
@@ -85,9 +86,18 @@ function isValidSchedule(str) {
 
 async function promptCustomDetails(rl, defaultProto = "openai", defaultBase = "", defaultModel = "") {
   const pRaw = (
-    await rl.question(`接口协议（1=OpenAI兼容 / 2=Gemini兼容 / 3=Anthropic兼容，回车默认 ${defaultProto}）: `)
+    await rl.question(`接口协议（1=OpenAI Chat / 2=OpenAI Responses / 3=Gemini / 4=Anthropic，回车默认 ${defaultProto}）: `)
   ).trim();
-  const protocol = pRaw === "2" ? "gemini" : pRaw === "3" ? "anthropic" : pRaw === "1" ? "openai" : defaultProto;
+  const protocol =
+    pRaw === "2"
+      ? "openai-responses"
+      : pRaw === "3"
+        ? "gemini"
+        : pRaw === "4"
+          ? "anthropic"
+          : pRaw === "1"
+            ? "openai"
+            : defaultProto;
 
   let baseUrl = defaultBase;
   while (true) {
@@ -122,7 +132,7 @@ async function runWizard() {
 
     let chosen = PROVIDER_MENU[0];
     while (true) {
-      const raw = (await rl.question("\n请输入序号 (1-8，直接回车默认选 1 DeepSeek): ")).trim();
+      const raw = (await rl.question(`\n请输入序号 (1-${PROVIDER_MENU.length}，直接回车默认选 1 DeepSeek): `)).trim();
       if (!raw) {
         chosen = PROVIDER_MENU[0];
         break;
@@ -149,10 +159,13 @@ async function runWizard() {
     }
 
     while (true) {
-      if (chosen.needsKey) {
-        const keyInput = (await rl.question(`请输入 ${preset.name} 的 API Key${apiKey ? "（直接回车沿用上次）" : ""}: `)).trim();
+      if (chosen.needsKey || chosen.key === "custom") {
+        const hint = chosen.needsKey
+          ? (apiKey ? "（直接回车沿用上次）" : "")
+          : "（本地无鉴权网关可直接回车留空）";
+        const keyInput = (await rl.question(`请输入 ${preset.name} 的 API Key${hint}: `)).trim();
         if (keyInput) apiKey = keyInput;
-        if (!apiKey) {
+        if (chosen.needsKey && !apiKey) {
           console.log("⚠️  API Key 不能为空，请重新粘贴。");
           continue;
         }
@@ -184,17 +197,26 @@ async function runWizard() {
         protocol = updated.protocol;
         baseUrl = updated.baseUrl;
         model = updated.model;
+      } else {
+        const nextModel = (await rl.question(`如需更换模型名称请输入（回车保持 ${model}）: `)).trim();
+        if (nextModel) model = nextModel;
       }
     }
 
-    // 可选：跨供应商备用 Key
-    let fallbackUpdates = {};
+    // 可选：跨供应商备用 Key（若选择不配，显式清空旧 .env 中的 LLM_FALLBACK_* 防误用残留）
+    let fallbackUpdates = {
+      LLM_FALLBACK_PROVIDER: "",
+      LLM_FALLBACK_PROTOCOL: "",
+      LLM_FALLBACK_API_KEY: "",
+      LLM_FALLBACK_BASE_URL: "",
+      LLM_FALLBACK_MODEL: "",
+    };
     const wantFallback = (await rl.question("是否顺手配置【备用 AI 供应商】以防主模型限流？(y/N): "))
       .trim()
       .toLowerCase();
     if (wantFallback === "y" || wantFallback === "yes") {
       PROVIDER_MENU.forEach((p, idx) => console.log(`  [${idx + 1}] ${p.label}`));
-      const fbIdx = Number((await rl.question("请选择备用供应商序号 (1-8): ")).trim());
+      const fbIdx = Number((await rl.question(`请选择备用供应商序号 (1-${PROVIDER_MENU.length}): `)).trim());
       if (Number.isInteger(fbIdx) && fbIdx >= 1 && fbIdx <= PROVIDER_MENU.length) {
         const fb = PROVIDER_MENU[fbIdx - 1];
         const fbPreset = LLM_PROVIDERS[fb.key] || LLM_PROVIDERS.custom;
