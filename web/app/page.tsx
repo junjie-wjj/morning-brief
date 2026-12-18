@@ -92,10 +92,13 @@ export default function Home() {
 
     const must = newsVisible.filter((it) => rankScore(it, filterCtx) >= 4).slice(0, 3);
     const mustLinks = new Set(must.map((it) => it.link));
-    const groups = groupOrderFor(newsVisible)
+    const UNTAGGED_LABEL = "待 AI 分类（原始抓取）";
+    const groupKeyOf = (it: BriefItem) => it.tag ?? (it.zh ? "其他" : UNTAGGED_LABEL);
+    const orderedTags = [...groupOrderFor(newsVisible), UNTAGGED_LABEL];
+    const groups = [...new Set(orderedTags)]
       .map((tag) => ({
         tag,
-        list: newsVisible.filter((it) => !mustLinks.has(it.link) && (it.tag ?? "其他") === tag),
+        list: newsVisible.filter((it) => !mustLinks.has(it.link) && groupKeyOf(it) === tag),
       }))
       .filter((g) => g.list.length > 0);
 

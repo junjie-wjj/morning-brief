@@ -193,6 +193,7 @@ function BrowserAiSection() {
     browserAiConfig ? resolveProtocol(browserAiConfig) : BROWSER_AI_PRESETS.openrouter.protocol,
   );
   const [apiKey, setApiKey] = useState(browserAiConfig?.apiKey ?? "");
+  const [showKey, setShowKey] = useState(false);
   const [baseUrl, setBaseUrl] = useState(browserAiConfig?.baseUrl ?? BROWSER_AI_PRESETS.openrouter.baseUrl);
   const [model, setModel] = useState(browserAiConfig?.model ?? BROWSER_AI_PRESETS.openrouter.model);
   const [notice, setNotice] = useState("");
@@ -259,6 +260,7 @@ function BrowserAiSection() {
     }
     setFetchingModels(true);
     setTestResult(null);
+    setModelList([]);
     try {
       const list = await fetchBrowserModels(draft, localMode);
       setModelList(list);
@@ -268,6 +270,7 @@ function BrowserAiSection() {
         setTestResult({ ok: true, text: `已拉取 ${list.length} 个可用模型，点击下方标签即可填入。` });
       }
     } catch (err) {
+      setModelList([]);
       setTestResult({ ok: false, text: err instanceof Error ? err.message : "拉取模型失败" });
     } finally {
       setFetchingModels(false);
@@ -333,19 +336,34 @@ function BrowserAiSection() {
 
         <p className="text-[11.5px] text-muted">{BROWSER_AI_PRESETS[provider].hint}</p>
 
-        <input
-          type="password"
-          value={apiKey}
-          onChange={(e) => setApiKey(e.target.value)}
-          placeholder="API Key（sk-... / AIza...，仅保存在本机浏览器）"
-          className="w-full rounded-xl border border-line bg-paper/40 px-3 py-2 text-sm text-ink focus:border-amber-400 focus:outline-none"
-        />
+        <div className="relative">
+          <input
+            type={showKey ? "text" : "password"}
+            value={apiKey}
+            onChange={(e) => setApiKey(e.target.value)}
+            placeholder="API Key（sk-... / AIza...，切换供应商后请核对是否换成对应的 Key）"
+            className="w-full rounded-xl border border-line bg-paper/40 py-2 pl-3 pr-16 text-sm text-ink focus:border-amber-400 focus:outline-none"
+          />
+          <button
+            type="button"
+            onClick={() => setShowKey((v) => !v)}
+            className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md px-2 py-0.5 text-[11px] text-muted hover:text-ink"
+          >
+            {showKey ? "隐藏" : "显示"}
+          </button>
+        </div>
 
         <div className="grid gap-2 sm:grid-cols-2">
           <input
             type="text"
             value={baseUrl}
-            onChange={(e) => setBaseUrl(e.target.value)}
+            onChange={(e) => {
+              const v = e.target.value;
+              setBaseUrl(v);
+              // 输入 /v1beta 自动切 Gemini 协议，减少填错协议导致 401/404
+              if (/\/v1beta(?:\/|$)/i.test(v) && !/\/openai/i.test(v)) setProtocol("gemini");
+              else if (/api\.anthropic\.com/i.test(v)) setProtocol("anthropic");
+            }}
             placeholder={AI_PROTOCOLS.find((p) => p.id === protocol)?.exampleUrl || "https://example.com/v1"}
             className="w-full rounded-xl border border-line bg-paper/40 px-3 py-2 text-xs text-ink focus:border-amber-400 focus:outline-none"
           />

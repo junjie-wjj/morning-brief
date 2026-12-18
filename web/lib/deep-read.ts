@@ -81,14 +81,16 @@ function buildBrowserAiRequest(
 
   if (protocol === "gemini") {
     const modelPath = cfg.model.startsWith("models/") ? cfg.model : `models/${cfg.model}`;
+    const key = cfg.apiKey.trim();
     const headers: Record<string, string> = { "Content-Type": "application/json" };
-    if (cfg.apiKey.trim()) headers["x-goog-api-key"] = cfg.apiKey.trim();
+    if (key) headers["x-goog-api-key"] = key;
     const body: Record<string, unknown> = {
       contents: userMsgs.map((m) => ({ role: "user", parts: [{ text: m.content }] })),
       generationConfig: { temperature, maxOutputTokens: maxTokens },
     };
     if (systemText) body.systemInstruction = { parts: [{ text: systemText }] };
-    return { url: `${baseUrl}/${modelPath}:generateContent`, headers, body, protocol };
+    const qs = key ? `?key=${encodeURIComponent(key)}` : "";
+    return { url: `${baseUrl}/${modelPath}:generateContent${qs}`, headers, body, protocol };
   }
 
   if (protocol === "anthropic") {
@@ -145,12 +147,14 @@ function extractBrowserAiText(json: Record<string, unknown>, protocol: AiProtoco
 }
 
 function diagnoseBrowserFetchError(err: unknown, status = 0, detail = ""): string {
-  if (status === 401) return "API Key 无效或已过期（HTTP 401）";
-  if (status === 402 || /balance|quota|insufficient|余额/i.test(detail)) return "余额不足或免费额度已用完（HTTP 402）";
-  if (status === 403) return "无权访问该模型或地区受限（HTTP 403）";
-  if (status === 404) return "接口地址、协议类型或模型 ID 不存在（HTTP 404），请确认 OpenAI / Gemini / Anthropic 协议是否选对";
-  if (status === 429) return "触发限流（HTTP 429），请稍后重试";
-  if (status >= 500) return `服务端临时故障（HTTP ${status}）`;
+  const snippet = detail.replace(/\s+/g, " ").trim().slice(0, 140);
+  const suffix = snippet ? `（服务端原文：${snippet}）` : "";
+  if (status === 401) return `API Key 无效、与当前协议不匹配或已过期（HTTP 401）${suffix}`;
+  if (status === 402 || /balance|quota|insufficient|余额/i.test(detail)) return `余额不足或免费额度已用完（HTTP 402）${suffix}`;
+  if (status === 403) return `无权访问该模型或地区受限（HTTP 403）${suffix}`;
+  if (status === 404) return `接口地址、协议类型或模型 ID 不存在（HTTP 404），请确认 OpenAI / Gemini / Anthropic 协议是否选对${suffix}`;
+  if (status === 429) return `触发限流（HTTP 429），请稍后重试${suffix}`;
+  if (status >= 500) return `服务端临时故障（HTTP ${status}）${suffix}`;
   const msg = err instanceof Error ? err.message : String(err ?? "");
   if (/timeout|abort/i.test(msg)) return "请求超时（15 秒），请检查网络或代理";
   if (/failed to fetch|networkerror|load failed/i.test(msg)) {
@@ -280,20 +284,25 @@ export async function fetchBrowserModels(cfg: BrowserAiConfig, localMode: boolea
 
   const baseUrl = cfg.baseUrl.trim().replace(/\/+$/, "");
   const protocol = resolveProtocol(cfg);
+  const key = cfg.apiKey.trim();
   const headers: Record<string, string> = {};
+  let modelsUrl = `${baseUrl}/models`;
   if (protocol === "gemini") {
-    if (cfg.apiKey.trim()) headers["x-goog-api-key"] = cfg.apiKey.trim();
+    if (key) {
+      headers["x-goog-api-key"] = key;
+      modelsUrl = `${baseUrl}/models?key=${encodeURIComponent(key)}`;
+    }
   } else if (protocol === "anthropic") {
     headers["anthropic-version"] = "2023-06-01";
     headers["anthropic-dangerous-direct-browser-access"] = "true";
-    if (cfg.apiKey.trim()) headers["x-api-key"] = cfg.apiKey.trim();
-  } else if (cfg.apiKey.trim()) {
-    headers.Authorization = `Bearer ${cfg.apiKey.trim()}`;
+    if (key) headers["x-api-key"] = key;
+  } else if (key) {
+    headers.Authorization = `Bearer ${key}`;
   }
 
   let res: Response;
   try {
-    res = await fetch(`${baseUrl}/models`, {
+    res = await fetch(modelsUrl, {
       method: "GET",
       headers,
       signal: AbortSignal.timeout(15_000),
