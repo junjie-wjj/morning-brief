@@ -14,8 +14,9 @@ import {
 import { fetchLatest, getCachedLatest } from "@/lib/data-client";
 import { translateBatchWithAi } from "@/lib/deep-read";
 import { groupOrderFor } from "@/lib/grouping";
-import { DEFAULT_SETTINGS, type BriefItem, type LatestPayload, type TitleLang } from "@/lib/types";
+import { DEFAULT_SETTINGS, type BriefItem, type HomeViewMode, type LatestPayload, type TitleLang } from "@/lib/types";
 import { useAppStore } from "./providers";
+import DailyDigestView from "./components/DailyDigestView";
 import ItemCard from "./components/ItemCard";
 import LocalRefreshBar from "./components/LocalRefreshBar";
 import MarkAllReadButton from "./components/MarkAllReadButton";
@@ -44,8 +45,29 @@ function greeting() {
   return "晚上好";
 }
 
+function formatIssueWithWeekday(issue: string | null): string {
+  if (!issue) return "全部条目";
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(issue)) return `${issue} 刊`;
+  const dt = new Date(`${issue}T08:00:00+08:00`);
+  const wd = ["星期日", "星期一", "星期二", "星期三", "星期四", "星期五", "星期六"][dt.getDay()] ?? "";
+  return `${issue.replace(/-/g, " · ")} ${wd}`;
+}
+
+function formatUpdatedFreshness(iso: string | undefined, hydrated: boolean): string {
+  if (!iso || !hydrated) return "";
+  const t = Date.parse(iso);
+  if (!Number.isFinite(t)) return "";
+  const mins = Math.max(0, Math.floor((Date.now() - t) / 60_000));
+  if (mins < 5) return "刚刚更新";
+  if (mins < 60) return `${mins} 分钟前更新`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `${hrs} 小时前更新`;
+  return "";
+}
+
 export default function Home() {
   const {
+    hydrated,
     state,
     filterCtx,
     dataVersion,
@@ -148,6 +170,8 @@ export default function Home() {
   const latestIssue = payload?.issue ?? null;
   const filtered = isHomeFiltered(settings);
   const titleLang = settings.titleLang ?? "zh";
+  const homeView: HomeViewMode = settings.homeView === "cards" ? "cards" : "digest";
+  const updatedFreshness = formatUpdatedFreshness(payload?.generatedAt, hydrated);
   const card = (it: BriefItem) => <ItemCard key={it.link} item={it} />;
 
   async function handleTranslateDegraded() {
@@ -191,9 +215,12 @@ export default function Home() {
       <section className="animate-rise rounded-3xl border border-amber-200/60 bg-gradient-to-b from-white via-white to-amber-50/45 px-5 py-4 shadow-soft sm:px-7 sm:py-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.2em] text-amber-700">
+            <p className="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-amber-700">
               <IconSun className="h-3.5 w-3.5" />
-              {latestIssue ? `${latestIssue.replace(/-/g, " · ")} 刊` : "全部条目"}
+              <span>{formatIssueWithWeekday(latestIssue)}</span>
+              {updatedFreshness ? (
+                <span className="font-normal tracking-normal text-muted">· {updatedFreshness}</span>
+              ) : null}
             </p>
             <h1 className="mt-1 font-serif text-2xl font-semibold tracking-tight text-ink sm:text-[1.85rem]">
               {greeting()}，这是今天的 AI 早餐。
@@ -201,6 +228,26 @@ export default function Home() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
+            {/* 一键切换「📑 精报目录（一屏速览）」与「📰 完整卡片」 */}
+            <div className="inline-flex overflow-hidden rounded-full border border-line bg-white" role="group" aria-label="视图模式">
+              {(
+                [
+                  { id: "digest", label: "📑 精报" },
+                  { id: "cards", label: "📰 卡片" },
+                ] as { id: HomeViewMode; label: string }[]
+              ).map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => saveSettings({ ...settings, homeView: opt.id })}
+                  className={`px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                    homeView === opt.id ? "bg-ink text-white" : "text-muted hover:text-ink"
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
             {/* 0 Token 秒切中/双/英标题语言 */}
             <div className="inline-flex overflow-hidden rounded-full border border-line bg-white" role="group" aria-label="标题语言">
               {(
@@ -333,63 +380,83 @@ export default function Home() {
         </div>
       ) : null}
 
-      {view.must.length > 0 && (
-        <section className="mt-7">
-          <header className="flex items-end justify-between">
-            <div className="flex items-center gap-2">
-              <IconSparkles className="h-4 w-4 text-amber-600" />
-              <h2 className="font-serif text-xl font-semibold tracking-tight text-ink">今日必读</h2>
-            </div>
-            <span className="text-[11px] text-muted">按兴趣分与你的本地反馈实时排序</span>
-          </header>
-          <div className="mt-3.5 grid auto-rows-min grid-cols-1 gap-4 md:grid-cols-3">
-            {view.must.map((it, i) => (
-              <ItemCard key={it.link} item={it} rank={i + 1} variant="featured" />
-            ))}
-          </div>
-        </section>
-      )}
-
-      {view.groups.map((g) => (
-        <section key={g.tag} className="mt-10">
-          <header className="flex items-end justify-between border-b border-line pb-2.5">
-            <h2 className="font-serif text-xl font-semibold tracking-tight text-ink">{g.tag}</h2>
-            <span className="text-[11px] text-muted">{g.list.length} 条</span>
-          </header>
-          {/* 桌面宽屏双列排布，控制单行中文长度，提升阅读舒适度 */}
-          <div className="mt-4 grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-2">
-            {g.list.map(card)}
-          </div>
-        </section>
-      ))}
-
-      {view.productGroups.length > 0 && (
-        <section className="mt-10">
-          <header className="flex items-end justify-between border-b border-line pb-2.5">
-            <div className="flex items-center gap-2">
-              <IconCpu className="h-4 w-4 text-indigo-600" />
-              <h2 className="font-serif text-xl font-semibold tracking-tight text-ink">产品追踪</h2>
-            </div>
-            <span className="text-[11px] text-muted">{view.productGroups.length} 个产品 · 第一手发布</span>
-          </header>
-          <div className="mt-4 grid auto-rows-min grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {view.productGroups.map((g) => (
-              <div key={g.name} className="min-w-0 rounded-2xl border border-line bg-white p-4 shadow-soft">
-                <div className="flex items-center justify-between gap-2">
-                  <h3 className="text-sm font-semibold tracking-tight text-ink">{g.name}</h3>
-                  <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-medium text-indigo-700">
-                    {g.list.length} 更新
-                  </span>
+      {homeView === "digest" ? (
+        <DailyDigestView
+          issue={latestIssue}
+          must={view.must}
+          groups={view.groups}
+          productGroups={view.productGroups}
+          onSwitchCards={() => saveSettings({ ...settings, homeView: "cards" })}
+        />
+      ) : (
+        <>
+          {view.must.length > 0 && (
+            <section className="mt-7">
+              <header className="flex items-end justify-between">
+                <div className="flex items-center gap-2">
+                  <IconSparkles className="h-4 w-4 text-amber-600" />
+                  <h2 className="font-serif text-xl font-semibold tracking-tight text-ink">今日必读</h2>
                 </div>
-                <div className="mt-1 divide-y divide-line/60">
-                  {g.list.slice(0, 3).map((it) => (
-                    <ItemCard key={it.link} item={it} variant="compact" />
-                  ))}
-                </div>
+                <span className="text-[11px] text-muted">按兴趣分与你的本地反馈实时排序</span>
+              </header>
+              <div className="mt-3.5 grid auto-rows-min grid-cols-1 gap-4 md:grid-cols-3">
+                {view.must.map((it, i) => (
+                  <ItemCard key={it.link} item={it} rank={i + 1} variant="featured" />
+                ))}
               </div>
-            ))}
-          </div>
-        </section>
+            </section>
+          )}
+
+          {view.groups.map((g) => (
+            <section key={g.tag} className="mt-10">
+              <header className="flex items-end justify-between border-b border-line pb-2.5">
+                <h2 className="font-serif text-xl font-semibold tracking-tight text-ink">{g.tag}</h2>
+                <span className="text-[11px] text-muted">{g.list.length} 条</span>
+              </header>
+              {/* 桌面宽屏双列排布，控制单行中文长度，提升阅读舒适度 */}
+              <div className="mt-4 grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-2">
+                {g.list.map(card)}
+              </div>
+            </section>
+          ))}
+
+          {view.productGroups.length > 0 && (
+            <section className="mt-10">
+              <header className="flex items-end justify-between border-b border-line pb-2.5">
+                <div className="flex items-center gap-2">
+                  <IconCpu className="h-4 w-4 text-indigo-600" />
+                  <h2 className="font-serif text-xl font-semibold tracking-tight text-ink">产品追踪</h2>
+                </div>
+                <span className="text-[11px] text-muted">{view.productGroups.length} 个产品 · 第一手发布</span>
+              </header>
+              <div
+                className={`mt-4 grid auto-rows-min grid-cols-1 gap-4 ${
+                  view.productGroups.length === 1
+                    ? "sm:grid-cols-1"
+                    : view.productGroups.length === 2
+                      ? "sm:grid-cols-2"
+                      : "sm:grid-cols-2 lg:grid-cols-3"
+                }`}
+              >
+                {view.productGroups.map((g) => (
+                  <div key={g.name} className="min-w-0 rounded-2xl border border-line bg-white p-4 shadow-soft">
+                    <div className="flex items-center justify-between gap-2">
+                      <h3 className="text-sm font-semibold tracking-tight text-ink">{g.name}</h3>
+                      <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-medium text-indigo-700">
+                        {g.list.length} 更新
+                      </span>
+                    </div>
+                    <div className="mt-1 divide-y divide-line/60">
+                      {g.list.slice(0, 3).map((it) => (
+                        <ItemCard key={it.link} item={it} variant="compact" />
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+        </>
       )}
 
       {view.lowScore.length > 0 && (

@@ -12,11 +12,10 @@ import { dropBlockedItems, dropLowScoreItems, dropByTagScoreRules } from './lib/
 import { buildDedupePrompt, applyDedupe, exactTitleGroups } from './lib/dedup.mjs';
 import { itemKey, applyEnrichResponse, CANONICAL_TAGS } from './lib/enrich.mjs';
 import {
-  splitIntoChunks, buildExtractPrompt, mergeExtracts, formatPoints,
-  buildReducePrompt, applyReduced,
+  buildExtractPrompt, mergeExtracts, formatPoints,
 } from './lib/extract.mjs';
 import {
-  fetchWithRetry, parseFeed, parseAnthropicSitemap, parseRedditJson, preRankAndCap, cleanXmlText,
+  fetchWithRetry, isValidFeedXml, mapGhRisingRepos, parseFeed, parseAnthropicSitemap, parseRedditJson, preRankAndCap, cleanXmlText,
 } from './lib/fetch-utils.mjs';
 import { resolveLlmChain, chatWithChain, parseLlmJson } from './lib/llm.mjs';
 import { parseFreeModels, diffFreeModels } from './lib/openrouter.mjs';
@@ -71,13 +70,14 @@ const POINTS_ENABLED = process.env.POINTS_ENABLED !== '0' && !process.argv.inclu
 const POINTS_MIN_SCORE = Number(process.env.POINTS_MIN_SCORE ?? 4);
 const POINTS_MAX_ITEMS = Number(process.env.POINTS_MAX_ITEMS ?? 3);
 const POINTS_CONCURRENCY = Number(process.env.POINTS_CONCURRENCY ?? 3);
-const POINTS_CHUNK_CHARS = Number(process.env.POINTS_CHUNK_CHARS ?? 2000);
-const POINTS_DEADLINE_MS = Number(process.env.POINTS_DEADLINE_MS ?? 10 * 60_000);
-const POINTS_ITEM_TIMEOUT_MS = Number(process.env.POINTS_ITEM_TIMEOUT_MS ?? 3 * 60_000);
-const PIPELINE_DEADLINE_MS = Number(process.env.PIPELINE_DEADLINE_MS ?? 25 * 60_000);
-const ENRICH_BATCH_TIMEOUT_MS = Number(process.env.ENRICH_BATCH_TIMEOUT_MS ?? 6 * 60_000);
-const DEDUPE_BATCH_TIMEOUT_MS = Number(process.env.DEDUPE_BATCH_TIMEOUT_MS ?? 6 * 60_000);
-const PRODUCT_CONCURRENCY = Number(process.env.PRODUCT_CONCURRENCY ?? 4);
+const POINTS_SINGLE_PASS_CHARS = Number(process.env.POINTS_SINGLE_PASS_CHARS ?? 12_000);
+const POINTS_DEADLINE_MS = Number(process.env.POINTS_DEADLINE_MS ?? 6 * 60_000);
+const POINTS_ITEM_TIMEOUT_MS = Number(process.env.POINTS_ITEM_TIMEOUT_MS ?? 90_000);
+const PIPELINE_DEADLINE_MS = Number(process.env.PIPELINE_DEADLINE_MS ?? 20 * 60_000);
+const ENRICH_BATCH_SIZE = Number(process.env.ENRICH_BATCH_SIZE ?? 20);
+const ENRICH_BATCH_TIMEOUT_MS = Number(process.env.ENRICH_BATCH_TIMEOUT_MS ?? 3 * 60_000);
+const DEDUPE_BATCH_TIMEOUT_MS = Number(process.env.DEDUPE_BATCH_TIMEOUT_MS ?? 3 * 60_000);
+const PRODUCT_CONCURRENCY = Number(process.env.PRODUCT_CONCURRENCY ?? 6);
 const SITE_DATA_DIR = process.env.SITE_DATA_DIR ?? 'docs/data';
 const PREV_DATA_DIR = process.env.PREV_DATA_DIR ?? SITE_DATA_DIR;
 const PREFERENCES_FILE = process.env.PREFERENCES_FILE ?? 'web/data/preferences.json';
@@ -104,12 +104,29 @@ function withTimeout(task, ms, label) {
 
 async function fetchRss(source) {
   const xml = await fetchWithRetry(source.url);
+  if (!isValidFeedXml(xml)) {
+    throw new Error('返回非 RSS 内容（疑似该源 RSS 已停摆或转为网页拦截）');
+  }
   let items = parseFeed(xml).filter((it) => withinDays(it.date, source.days ?? WINDOW_DAYS));
   if (source.titleFilter) {
     const re = new RegExp(source.titleFilter, 'i');
     items = items.filter((it) => re.test(it.title));
   }
   return items.slice(0, source.max ?? 12);
+}
+
+// GitHub 全网近 3 天新创建 AI 飙升开源项目（官方 Search API，0.5s 稳定返回）
+async function fetchGhRising(source) {
+  const days = source.days ?? 3;
+  const minStars = source.minStars ?? 50;
+  const sinceDate = new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10);
+  const q = `ai OR llm OR agent OR mcp created:>${sinceDate} stars:>=${minStars}`;
+  const raw = await fetchWithRetry(
+    `https://api.github.com/search/repositories?q=${encodeURIComponent(q)}&sort=stars&order=desc&per_page=15`,
+    { headers: { Accept: 'application/vnd.github+json' } },
+  );
+  const json = JSON.parse(raw);
+  return mapGhRisingRepos(json.items, { days, max: source.max ?? 8, minStars });
 }
 
 // 双通道 Anthropic 官方新闻：优先官方 sitemap.xml（不受网页 CSS 改版影响），失败时回退 HTML 解析
@@ -243,7 +260,7 @@ async function fetchGitHubReleases(source) {
 }
 
 // 拆语种搜索（修好中英混拼 0 命中 Bug）+ 可选 Tavily 免费直达原文搜索
-async function searchBilingualTerm(termCfg, { sourceName, days = 7, perChannelMax = 2 }) {
+async function searchBilingualTerm(termCfg, { sourceName, days = 1.5, perChannelMax = 2 }) {
   const enQuery = termCfg.en ?? termCfg.term ?? '';
   const zhQuery = termCfg.zh ?? termCfg.term ?? '';
   const re = termCfg.match ? new RegExp(termCfg.match, 'i') : null;
@@ -254,7 +271,7 @@ async function searchBilingualTerm(termCfg, { sourceName, days = 7, perChannelMa
   if (process.env.TAVILY_API_KEY?.trim()) {
     try {
       const q = enQuery || zhQuery;
-      const hits = await searchTavily(q, { days, maxResults: perChannelMax * 2 });
+      const hits = await searchTavily(q, { days: Math.max(1, Math.ceil(days)), maxResults: perChannelMax * 2 });
       out.push(...hits.filter(keep).slice(0, perChannelMax).map((it) => ({ ...it, source: sourceName })));
     } catch (err) {
       console.log(`  ⚠ Tavily 搜索「${termCfg.label ?? enQuery}」失败（${err.message}），回退免费通道`);
@@ -264,7 +281,7 @@ async function searchBilingualTerm(termCfg, { sourceName, days = 7, perChannelMa
   // 通道 2：纯英文关键词查 HN Algolia（彻底解决此前中英混拼永远返回 0 条的问题）
   if (enQuery) {
     try {
-      const since = Math.floor(Date.now() / 1000) - days * 86_400;
+      const since = Math.floor(Date.now() / 1000) - Math.round(days * 86_400);
       const json = JSON.parse(await fetchWithRetry(
         `https://hn.algolia.com/api/v1/search_by_date?query=${encodeURIComponent(enQuery)}` +
         `&tags=story&numericFilters=created_at_i%3E${since}&hitsPerPage=20`,
@@ -277,11 +294,11 @@ async function searchBilingualTerm(termCfg, { sourceName, days = 7, perChannelMa
     }
   }
 
-  // 通道 3：中文关键词查 Google 新闻 RSS（若 Tavily 尚未命中足够结果）
+  // 通道 3：中文关键词查 Google 新闻 RSS（强制 when:2d 收紧新鲜度并剔除 CSDN 等搬运水文）
   if (zhQuery && out.length < perChannelMax * 2) {
     try {
       const xml = await fetchWithRetry(
-        `https://news.google.com/rss/search?q=${encodeURIComponent(zhQuery)}&hl=zh-CN&gl=CN&ceid=CN:zh-Hans`,
+        `https://news.google.com/rss/search?q=${encodeURIComponent(`${zhQuery} when:2d`)}&hl=zh-CN&gl=CN&ceid=CN:zh-Hans`,
       );
       out.push(...mapNewsItems(parseFeed(xml), { days, max: 20 })
         .filter(keep).slice(0, perChannelMax)
@@ -297,7 +314,7 @@ async function searchBilingualTerm(termCfg, { sourceName, days = 7, perChannelMa
 async function fetchTopicSearch(source) {
   const terms = Array.isArray(source.terms) ? source.terms : [];
   const parts = await Promise.all(
-    terms.map((t) => searchBilingualTerm(t, { sourceName: source.name, days: source.days ?? 7, perChannelMax: 2 })),
+    terms.map((t) => searchBilingualTerm(t, { sourceName: source.name, days: source.days ?? WINDOW_DAYS, perChannelMax: 2 })),
   );
   return dedupeByLink(parts.flat())
     .sort((a, b) => (b.date?.getTime() ?? 0) - (a.date?.getTime() ?? 0))
@@ -413,6 +430,7 @@ async function fetchSource(source) {
       reddit: fetchReddit,
       'hf-papers': fetchHfPapers,
       'hn-ai': fetchHnAi,
+      'gh-rising': fetchGhRising,
       gh: fetchGitHubReleases,
       'gh-commits': fetchGhCommits,
       prefs: fetchTopicSearch,
@@ -423,7 +441,7 @@ async function fetchSource(source) {
     return { ...source, status: 'ok', items: await fetcher(source) };
   } catch (err) {
     let status = err?.cause?.code ?? err.message ?? '未知错误';
-    if (status === 'HTTP 403' && (source.type === 'gh' || source.type === 'gh-commits')) {
+    if (status === 'HTTP 403' && (source.type === 'gh' || source.type === 'gh-commits' || source.type === 'gh-rising')) {
       status = 'GitHub API 限流（建议配置 GITHUB_TOKEN）';
     } else if (status.startsWith('UND_ERR')) {
       status = '网络连接受限（GitHub Actions 环境或开启代理后恢复）';
@@ -456,7 +474,7 @@ async function chatWithFallback(messages, signalOrOpts) {
   return content;
 }
 
-async function enrichBatch(chunk, signal) {
+async function enrichBatch(chunk, signal, startOffset = 0) {
   const listing = JSON.stringify(chunk.map((it) => ({ k: itemKey(it.link), src: it.source, title: it.title })));
   const content = await chatWithFallback([
     { role: 'system', content: SYSTEM_EDITOR },
@@ -476,7 +494,7 @@ async function enrichBatch(chunk, signal) {
 条目：${listing}
 
 只输出 JSON，格式：{"items":[{"k":"原样的k","zh":"...","s":"...","tag":"模型发布","score":3},...]}，k 必须原样复制对应条目的 k，不要输出任何其他文字。` },
-  ], signal);
+  ], { signal, startOffset });
   const parsed = parseLlmJson(content);
   return applyEnrichResponse(parsed, chunk);
 }
@@ -484,17 +502,35 @@ async function enrichBatch(chunk, signal) {
 async function enrichWithLLM(items, deadline = Infinity, preEnriched = new Map()) {
   const merged = new Map(preEnriched);
   const failed = [];
-  for (let i = 0; i < items.length; i += 35) {
+  const chunks = [];
+  for (let i = 0; i < items.length; i += ENRICH_BATCH_SIZE) {
+    chunks.push(items.slice(i, i + ENRICH_BATCH_SIZE));
+  }
+  // 有界并发：多供应商时错峰分流（最高 3 并发），单免费档保持 2 并发兼顾吞吐与防 429
+  const distinctProviders = new Set(LLM_CHAIN.map((e) => `${e.provider}|${e.baseUrl}`)).size;
+  const concurrency = Math.max(1, Number(process.env.LLM_ENRICH_CONCURRENCY ?? (distinctProviders >= 2 ? Math.min(3, distinctProviders) : 2)));
+
+  for (let i = 0; i < chunks.length; i += concurrency) {
     if (Date.now() > deadline) {
-      console.warn(`⚠ AI 加工达到总时长上限，剩余 ${items.length - i} 条本次未加工`);
+      console.warn(`⚠ AI 加工达到总时长上限，剩余 ${chunks.length - i} 批本次未加工`);
       break;
     }
-    const chunk = items.slice(i, i + 35);
-    try {
-      const part = await withTimeout((sig) => enrichBatch(chunk, sig), ENRICH_BATCH_TIMEOUT_MS, 'AI 加工单批');
-      for (const [k, v] of part) merged.set(k, v);
-    } catch (err) {
-      failed.push(err);
+    const wave = chunks.slice(i, i + concurrency);
+    const settled = await Promise.allSettled(
+      wave.map((chunk, idx) =>
+        withTimeout(
+          (sig) => enrichBatch(chunk, sig, distinctProviders >= 2 ? i + idx : 0),
+          ENRICH_BATCH_TIMEOUT_MS,
+          'AI 加工单批',
+        ),
+      ),
+    );
+    for (const r of settled) {
+      if (r.status === 'fulfilled') {
+        for (const [k, v] of r.value) merged.set(k, v);
+      } else {
+        failed.push(r.reason);
+      }
     }
   }
   if (!merged.size) throw (failed[0] ?? new Error('模型未返回有效条目'));
@@ -560,53 +596,26 @@ async function dedupeNews(items, enriched, chatFn = chatWithFallback, deadline =
   return [...deduped, ...products];
 }
 
-// ---------- 原文精简版（Readability 抽取 → 分段抽取 → 二次压缩） ----------
-
-async function extractChunk(chunk, meta, signal) {
-  const content = await chatWithFallback([
-    { role: 'system', content: SYSTEM_EDITOR },
-    { role: 'user', content: buildExtractPrompt(chunk, meta) },
-  ], signal);
-  return parseLlmJson(content);
-}
+// ---------- 原文精简版（Readability 抽取 → Single-Pass 单次直出，告别旧时代 4K 串行切段） ----------
 
 async function buildPoints(item, signal) {
   const art = await fetchArticleBody(item.link);
   if (!art.body) return { points: '', bodyChars: 0, bodyVia: null, bodyReason: art.reason };
 
   const body = trimBoilerplate(art.body);
-  const chunks = splitIntoChunks(body, POINTS_CHUNK_CHARS);
-  const parts = [];
-  for (let i = 0; i < chunks.length; i++) {
-    if (signal?.aborted) throw (signal.reason ?? new Error('已超时中止'));
-    try {
-      parts.push(await extractChunk(chunks[i], {
-        index: i + 1, total: chunks.length, title: item.title,
-      }, signal));
-    } catch { /* 单段失败不拖垮整条 */ }
-  }
+  const clipped = body.slice(0, POINTS_SINGLE_PASS_CHARS);
+  if (signal?.aborted) throw (signal.reason ?? new Error('已超时中止'));
 
-  let merged = mergeExtracts(parts);
-  let reduced = false;
-  if (chunks.length > 1 && merged.facts.length > 0 && !signal?.aborted) {
-    try {
-      const content = await chatWithFallback([
-        { role: 'system', content: SYSTEM_EDITOR },
-        { role: 'user', content: buildReducePrompt(merged, { title: item.title }) },
-      ], signal);
-      merged = applyReduced(merged, parseLlmJson(content));
-      reduced = true;
-    } catch { /* 压缩失败保留未压缩要点 */ }
-  }
-
+  const content = await chatWithFallback([
+    { role: 'system', content: SYSTEM_EDITOR },
+    { role: 'user', content: buildExtractPrompt(clipped, { index: 1, total: 1, title: item.title }) },
+  ], { signal, maxTokens: 1100 });
+  const merged = mergeExtracts([parseLlmJson(content)]);
   return {
     points: formatPoints(merged),
     bodyChars: body.length,
     bodyVia: art.via,
-    bodyReason: [
-      parts.length < chunks.length ? `${parts.length}/${chunks.length} 段抽取成功` : '',
-      reduced ? '' : (chunks.length > 1 ? '未压缩（二次压缩失败，保留完整要点）' : ''),
-    ].filter(Boolean).join('；') || null,
+    bodyReason: body.length > POINTS_SINGLE_PASS_CHARS ? `已提炼前 ${POINTS_SINGLE_PASS_CHARS} 字核心正文` : null,
   };
 }
 
@@ -717,7 +726,7 @@ async function main() {
       type: 'prefs',
       terms: prefTerms,
       max: 10,
-      days: 7,
+      days: WINDOW_DAYS,
     });
   }
 
@@ -734,7 +743,7 @@ async function main() {
         match: kw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'),
       })),
       max: 10,
-      days: 7,
+      days: WINDOW_DAYS,
     });
   }
 
@@ -746,7 +755,7 @@ async function main() {
       type: 'prefs',
       terms: activeTerms,
       max: 12,
-      days: 7,
+      days: WINDOW_DAYS,
     });
   }
 
@@ -877,19 +886,10 @@ async function main() {
     }
   }
 
-  // Top 3 原文精简版（Readability + 分段抽取）
-  let pointsMap = new Map(reusedPoints);
-  if (enriched && LLM_CHAIN.length && POINTS_ENABLED && Date.now() < pipelineDeadline) {
-    try {
-      pointsMap = await buildAllPoints(flat, pipelineDeadline, reusedPoints);
-    } catch (err) {
-      console.warn(`⚠ 原文精简版整体失败（${err.message}）`);
-    }
-  }
-
+  // Top 3 原文精简版（Single-Pass 并发）与 AI 周报点评并行执行，把尾延迟压缩到极致
   const nowIso = new Date().toISOString();
-  const serializedItems = flat.map((it) => {
-    const p = pointsMap.get(it.link);
+  const buildDraftSerialized = (pMap) => flat.map((it) => {
+    const p = pMap.get(it.link);
     return {
       link: it.link,
       date: it.date ? it.date.toISOString() : null,
@@ -909,6 +909,32 @@ async function main() {
       related: it.related ?? null,
     };
   });
+
+  // 预先用历史+本期（不含新精简版）算出一份周报提示词，与 Top 3 精简版同时并发调用 AI
+  const preMonthly = [];
+  for (const list of prev.prevShards.values()) preMonthly.push(...list);
+  const preWeeklyBase = buildWeeklyDigest([...preMonthly, ...buildDraftSerialized(reusedPoints)], { generatedAt: nowIso });
+
+  const pointsTask = (enriched && LLM_CHAIN.length && POINTS_ENABLED && Date.now() < pipelineDeadline)
+    ? buildAllPoints(flat, pipelineDeadline, reusedPoints).catch((err) => {
+      console.warn(`⚠ 原文精简版整体失败（${err.message}）`);
+      return new Map(reusedPoints);
+    })
+    : Promise.resolve(new Map(reusedPoints));
+
+  const weeklyEditorialTask = (LLM_CHAIN.length && Date.now() < pipelineDeadline && preWeeklyBase.highlights.length >= 3)
+    ? withTimeout(
+      (signal) => chatWithFallback([{ role: 'user', content: buildWeeklyPrompt(preWeeklyBase) }], { signal, maxTokens: 600 }),
+      45_000,
+      '周报 AI 点评',
+    ).then((raw) => parseLlmJson(raw)).catch((err) => {
+      console.warn(`⚠ 周报 AI 点评降级为统计摘要（${err.message}）`);
+      return null;
+    })
+    : Promise.resolve(null);
+
+  const [pointsMap, aiEditorial] = await Promise.all([pointsTask, weeklyEditorialTask]);
+  const serializedItems = buildDraftSerialized(pointsMap);
 
   const shardOut = mergeIntoShards({
     prevShards: prev.prevShards,
@@ -931,25 +957,11 @@ async function main() {
   });
   writeShardOutputs(SITE_DATA_DIR, shardOut);
 
-  // 生成 AI 趋势周报（weekly.json）与中文精选 RSS 2.0（feed.xml）
+  // 写出 AI 趋势周报（weekly.json）与中文精选 RSS 2.0（feed.xml）
   try {
     const allMonthlyItems = [];
     for (const list of shardOut.monthlyShards.values()) allMonthlyItems.push(...list);
-    let baseWeekly = buildWeeklyDigest(allMonthlyItems, { generatedAt: nowIso });
-    let aiEditorial = null;
-    if (LLM_CHAIN.length && Date.now() < pipelineDeadline && baseWeekly.highlights.length >= 3) {
-      try {
-        const weeklyRaw = await withTimeout(
-          (signal) => chatWithFallback([{ role: 'user', content: buildWeeklyPrompt(baseWeekly) }], { signal, maxTokens: 600 }),
-          45_000,
-          '周报 AI 点评',
-        );
-        aiEditorial = parseLlmJson(weeklyRaw);
-      } catch (err) {
-        console.warn(`⚠ 周报 AI 点评降级为统计摘要（${err.message}）`);
-      }
-    }
-    const weeklyJson = aiEditorial ? buildWeeklyDigest(allMonthlyItems, { generatedAt: nowIso, aiEditorial }) : baseWeekly;
+    const weeklyJson = buildWeeklyDigest(allMonthlyItems, { generatedAt: nowIso, aiEditorial });
     writeAtomic(path.join(SITE_DATA_DIR, 'weekly.json'), JSON.stringify(weeklyJson));
     const rssXml = renderRssFeed(allMonthlyItems, {
       siteUrl: process.env.SITE_URL || 'https://junjie-wjj.github.io/morning-brief/',

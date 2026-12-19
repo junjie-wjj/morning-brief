@@ -28,7 +28,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="zh-CN" className="h-full antialiased" suppressHydrationWarning>
       <head>
-        <link rel="preload" href={withBase("/data/latest.json")} as="fetch" />
+        <link rel="preload" href={withBase("/data/latest.json")} as="fetch" crossOrigin="anonymous" />
         <link rel="alternate" type="application/rss+xml" title="信息早餐 · AI 每日精选简报" href={withBase("/data/feed.xml")} />
         <script dangerouslySetInnerHTML={{ __html: PRELOAD_SCRIPT }} />
       </head>

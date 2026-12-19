@@ -19,10 +19,15 @@ on:
         description: '仅重构建静态界面（复用已有数据，不抓新闻、不调 LLM）'
         type: boolean
         default: false
+      reset_history:
+        description: '清零全部旧历史分片，从本期重新干净起跑（谨慎勾选）'
+        type: boolean
+        default: false
   push:
     branches: [main]
     paths:
       - 'web/**'
+      - 'lib/ai-protocol.mjs'
       - '.github/workflows/daily.yml'
 
 permissions:
@@ -30,9 +35,10 @@ permissions:
   pages: write
   id-token: write
 
+# 严禁半路取消正在运行的抓取任务（让后来的定时任务排队等待）
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   build:
@@ -46,14 +52,13 @@ jobs:
           cache: npm
           cache-dependency-path: web/package-lock.json
 
-      - name: 安装管线轻量依赖（Readability 正文抽取）
-        run: npm ci
-
-      - name: 拉取历史数据分片（data-store 保留 30 天滚动历史，首次 Fork 自动跳过）
+      - name: 拉取历史数据分片（data-store 保留 30 天滚动历史，首次或清库跳过）
         shell: bash
         run: |
           mkdir -p prev-data
-          if git fetch origin data-store --depth=30 2>/dev/null; then
+          if [[ "${{ github.event_name }}" == "workflow_dispatch" && "${{ inputs.reset_history }}" == "true" ]]; then
+            echo "🧹 已勾选 reset_history：跳过拉取旧历史，将从本期全新干净起跑"
+          elif git fetch origin data-store --depth=30 2>/dev/null; then
             git archive FETCH_HEAD | tar -x -C prev-data
             echo "✓ 已恢复历史分片"
           else
@@ -83,6 +88,10 @@ jobs:
             echo "deploy=true" >> "$GITHUB_OUTPUT"
           fi
 
+      - name: 安装管线轻量依赖（Readability 正文抽取）
+        if: steps.mode.outputs.scrape == 'true'
+        run: npm ci
+
       - name: 拉取站长私有 Gist 偏好（可选，未配置自动跳过）
         if: steps.mode.outputs.scrape == 'true'
         continue-on-error: true
@@ -104,11 +113,12 @@ jobs:
             echo "site_url=https://${GITHUB_REPOSITORY_OWNER}.github.io/${REPO_NAME}/" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: 运行高可靠增量抓取与跨供应商 AI 加工管线
+      - name: 运行极速并发增量抓取与多供应商 AI 加工管线
         if: steps.mode.outputs.scrape == 'true'
         run: node brief.mjs
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          LLM_ENDPOINTS_JSON: ${{ secrets.LLM_ENDPOINTS_JSON }}
           LLM_PROVIDER: ${{ secrets.LLM_PROVIDER }}
           LLM_PROTOCOL: ${{ secrets.LLM_PROTOCOL }}
           LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
@@ -131,14 +141,16 @@ jobs:
         if: steps.mode.outputs.scrape == 'true'
         shell: bash
         run: |
+          RESET_MODE="${{ inputs.reset_history }}"
           node -e '
             const fs = require("fs");
+            const reset = process.env.RESET_MODE === "true";
             const prevTotal = fs.existsSync("prev-data/manifest.json")
               ? JSON.parse(fs.readFileSync("prev-data/manifest.json", "utf8")).totalItems || 0
               : 0;
             const nextTotal = JSON.parse(fs.readFileSync("site-data/manifest.json", "utf8")).totalItems || 0;
-            console.log(`数据防缩水检查：上次 ${prevTotal} 条 → 本次 ${nextTotal} 条`);
-            if (prevTotal >= 50 && nextTotal < Math.floor(prevTotal * 0.8)) {
+            console.log(`数据防缩水检查：上次 ${prevTotal} 条 → 本次 ${nextTotal} 条${reset ? "（已开启清库重跑）" : ""}`);
+            if (!reset && prevTotal >= 50 && nextTotal < Math.floor(prevTotal * 0.8)) {
               console.error(`✗ 触发防缩水熔断：条目数异常骤降（${prevTotal} → ${nextTotal}），中止推送以保护历史数据！`);
               process.exit(1);
             }
@@ -146,7 +158,7 @@ jobs:
           git config --global user.name "github-actions[bot]"
           git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
           DATA_WORK=$(mktemp -d)
-          if git clone --branch data-store --depth=30 "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "$DATA_WORK" 2>/dev/null; then
+          if [[ "$RESET_MODE" != "true" ]] && git clone --branch data-store --depth=30 "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "$DATA_WORK" 2>/dev/null; then
             find "$DATA_WORK" -mindepth 1 -maxdepth 1 ! -name '.git' -exec rm -rf {} +
           else
             git init -b data-store "$DATA_WORK"
@@ -157,15 +169,68 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
           if ! git diff --cached --quiet; then
-            git commit -m "data: update shards $(date -u +%Y-%m-%d)"
-            git push "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" data-store:data-store
+            if [[ "$RESET_MODE" == "true" ]]; then
+              git commit -m "data: reset shards clean start $(date -u +%Y-%m-%d)"
+              git push --force "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" data-store:data-store
+            else
+              git commit -m "data: update shards $(date -u +%Y-%m-%d)"
+              git push "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" data-store:data-store
+            fi
           else
             echo "ℹ 数据无变化，跳过推送"
           fi
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RESET_MODE: ${{ inputs.reset_history }}
 
-      - name: 准备前端静态数据
+      - name: 动静分离检查静态前端外壳（未改前端代码时 0 秒跳过 next build！）
+        id: shell
+        if: steps.mode.outputs.deploy == 'true'
+        shell: bash
+        run: |
+          WEB_HASH=$(printf '%s|%s|%s' \
+            "$(git rev-parse HEAD:web)" \
+            "$(git rev-parse HEAD:lib/ai-protocol.mjs)" \
+            "${{ steps.site.outputs.base_path }}" | sha256sum | cut -d' ' -f1)
+          echo "hash=$WEB_HASH" >> "$GITHUB_OUTPUT"
+          FORCE_BUILD="false"
+          if [[ "${{ github.event_name }}" == "push" || "${{ inputs.ui_only }}" == "true" ]]; then
+            FORCE_BUILD="true"
+          fi
+          if [[ "$FORCE_BUILD" == "false" ]] && git fetch origin web-shell --depth=1 2>/dev/null; then
+            rm -rf web/out
+            mkdir -p web/out
+            git archive FETCH_HEAD | tar -x -C web/out
+            CACHED_HASH=$(cat web/out/.shell-hash 2>/dev/null || echo "")
+            if [[ "$CACHED_HASH" == "$WEB_HASH" && -f "web/out/index.html" ]]; then
+              echo "hit=true" >> "$GITHUB_OUTPUT"
+              echo "⚡ 命中静态前端外壳缓存（hash ${WEB_HASH:0:12}），跳过 55 秒 next build！"
+              exit 0
+            fi
+          fi
+          echo "hit=false" >> "$GITHUB_OUTPUT"
+          echo "ℹ 需要构建纯静态前端外壳（hash ${WEB_HASH:0:12}）"
+
+      - name: 构建纯静态前端并刷新 web-shell 缓存
+        if: steps.mode.outputs.deploy == 'true' && steps.shell.outputs.hit != 'true'
+        shell: bash
+        run: |
+          (cd web && npm ci && NEXT_PUBLIC_BASE_PATH="${{ steps.site.outputs.base_path }}" npm run build)
+          printf '%s' "${{ steps.shell.outputs.hash }}" > web/out/.shell-hash
+          SHELL_WORK=$(mktemp -d)
+          cp -r web/out/. "$SHELL_WORK/"
+          rm -rf "$SHELL_WORK/data"
+          cd "$SHELL_WORK"
+          git init -b web-shell
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "shell: build ${GITHUB_SHA:0:7}"
+          git push --force "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" web-shell:web-shell || true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: 注入最新数据分片到静态产物（纯复制，0 秒完成）
         if: steps.mode.outputs.deploy == 'true'
         shell: bash
         run: |
@@ -173,21 +238,13 @@ jobs:
           if [[ "${{ steps.mode.outputs.scrape }}" != "true" ]]; then
             SRC_DIR="prev-data"
           fi
-          rm -rf web/public/data
-          mkdir -p web/public/data/issues
-          cp "$SRC_DIR/manifest.json" web/public/data/
-          cp "$SRC_DIR/latest.json" web/public/data/
-          cp "$SRC_DIR/weekly.json" web/public/data/ 2>/dev/null || true
-          cp "$SRC_DIR/feed.xml" web/public/data/ 2>/dev/null || true
-          cp "$SRC_DIR"/issues/*.json web/public/data/issues/ 2>/dev/null || true
-
-      - name: 构建纯静态前端（自动适配当前仓库名子路径）
-        if: steps.mode.outputs.deploy == 'true'
-        working-directory: web
-        shell: bash
-        run: |
-          npm ci
-          NEXT_PUBLIC_BASE_PATH="${{ steps.site.outputs.base_path }}" npm run build
+          rm -rf web/out/data
+          mkdir -p web/out/data/issues
+          cp "$SRC_DIR/manifest.json" web/out/data/
+          cp "$SRC_DIR/latest.json" web/out/data/
+          cp "$SRC_DIR/weekly.json" web/out/data/ 2>/dev/null || true
+          cp "$SRC_DIR/feed.xml" web/out/data/ 2>/dev/null || true
+          cp "$SRC_DIR"/issues/*.json web/out/data/issues/ 2>/dev/null || true
 
       - name: 上传 Pages 产物
         if: steps.mode.outputs.deploy == 'true'

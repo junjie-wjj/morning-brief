@@ -3,6 +3,7 @@
 export type ItemStatus = "unread" | "read" | "later";
 export type Verdict = "up" | "down";
 export type TitleLang = "zh" | "bilingual" | "en";
+export type HomeViewMode = "digest" | "cards";
 export type AiProtocol = "openai" | "openai-responses" | "gemini" | "anthropic";
 
 export const WATCH_TOPICS = [
@@ -125,6 +126,7 @@ export interface Settings {
   dropLowScore: boolean;
   watchTopics: string[] | null;
   titleLang?: TitleLang;
+  homeView?: HomeViewMode;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -140,6 +142,7 @@ export const DEFAULT_SETTINGS: Settings = {
   dropLowScore: false,
   watchTopics: null,
   titleLang: "zh",
+  homeView: "digest",
 };
 
 export interface FeedbackEntry {
@@ -196,6 +199,8 @@ export interface BrowserAiConfig {
   baseUrl: string;
   model: string;
 }
+
+export type BrowserAiProfiles = Partial<Record<BrowserAiConfig["provider"], BrowserAiConfig>>;
 
 export interface DeepReadEntry {
   points: string;

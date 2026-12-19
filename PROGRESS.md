@@ -1211,3 +1211,23 @@ items 表建 idx_issue / idx_dup / idx_date 三个索引（云端已建 + initSc
    - 本地模式：`providers.tsx` 启动握手不再无条件覆盖 `local-data/preferences.json`（防无痕窗清空本机偏好）；`verifyLocalWriteRequest` 新增本机回环 `Host` 白名单防 **DNS Rebinding**；`local-server.mjs` 修复 `PREFERRED_PORT` 非数字回退并对精读/补译绑定 `res.on("close")` 中断与缩短重试；
    - 管线与前端：`brief.mjs` 修正 `fetchHnAi` 非法时间戳保护、`dedupeNews` 全批失败标 `dedupOk=false`、`newlyEnrichedCount` 改在入库闸门删除前统计；`shards.mjs` `zeroStreak` 按自然日去重不误累加；`weekly.mjs` 严格过滤字符串并修正 `aiGenerated` 判定；`LocalRefreshBar` 校验 `res.ok`；`ArchivePage` 切月不再闪旧月并加竞态锁；`LaterPage` 响应 `dataVersion` 强制刷新；首页一键补译按 20 条/批增量落盘（中途限流已译不丢）；`sw.js` 离线带参导航回退 `url.pathname` 且全部 `cache.put` 加 `.catch()`。
 4. **验收**：`npm test` **144/144 全部通过**（删除退役 `render.test.mjs` 9 条旧测 + 新增 v2.0.3 专项回归）；`npx tsc --noEmit` 0 错误、`npm run lint` 0 警告、`next build` 9/9 页面干净导出；`morning-brief-local.zip`（**1.90 MB**）+ 实机 E2E（含 DNS Rebinding `403`、CSRF `415/403`、IPv4/IPv6 SSRF 与全部页面/数据 `200`）100% 通过。
+
+## V2.0.4 云端 10 倍提速引擎 + 纯净今日日报 + 每日精报视图 + 单 Secret 管 N 套 Key（2026-12-19）
+
+基于 `#92` 真实逐秒耗时账本（总耗时 502s，其中 `brief.mjs` 占 431s、`next build` 占 55s）与 14+ 信源现场实测结果，从第一性原理落地 5 大提速手术刀与 7 项产品体验升级：
+
+1. **云端 5 大提速改造**：
+   - **端点熔断器（Circuit Breaker）**（`lib/llm.mjs`）：坏/限流端点进入 5 分钟冷却，后续请求 0ms 直接跳过直奔健康端点；多端点存在时单次退避缩短为 `2s`，砍掉每次调用重撞 24 秒墙的 ~240s 无效空等；
+   - **原文精简版 Single-Pass 并发直出**（`brief.mjs`）：告别旧时代 2,000 字串行切段 + 二次压缩（15 次串行调用 → Top 3 单次并发 3 路直出），省 100–130s；
+   - **并发批量加工 + 尾延迟并行**（`brief.mjs`）：翻译改每批 20 条 + 2–3 路有界并发（多供应商自动轮询分流），Top 3 精简版与周报 AI 点评 `Promise.all` 并行执行；
+   - **动静彻底分离（`web-shell` 静态壳复用）**（`.github/workflows/daily.yml`）：未改 `web/**` 与 `lib/ai-protocol.mjs` 时直接复用缓存的静态前端外壳，0 秒跳过 55s `npm ci + next build`；
+   - **单 Secret 管 N 套容灾**（`LLM_ENDPOINTS_JSON`）：1 个环境变量即可配置任意多套跨供应商容灾链，向后 100% 兼容原有 `LLM_API_KEY` / `LLM_FALLBACK_*`。
+2. **纯粹今日日报 + 黄金满绿信源**：
+   - 时间窗收紧为 **36 小时滚动今日窗**（官博 48h、产品追踪 3 天），Google News 加 `when:2d` 并屏蔽 CSDN/博客园/简书/搜狐/百家号等搬运水文；
+   - 淘汰实测失效源（`r/LocalLLaMA` 403/登录墙、`机器之心` 停摆变 HTML 壳）与偏水论坛（`V2EX`），新增 4 个现场实测满绿源：**Google AI 官方博客**、**GitHub AI 飙升新项目（官方 API）**、**The Verge AI**、**MIT 科技评论 AI**；
+   - `fetchRss` 接入 `isValidFeedXml` 拦住假 RSS HTML 壳；`lib/dedup.mjs` 升级精确词袋集合预合并，0ms 合并换词序重帖。
+3. **首页「📑 每日精报」一屏速览 + 视觉微调 + 多供应商独立档案**：
+   - 新增 [DailyDigestView.tsx](web/app/components/DailyDigestView.tsx)（默认首页视图，一键切换「精报 / 卡片」并记忆偏好）：按板块分卡 + `01/02/03` 编号清单，20 秒一屏扫完今日全貌，点任意行滑出精读抽屉，支持「📋 一键复制日报」；
+   - 卡片瘦身（精读按钮收进底栏）、人性化相对时间（`刚刚`/`今天 HH:mm`/`昨晚 HH:mm`）、Hero 星期几与更新新鲜度、导航「稍后读」数字角标、产品追踪自适应列数、preload `crossOrigin` 补齐；
+   - [BrowserAiSection.tsx](web/app/components/BrowserAiSection.tsx) 升级为按供应商独立记忆多套配置档案（不串台、切回不重输）、顶部常驻「✅ 当前已启用」状态条、已配绿点 `●`、以及「📋 导出为云端 `LLM_ENDPOINTS_JSON` Secret」一键复制；
+   - `daily.yml` 修复 `concurrency.cancel-in-progress: false`（杜绝定时任务半路顶掉手动抓取）并新增 `reset_history` 清库重跑开关。

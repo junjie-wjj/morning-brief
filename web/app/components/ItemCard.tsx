@@ -30,19 +30,48 @@ function tagTone(tag: string) {
   return TAG_TONES[tag] ?? "border-stone-200 bg-stone-100 text-stone-600";
 }
 
-const BEIJING_DATE = new Intl.DateTimeFormat("en-US", {
+const BEIJING_PARTS = new Intl.DateTimeFormat("en-US", {
   timeZone: "Asia/Shanghai",
+  year: "numeric",
   month: "2-digit",
   day: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
 });
 
-function formatDate(iso: string) {
+function getBeijingParts(d: Date) {
+  const map: Record<string, string> = {};
+  for (const p of BEIJING_PARTS.formatToParts(d)) map[p.type] = p.value;
+  return map;
+}
+
+function formatDate(iso: string, hydrated: boolean): { label: string; full: string } {
   const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "";
-  const parts = BEIJING_DATE.formatToParts(d);
-  const month = parts.find((p) => p.type === "month")?.value;
-  const day = parts.find((p) => p.type === "day")?.value;
-  return month && day ? `${month}.${day}` : "";
+  if (Number.isNaN(d.getTime())) return { label: "", full: "" };
+  const p = getBeijingParts(d);
+  const mmdd = p.month && p.day ? `${p.month}.${p.day}` : "";
+  const hhmm = p.hour && p.minute ? `${p.hour}:${p.minute}` : "";
+  const full = p.year && mmdd ? `${p.year}-${p.month}-${p.day} ${hhmm} 北京时间` : mmdd;
+  if (!hydrated) return { label: mmdd, full };
+
+  const diffMs = Date.now() - d.getTime();
+  if (diffMs >= 0 && diffMs < 60 * 60_000) return { label: "刚刚", full };
+  if (diffMs >= 0 && diffMs < 6 * 3600_000) return { label: `${Math.floor(diffMs / 3600_000)} 小时前`, full };
+
+  const nowP = getBeijingParts(new Date());
+  const itemDayKey = `${p.year}-${p.month}-${p.day}`;
+  const todayKey = `${nowP.year}-${nowP.month}-${nowP.day}`;
+  if (itemDayKey === todayKey) return { label: hhmm ? `今天 ${hhmm}` : "今天", full };
+
+  const yestP = getBeijingParts(new Date(Date.now() - 86_400_000));
+  const yestKey = `${yestP.year}-${yestP.month}-${yestP.day}`;
+  if (itemDayKey === yestKey) {
+    const h = Number(p.hour);
+    const prefix = Number.isFinite(h) && h >= 18 ? "昨晚" : "昨天";
+    return { label: hhmm ? `${prefix} ${hhmm}` : prefix, full };
+  }
+  return { label: mmdd, full };
 }
 
 function ScoreBadge({ score }: { score: number }) {
@@ -130,7 +159,8 @@ export default function ItemCard({
   rank?: number;
   highlight?: string;
 }) {
-  const { state, deepReadCache, localTranslations, setStatus, setFeedback, deleteItem, openDrawer } = useAppStore();
+  const { hydrated, state, deepReadCache, localTranslations, setStatus, setFeedback, deleteItem, openDrawer } =
+    useAppStore();
 
   const localStatus = state.status[item.link] ?? "unread";
   const localVerdict = state.feedback[item.link]?.verdict ?? null;
@@ -259,26 +289,6 @@ export default function ItemCard({
                 ))}
               </div>
             ) : null}
-
-            {!isCompact ? (
-              <div className="mt-2.5 flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleOpenDrawer();
-                  }}
-                  className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition-colors ${
-                    hasReadyPoints
-                      ? "border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100"
-                      : "border-line bg-paper/70 text-muted hover:border-amber-300 hover:text-amber-800"
-                  }`}
-                >
-                  <IconSparkles className="h-3 w-3" />
-                  {hasReadyPoints ? "打开原文精简版" : "⚡ AI 实时精读"}
-                </button>
-              </div>
-            ) : null}
           </div>
 
           {viewItem.score !== null && viewItem.score !== undefined ? <ScoreBadge score={viewItem.score} /> : null}
@@ -293,12 +303,34 @@ export default function ItemCard({
         }
       >
         <span className="flex min-w-0 flex-1 items-center gap-1.5 text-[10.5px] text-muted">
+          {!isCompact ? (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                handleOpenDrawer();
+              }}
+              className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-[10.5px] font-medium transition-colors ${
+                hasReadyPoints
+                  ? "border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100"
+                  : "border-line bg-paper/70 text-muted hover:border-amber-300 hover:text-amber-800"
+              }`}
+            >
+              <IconSparkles className="h-2.5 w-2.5" />
+              {hasReadyPoints ? "精简版" : "实时精读"}
+            </button>
+          ) : null}
           <span className="truncate">{item.source}</span>
           {item.date ? (
-            <>
-              <span className="text-line">·</span>
-              <span className="shrink-0">{formatDate(item.date)}</span>
-            </>
+            (() => {
+              const dt = formatDate(item.date, hydrated);
+              return dt.label ? (
+                <>
+                  <span className="text-line">·</span>
+                  <span className="shrink-0" title={dt.full}>{dt.label}</span>
+                </>
+              ) : null;
+            })()
           ) : null}
         </span>
 

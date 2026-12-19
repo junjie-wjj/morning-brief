@@ -91,8 +91,17 @@
   --tw-gradient-to: #1b1815 !important;
 }
 
-:root[data-theme="dark"] .from-amber-50\/70 {
+:root[data-theme="dark"] .from-amber-50\/70,
+:root[data-theme="dark"] .from-amber-50\/55 {
   --tw-gradient-from: rgb(245 158 11 / 0.16) !important;
+}
+
+:root[data-theme="dark"] .via-white\/95 {
+  --tw-gradient-via: #1e1b18 !important;
+}
+
+:root[data-theme="dark"] .to-paper\/80 {
+  --tw-gradient-to: #161412 !important;
 }
 
 :root[data-theme="dark"] .to-amber-50\/45,
@@ -100,6 +109,7 @@
 :root[data-theme="dark"] .bg-amber-50\/80,
 :root[data-theme="dark"] .bg-amber-50\/70,
 :root[data-theme="dark"] .bg-amber-50\/60,
+:root[data-theme="dark"] .bg-amber-50\/40,
 :root[data-theme="dark"] .bg-amber-100 {
   background-color: rgb(245 158 11 / 0.14) !important;
   --tw-gradient-to: rgb(245 158 11 / 0.14) !important;

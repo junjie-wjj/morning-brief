@@ -1,10 +1,10 @@
 {
-  "windowDays": 7,
-  "productDays": 14,
+  "windowDays": 1.5,
+  "productDays": 3,
   "maxNewForLlm": 60,
   "hn": {
     "minPoints": 20,
-    "days": 2,
+    "days": 1.5,
     "max": 15,
     "keywords": [
       "OpenAI", "Anthropic", "Claude", "DeepSeek", "Gemini",
@@ -14,18 +14,19 @@
     ]
   },
   "sources": [
-    { "name": "OpenAI · 官方新闻", "type": "rss", "url": "https://openai.com/news/rss.xml", "max": 8, "days": 7, "vendor": "openai" },
-    { "name": "Google DeepMind · 官方博客", "type": "rss", "url": "https://deepmind.google/blog/rss.xml", "max": 8, "days": 7, "vendor": "deepmind" },
-    { "name": "Anthropic · 官方新闻", "type": "anthropic", "url": "https://www.anthropic.com/sitemap.xml", "fallbackUrl": "https://www.anthropic.com/news", "max": 8, "days": 14, "vendor": "anthropic" },
-    { "name": "Hacker News · AI 热帖", "type": "hn-ai", "max": 15, "days": 2 },
-    { "name": "Hugging Face · 官方博客", "type": "rss", "url": "https://huggingface.co/blog/feed.xml", "max": 10, "days": 7 },
-    { "name": "Hugging Face · 每日热文", "type": "hf-papers", "max": 8, "days": 3 },
-    { "name": "r/LocalLLaMA · 社区热帖", "type": "reddit", "subreddit": "LocalLLaMA", "max": 10, "days": 3 },
-    { "name": "Simon Willison · LLM 实践博客", "type": "rss", "url": "https://simonwillison.net/atom/everything/", "max": 10, "days": 7, "titleFilter": "ai|llm|gpt|claude|gemini|deepseek|qwen|kimi|llama|mistral|grok|openai|anthropic|agent|mcp|prompt|model|coding|cursor|codex|ollama|sqlite|datasette|token|benchmark|inference|vllm|open.?source|hugging" },
-    { "name": "TechCrunch · AI 新闻", "type": "rss", "url": "https://techcrunch.com/category/artificial-intelligence/feed/", "max": 15, "days": 3 },
-    { "name": "量子位 · AI 资讯", "type": "rss", "url": "https://www.qbitai.com/feed", "max": 15, "days": 2 },
-    { "name": "机器之心 · AI 前沿", "type": "rss", "url": "https://www.jiqizhixin.com/rss", "max": 12, "days": 3 },
-    { "name": "V2EX · AI 讨论", "type": "rss", "url": "https://www.v2ex.com/feed/tab/tech.xml", "max": 10, "days": 3, "titleFilter": "ai|llm|gpt|claude|gemini|deepseek|qwen|kimi|cursor|codex|mcp|agent|大模型|免费|额度|token|openrouter|grok|minimax|glm|ollama" }
+    { "name": "OpenAI · 官方新闻", "type": "rss", "url": "https://openai.com/news/rss.xml", "max": 8, "days": 2, "vendor": "openai" },
+    { "name": "Google AI · 官方博客", "type": "rss", "url": "https://blog.google/technology/ai/rss/", "max": 8, "days": 2 },
+    { "name": "Google DeepMind · 官方博客", "type": "rss", "url": "https://deepmind.google/blog/rss.xml", "max": 8, "days": 2, "vendor": "deepmind" },
+    { "name": "Anthropic · 官方新闻", "type": "anthropic", "url": "https://www.anthropic.com/sitemap.xml", "fallbackUrl": "https://www.anthropic.com/news", "max": 8, "days": 2, "vendor": "anthropic" },
+    { "name": "Hacker News · AI 热帖", "type": "hn-ai", "max": 15, "days": 1.5 },
+    { "name": "GitHub · AI 飙升新项目", "type": "gh-rising", "max": 8, "days": 3, "minStars": 50 },
+    { "name": "Hugging Face · 官方博客", "type": "rss", "url": "https://huggingface.co/blog/feed.xml", "max": 10, "days": 2 },
+    { "name": "Hugging Face · 每日热文", "type": "hf-papers", "max": 8, "days": 1.5 },
+    { "name": "TechCrunch · AI 新闻", "type": "rss", "url": "https://techcrunch.com/category/artificial-intelligence/feed/", "max": 15, "days": 1.5 },
+    { "name": "The Verge · AI 动态", "type": "rss", "url": "https://www.theverge.com/rss/ai-artificial-intelligence/index.xml", "max": 10, "days": 1.5 },
+    { "name": "MIT 科技评论 · AI", "type": "rss", "url": "https://www.technologyreview.com/topic/artificial-intelligence/feed", "max": 8, "days": 2 },
+    { "name": "Simon Willison · LLM 实践博客", "type": "rss", "url": "https://simonwillison.net/atom/everything/", "max": 10, "days": 2, "titleFilter": "ai|llm|gpt|claude|gemini|deepseek|qwen|kimi|llama|mistral|grok|openai|anthropic|agent|mcp|prompt|model|coding|cursor|codex|ollama|sqlite|datasette|token|benchmark|inference|vllm|open.?source|hugging" },
+    { "name": "量子位 · AI 资讯", "type": "rss", "url": "https://www.qbitai.com/feed", "max": 15, "days": 1.5 }
   ],
   "products": [
     { "name": "OpenAI / Codex", "blog": "openai", "repos": [{ "repo": "openai/codex", "allowPrerelease": true }] },

@@ -24,6 +24,7 @@ const DEFAULT_SETTINGS_FALLBACK: Settings = {
   dropLowScore: false,
   watchTopics: null,
   titleLang: "zh",
+  homeView: "digest",
 };
 
 /** 精准判断用户是否修改了首页可见筛选（修复此前默认 hideDownvoted=true 导致「筛选中」假警报） */
@@ -120,6 +121,7 @@ export function normalizeUserState(raw: unknown): UserState {
   const strArrOrNull = (v: unknown) =>
     Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : null;
   const titleLang = s.titleLang === "bilingual" || s.titleLang === "en" ? s.titleLang : "zh";
+  const homeView = s.homeView === "cards" ? "cards" : "digest";
   const settings: Settings = {
     minScore: typeof s.minScore === "number" && Number.isInteger(s.minScore) && s.minScore >= 1 && s.minScore <= 5
       ? s.minScore
@@ -139,6 +141,7 @@ export function normalizeUserState(raw: unknown): UserState {
     dropLowScore: typeof s.dropLowScore === "boolean" ? s.dropLowScore : false,
     watchTopics: strArrOrNull(s.watchTopics),
     titleLang,
+    homeView,
   };
 
   return {
