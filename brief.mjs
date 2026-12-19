@@ -62,10 +62,10 @@ const DEFAULT_BLOCK_KEYWORDS = Array.isArray(CONFIG.defaultBlockKeywords)
 const LLM_CHAIN = resolveLlmChain(process.env);
 let activeModel = LLM_CHAIN[0]?.label ?? null;
 
-// 管线运行与预算旋钮
-const POINTS_ENABLED = process.env.POINTS_ENABLED !== '0' && !process.argv.includes('--skip-points');
+// 管线运行与预算旋钮（云端预生成精简版默认 0 篇省 68% Token，需要时在网页点「实时精读」或显式传 POINTS_MAX_ITEMS=3）
+const POINTS_MAX_ITEMS = Number(process.env.POINTS_MAX_ITEMS ?? 0);
+const POINTS_ENABLED = process.env.POINTS_ENABLED !== '0' && POINTS_MAX_ITEMS > 0 && !process.argv.includes('--skip-points');
 const POINTS_MIN_SCORE = Number(process.env.POINTS_MIN_SCORE ?? 4);
-const POINTS_MAX_ITEMS = Number(process.env.POINTS_MAX_ITEMS ?? 3);
 const POINTS_CONCURRENCY = Number(process.env.POINTS_CONCURRENCY ?? 3);
 const POINTS_SINGLE_PASS_CHARS = Number(process.env.POINTS_SINGLE_PASS_CHARS ?? 12_000);
 const POINTS_DEADLINE_MS = Number(process.env.POINTS_DEADLINE_MS ?? 6 * 60_000);

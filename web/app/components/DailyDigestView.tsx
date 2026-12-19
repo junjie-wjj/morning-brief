@@ -1,9 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import { exportDigestAsPng } from "@/lib/export-image";
 import type { BriefItem, TitleLang } from "@/lib/types";
 import { useAppStore } from "../providers";
-import { IconSparkles } from "./Icons";
+import { IconSparkles, IconTrash } from "./Icons";
 
 const DIGEST_DEFAULT_CAP = 25;
 
@@ -123,8 +124,10 @@ export default function DailyDigestView({
   productGroups: { name: string; list: BriefItem[] }[];
   onSwitchCards: () => void;
 }) {
-  const { state, deepReadCache, setStatus, openDrawer } = useAppStore();
+  const { state, deepReadCache, setStatus, openDrawer, deleteItem } = useAppStore();
   const [copied, setCopied] = useState(false);
+  const [exportingImg, setExportingImg] = useState(false);
+  const [exportedImg, setExportedImg] = useState(false);
   const [showAll, setShowAll] = useState(false);
   const titleLang = state.settings.titleLang ?? "zh";
 
@@ -189,6 +192,49 @@ export default function DailyDigestView({
     }
   }
 
+  async function handleExportPoster() {
+    setExportingImg(true);
+    try {
+      const hexTheme: Record<string, { accent: string; badgeBg: string; badgeText: string }> = {
+        今日必读: { accent: "#d97706", badgeBg: "#f59e0b", badgeText: "#ffffff" },
+        模型发布: { accent: "#0369a1", badgeBg: "#e0f2fe", badgeText: "#0369a1" },
+        产品动态: { accent: "#6d28d9", badgeBg: "#ede9fe", badgeText: "#6d28d9" },
+        开源工具: { accent: "#0f766e", badgeBg: "#ccfbf1", badgeText: "#0f766e" },
+        福利资源: { accent: "#047857", badgeBg: "#d1fae5", badgeText: "#047857" },
+        研究进展: { accent: "#0e7490", badgeBg: "#cffafe", badgeText: "#0e7490" },
+        行业动态: { accent: "#b45309", badgeBg: "#fef3c7", badgeText: "#b45309" },
+        官方产品直连动态: { accent: "#4338ca", badgeBg: "#e0e7ff", badgeText: "#4338ca" },
+      };
+      await exportDigestAsPng({
+        issue,
+        dateLine,
+        weekday,
+        totalCount: shownCount,
+        sections: numberedSections.map((sec) => {
+          const colors = hexTheme[sec.title] ?? { accent: "#44403c", badgeBg: "#f5f5f4", badgeText: "#44403c" };
+          return {
+            title: sec.title,
+            accentHex: colors.accent,
+            badgeBgHex: colors.badgeBg,
+            badgeTextHex: colors.badgeText,
+            rows: sec.rows.map(({ num, item }) => ({
+              num,
+              title: displayTitleOf(item, titleLang),
+              source: item.product ? item.product : item.source.split(" · ")[0],
+              score: item.score,
+            })),
+          };
+        }),
+      });
+      setExportedImg(true);
+      setTimeout(() => setExportedImg(false), 2500);
+    } catch {
+      /* 忽略浏览器下载受限 */
+    } finally {
+      setExportingImg(false);
+    }
+  }
+
   function handleRowClick(item: BriefItem) {
     if (typeof window !== "undefined" && window.getSelection()?.toString().trim()) return;
     if ((state.status[item.link] ?? "unread") === "unread") {
@@ -217,6 +263,15 @@ export default function DailyDigestView({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            disabled={exportingImg}
+            onClick={handleExportPoster}
+            className="rounded-full border border-sky-200 bg-white px-3.5 py-1.5 text-xs font-medium text-sky-800 shadow-xs transition-colors hover:bg-sky-50 disabled:opacity-60"
+            title="0 Token 本地生成 1080p 高清杂志日报长图（PNG）"
+          >
+            {exportingImg ? "生成长图中…" : exportedImg ? "✓ 已下载日报长图" : "🖼️ 导出日报长图"}
+          </button>
           <button
             type="button"
             onClick={handleCopyDigest}
@@ -261,11 +316,11 @@ export default function DailyDigestView({
                 const sourceShort = item.product ? item.product : item.source.split(" · ")[0];
 
                 return (
-                  <li key={item.link}>
+                  <li key={item.link} className="group/row flex items-start gap-1">
                     <button
                       type="button"
                       onClick={() => handleRowClick(item)}
-                      className="group flex w-full items-start gap-3 py-2.5 text-left transition-colors hover:bg-amber-50/35 sm:-mx-2 sm:w-[calc(100%+1rem)] sm:rounded-xl sm:px-2"
+                      className="group flex min-w-0 flex-1 items-start gap-3 py-2.5 text-left transition-colors hover:bg-amber-50/35 sm:-ml-2 sm:rounded-xl sm:px-2"
                     >
                       <span
                         className={`mt-0.5 grid h-5 w-6 shrink-0 place-items-center rounded-md font-mono text-[11px] font-bold tabular-nums ${sec.theme.badgeBg}`}
@@ -315,6 +370,15 @@ export default function DailyDigestView({
                           →
                         </span>
                       </span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => deleteItem(item.link, title.slice(0, 18))}
+                      aria-label={`移除「${title}」`}
+                      title="在本地移除此条（支持 4 秒撤销）"
+                      className="mt-2.5 grid h-7 w-7 shrink-0 place-items-center rounded-lg text-stone-300 transition-all hover:bg-rose-50 hover:text-rose-600 sm:opacity-0 sm:group-hover/row:opacity-100 sm:focus:opacity-100"
+                    >
+                      <IconTrash className="h-3.5 w-3.5" />
                     </button>
                   </li>
                 );

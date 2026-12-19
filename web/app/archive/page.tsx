@@ -11,14 +11,14 @@ import ItemCard from "../components/ItemCard";
 import MarkAllReadButton from "../components/MarkAllReadButton";
 import DeleteDownvotedButton from "../components/DeleteDownvotedButton";
 import Loading from "../loading";
-import { IconCalendar, IconChevronDown, IconSearch } from "../components/Icons";
+import { IconCalendar, IconChevronDown, IconSearch, IconTrash } from "../components/Icons";
 
 const PAGE_SIZE = 40;
 
 function ArchiveContent() {
   const router = useRouter();
   const params = useSearchParams();
-  const { state, dataVersion, localTranslations } = useAppStore();
+  const { state, dataVersion, localTranslations, deleteItems } = useAppStore();
 
   const q = (params.get("q") ?? "").trim().slice(0, 80);
   const sort = params.get("sort") === "relevance" ? "relevance" : "time";
@@ -177,11 +177,61 @@ function ArchiveContent() {
     [scopedItems, state.feedback],
   );
 
-  // 当前月份下的日期胶囊（最多 31 个，告别 64 个横条死命划）
+  // 已加载月份的实时未删统计（修复删除单条/整天后，月份与日期胶囊数字不扣减的 Bug）
+  const { liveMonthCounts, liveIssueCounts } = useMemo(() => {
+    const mCounts = new Map<string, number>();
+    const iCounts = new Map<string, number>();
+    for (const [month, list] of loadedMonths.entries()) {
+      let mc = 0;
+      for (const it of list) {
+        if (it.dupOf || deletedSet.has(it.link)) continue;
+        mc += 1;
+        if (it.issue) iCounts.set(it.issue, (iCounts.get(it.issue) ?? 0) + 1);
+      }
+      mCounts.set(month, mc);
+    }
+    return { liveMonthCounts: mCounts, liveIssueCounts: iCounts };
+  }, [loadedMonths, deletedSet]);
+
+  // 当前月份下的日期胶囊（实时扣减已删条目，删光整天后自动隐藏该日胶囊）
   const monthIssues = useMemo(() => {
     if (!manifest || !activeMonth) return [];
-    return manifest.issues.filter((x) => x.month === activeMonth);
-  }, [manifest, activeMonth]);
+    const monthLoaded = loadedMonths.has(activeMonth);
+    return manifest.issues
+      .filter((x) => x.month === activeMonth)
+      .map((x) => ({
+        ...x,
+        liveCount: monthLoaded ? (liveIssueCounts.get(x.issue) ?? 0) : x.count,
+      }))
+      .filter((x) => x.liveCount > 0 || x.issue === issueSel);
+  }, [manifest, activeMonth, loadedMonths, liveIssueCounts, issueSel]);
+
+  const liveTotalItems = useMemo(() => {
+    if (!manifest) return 0;
+    let total = 0;
+    for (const { month, count } of manifest.months) {
+      total += loadedMonths.has(month) ? (liveMonthCounts.get(month) ?? 0) : count;
+    }
+    return total;
+  }, [manifest, loadedMonths, liveMonthCounts]);
+
+  const handleDeleteIssue = useCallback(
+    (targetIssue: string) => {
+      const targetLinks = scopedItems
+        .filter((it) => (targetIssue === "更早" || targetIssue === "legacy" ? !it.issue : it.issue === targetIssue))
+        .map((it) => it.link);
+      if (!targetLinks.length) return;
+      const label = targetIssue === "更早" || targetIssue === "legacy" ? "更早（未分期）" : `${targetIssue} 全天`;
+      if (!window.confirm(`确定在本地移除「${label}」的全部 ${targetLinks.length} 条历史记录？（移除后可点底部撤销或去设置页恢复）`)) {
+        return;
+      }
+      deleteItems(targetLinks, `${label}（${targetLinks.length} 条）`);
+      if (issueSel && (issueSel === targetIssue || (issueSel === "legacy" && targetIssue === "更早"))) {
+        router.push(withParams({ issue: null, page: null }));
+      }
+    },
+    [scopedItems, deleteItems, issueSel, router, withParams],
+  );
 
   const legacyCount = useMemo(() => {
     if (!manifest) return 0;
@@ -228,7 +278,7 @@ function ArchiveContent() {
             ) : issueSel ? (
               <>{issueSel} 期 · {filtered.length} 条</>
             ) : (
-              <>{activeMonth} · {filtered.length} 条（全库共 {manifest?.totalItems ?? 0} 条）</>
+              <>{activeMonth} · {filtered.length} 条（全库共 {liveTotalItems} 条）</>
             )}
           </span>
         </h1>
@@ -260,6 +310,7 @@ function ArchiveContent() {
             <nav aria-label="按月份浏览" className="flex flex-wrap items-center gap-1.5">
               {manifest.months.map(({ month, count }) => {
                 const isActive = issueSel !== "legacy" && activeMonth === month;
+                const shownMonthCount = loadedMonths.has(month) ? (liveMonthCounts.get(month) ?? 0) : count;
                 return (
                   <Link
                     key={month}
@@ -271,7 +322,7 @@ function ArchiveContent() {
                     }`}
                   >
                     {month}
-                    <span className="ml-1 opacity-75">{count}</span>
+                    <span className="ml-1 opacity-75">{shownMonthCount}</span>
                   </Link>
                 );
               })}
@@ -302,7 +353,7 @@ function ArchiveContent() {
                 >
                   全月
                 </Link>
-                {monthIssues.map(({ issue, count }) => (
+                {monthIssues.map(({ issue, liveCount }) => (
                   <Link
                     key={issue}
                     href={withParams({ issue, month: activeMonth, page: null })}
@@ -313,7 +364,7 @@ function ArchiveContent() {
                     }`}
                   >
                     {issue.slice(8)}日
-                    <span className="ml-0.5 opacity-60">{count}</span>
+                    <span className="ml-0.5 opacity-60">{liveCount}</span>
                   </Link>
                 ))}
               </nav>
@@ -377,6 +428,16 @@ function ArchiveContent() {
             {hideBlock ? "已隐藏屏蔽词 ✓" : "屏蔽词也隐藏"}
           </Link>
           {!q ? <DeleteDownvotedButton links={downedLinks} /> : null}
+          {!q && issueSel && filtered.length > 0 ? (
+            <button
+              type="button"
+              onClick={() => handleDeleteIssue(issueSel)}
+              className="inline-flex items-center gap-1 rounded-full border border-rose-200 bg-rose-50/70 px-2.5 py-1 text-xs font-medium text-rose-700 transition-colors hover:bg-rose-100"
+            >
+              <IconTrash className="h-3.5 w-3.5" />
+              删除 {issueSel === "legacy" ? "更早未分期" : `${issueSel} 全天`}（{filtered.length}）
+            </button>
+          ) : null}
         </div>
       </header>
 
@@ -397,11 +458,28 @@ function ArchiveContent() {
       {entries.map(([issue, list]) => (
         <section key={issue} className="mt-8">
           {(!issueSel || issueSel === "legacy") && (
-            <div className="sticky top-[61px] z-30 -mx-1 flex items-baseline gap-3 border-b border-line bg-paper/90 px-1 py-2.5 backdrop-blur">
-              <h2 className="font-serif text-lg font-semibold tracking-tight text-ink">
-                {issue === "更早" ? "更早（未分期）" : issue}
-              </h2>
-              <span className="text-[11px] text-muted">本页 {list.length} 条</span>
+            <div className="sticky top-[61px] z-30 -mx-1 flex items-center justify-between gap-3 border-b border-line bg-paper/90 px-1 py-2.5 backdrop-blur">
+              <div className="flex items-baseline gap-3">
+                <h2 className="font-serif text-lg font-semibold tracking-tight text-ink">
+                  {issue === "更早" ? "更早（未分期）" : issue}
+                </h2>
+                <span className="text-[11px] text-muted">
+                  {!q && issue !== "更早" && liveIssueCounts.has(issue)
+                    ? `当天共 ${liveIssueCounts.get(issue)} 条`
+                    : `本页 ${list.length} 条`}
+                </span>
+              </div>
+              {!q ? (
+                <button
+                  type="button"
+                  onClick={() => handleDeleteIssue(issue)}
+                  className="inline-flex items-center gap-1 rounded-full border border-line bg-white px-2.5 py-1 text-[11px] text-muted transition-colors hover:border-rose-300 hover:bg-rose-50 hover:text-rose-700"
+                  title={`删除 ${issue === "更早" ? "更早未分期" : `${issue} 这一整天`} 的全部历史记录`}
+                >
+                  <IconTrash className="h-3 w-3" />
+                  删除当天
+                </button>
+              ) : null}
             </div>
           )}
           <div className="mt-4 grid gap-4 lg:grid-cols-2">

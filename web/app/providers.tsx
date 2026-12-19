@@ -45,6 +45,10 @@ import type {
 } from "@/lib/types";
 
 export type SyncPhase = "idle" | "syncing" | "ok" | "error";
+export interface UndoDeleteToastState {
+  links: string[];
+  label: string;
+}
 
 const SERVER_STATE: UserState = createEmptyUserState("");
 const EMPTY_DEEP_CACHE: Record<string, DeepReadEntry> = {};
@@ -142,11 +146,15 @@ interface AppStoreValue {
   browserAiConfig: BrowserAiConfig | null;
   storageBytes: number;
   activeDrawerItem: BriefItem | null;
+  undoDeleteToast: UndoDeleteToastState | null;
+  dismissUndoToast: () => void;
   openDrawer: (item: BriefItem) => void;
   closeDrawer: () => void;
   setStatus: (link: string, status: ItemStatus) => void;
   setFeedback: (item: BriefItem, verdict: Verdict | null) => void;
-  deleteItem: (link: string) => void;
+  deleteItem: (link: string, label?: string) => void;
+  deleteItems: (links: string[], label?: string) => number;
+  restoreItems: (links: string[]) => number;
   restoreAllDeleted: () => number;
   markAllRead: (links: string[]) => void;
   deleteDownvoted: (links?: string[]) => number;
@@ -186,8 +194,28 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
   const [syncMessage, setSyncMessage] = useState("");
   const [dataVersion, setDataVersion] = useState(0);
   const [activeDrawerItem, setActiveDrawerItem] = useState<BriefItem | null>(null);
+  const [undoDeleteToast, setUndoDeleteToast] = useState<UndoDeleteToastState | null>(null);
+  const undoTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pushTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const localPrefsTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const dismissUndoToast = useCallback(() => {
+    if (undoTimerRef.current) {
+      clearTimeout(undoTimerRef.current);
+      undoTimerRef.current = null;
+    }
+    setUndoDeleteToast(null);
+  }, []);
+
+  const showUndoToast = useCallback((links: string[], label: string) => {
+    if (!links.length) return;
+    if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
+    setUndoDeleteToast({ links, label });
+    undoTimerRef.current = setTimeout(() => {
+      undoTimerRef.current = null;
+      setUndoDeleteToast(null);
+    }, 4500);
+  }, []);
   const syncChainRef = useRef<Promise<void>>(Promise.resolve());
 
   /** 串行执行所有 Gist 读写，防止启动拉取与用户操作推流并发交错；且绝不吞掉 pull 失败以免单设备覆盖云端 */
@@ -356,16 +384,64 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
     [commitState],
   );
 
-  const deleteItem = useCallback(
-    (link: string) => {
+  const deleteItems = useCallback(
+    (links: string[], label?: string) => {
+      const cur = getClientState();
+      const existing = new Set(cur.deleted);
+      const uniqueNew = [...new Set(links.filter((l) => typeof l === "string" && l && !existing.has(l)))];
+      if (!uniqueNew.length) return 0;
       const now = new Date().toISOString();
       commitState((prev) => {
-        if (prev.deleted.includes(link)) return prev;
-        const deletedAt = { ...(prev.deletedAt ?? {}), [link]: now };
+        const prevSet = new Set(prev.deleted);
+        const added = uniqueNew.filter((l) => !prevSet.has(l));
+        if (!added.length) return prev;
+        const deletedAt = { ...(prev.deletedAt ?? {}) };
         const deletedRestoredAt = { ...(prev.deletedRestoredAt ?? {}) };
-        delete deletedRestoredAt[link];
-        return { ...prev, updatedAt: now, deleted: [...prev.deleted, link], deletedAt, deletedRestoredAt };
+        for (const l of added) {
+          deletedAt[l] = now;
+          delete deletedRestoredAt[l];
+        }
+        return {
+          ...prev,
+          updatedAt: now,
+          deleted: [...prev.deleted, ...added],
+          deletedAt,
+          deletedRestoredAt,
+        };
       });
+      const text = label?.trim() || (uniqueNew.length === 1 ? "1 条条目" : `${uniqueNew.length} 条条目`);
+      showUndoToast(uniqueNew, text);
+      return uniqueNew.length;
+    },
+    [commitState, showUndoToast],
+  );
+
+  const deleteItem = useCallback(
+    (link: string, label?: string) => {
+      deleteItems([link], label ?? "1 条条目");
+    },
+    [deleteItems],
+  );
+
+  const restoreItems = useCallback(
+    (links: string[]) => {
+      const targetSet = new Set(links.filter(Boolean));
+      if (!targetSet.size) return 0;
+      const cur = getClientState();
+      const hit = cur.deleted.filter((l) => targetSet.has(l));
+      if (!hit.length) return 0;
+      const now = new Date().toISOString();
+      commitState((prev) => {
+        const deletedRestoredAt = { ...(prev.deletedRestoredAt ?? {}) };
+        for (const l of hit) deletedRestoredAt[l] = now;
+        return {
+          ...prev,
+          updatedAt: now,
+          deleted: prev.deleted.filter((l) => !targetSet.has(l)),
+          deletedRestoredAt,
+        };
+      });
+      return hit.length;
     },
     [commitState],
   );
@@ -380,8 +456,9 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
       for (const l of prev.deleted) deletedRestoredAt[l] = now;
       return { ...prev, updatedAt: now, deleted: [], deletedRestoredAt };
     });
+    dismissUndoToast();
     return count;
-  }, [commitState]);
+  }, [commitState, dismissUndoToast]);
 
   const markAllRead = useCallback(
     (links: string[]) => {
@@ -410,28 +487,10 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
         : Object.entries(cur.feedback)
             .filter(([, v]) => v.verdict === "down")
             .map(([l]) => l);
-      const existing = new Set(cur.deleted);
-      const added = targetLinks.filter((l) => !existing.has(l));
-      if (!added.length) return 0;
-      const now = new Date().toISOString();
-      commitState((prev) => {
-        const deletedAt = { ...(prev.deletedAt ?? {}) };
-        const deletedRestoredAt = { ...(prev.deletedRestoredAt ?? {}) };
-        for (const l of added) {
-          deletedAt[l] = now;
-          delete deletedRestoredAt[l];
-        }
-        return {
-          ...prev,
-          updatedAt: now,
-          deleted: [...new Set([...prev.deleted, ...added])],
-          deletedAt,
-          deletedRestoredAt,
-        };
-      });
-      return added.length;
+      const count = deleteItems(targetLinks, `${targetLinks.length} 条点踩条目`);
+      return count;
     },
-    [commitState],
+    [deleteItems],
   );
 
   const clearReadLater = useCallback(() => {
@@ -596,11 +655,15 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
       browserAiConfig,
       storageBytes,
       activeDrawerItem,
+      undoDeleteToast,
+      dismissUndoToast,
       openDrawer,
       closeDrawer,
       setStatus,
       setFeedback,
       deleteItem,
+      deleteItems,
+      restoreItems,
       restoreAllDeleted,
       markAllRead,
       deleteDownvoted,
@@ -630,11 +693,15 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
       browserAiConfig,
       storageBytes,
       activeDrawerItem,
+      undoDeleteToast,
+      dismissUndoToast,
       openDrawer,
       closeDrawer,
       setStatus,
       setFeedback,
       deleteItem,
+      deleteItems,
+      restoreItems,
       restoreAllDeleted,
       markAllRead,
       deleteDownvoted,

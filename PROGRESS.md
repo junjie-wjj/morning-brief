@@ -1289,3 +1289,18 @@ items 表建 idx_issue / idx_dup / idx_date 三个索引（云端已建 + initSc
    - `sources.json`：Simon Willison `titleFilter` 补齐 `\b` 单词边界（绝杀 `UK mountains in the Grand Canyon`）；HN 门槛调至 `minPoints: 35 / max: 10`；`maxNewForLlm` 微调至 `35` 控量至每日 ~20–28 条精选；补齐 `What artists taught us` / `turn off AI` / `Civilian Deaths` / `U.S. Military` 等硬拦截词；
    - `web/app/page.tsx`：卡片视图将 **「产品追踪」前置到「今日必读」正下方**，按核心大厂权重 + 最高分 + 最新时间排序，并将低分 `新闻搜索 · *` 产品条目正确归入低分折叠区。
 4. **验收**：`npm test` **148/148 全部通过**（含 v2.0.8 词边界、主力优先、毒丸二分自愈与 `score=1` 丢弃专项回归，且红检精准捕获并修复 `dropLowScoreItems` 参数类型缺陷）；`tsc --noEmit` 0 错误、`eslint` 0 警告、`next build` 9/9 静态路由导出；`morning-brief-local.zip` 实机安全 E2E 100% 通过。
+
+## V2.0.9 单条与整天删除 + 4.5s 撤销 + 0 预生成降本 + 日报长图与 Markdown 导出（2026-12-19）
+
+聚焦「删除操作无死角可后悔、云端成本压缩 68%、零 Token 高清长图与稍后读笔记导出」四大实用升级：
+
+1. **云端预生成精简版默认改为 `0` 篇（省 68% Token + 提速至 ~40s）**：
+   - `brief.mjs` `POINTS_MAX_ITEMS` 默认改为 `0`；`.github/workflows/daily.yml` `skip_points` 默认 `true`，仅当手动取消勾选时才云端预生成 Top 3；日常需要精读任意文章时直接在网页点「⚡ AI 实时精读」。
+2. **单条删除全覆盖 + 历史页「删除一整天」+ 4.5s 全局撤销 + 胶囊计数 Bug 修复**：
+   - `web/app/providers.tsx` 新增 `deleteItems`、`restoreItems` 与全局 4.5s 撤销提示态（带 LWW `deletedAt` / `deletedRestoredAt` 墓碑，完美兼容 Gist 跨设备同步）；新增 [UndoDeleteToast.tsx](web/app/components/UndoDeleteToast.tsx) 挂载至全局 `layout.tsx`；
+   - [DailyDigestView.tsx](web/app/components/DailyDigestView.tsx) 每行右侧补齐悬停单条 🗑️ 移除按钮；[DeepReadDrawer.tsx](web/app/components/DeepReadDrawer.tsx) 底栏补齐「移除」按钮；[ItemCard.tsx](web/app/components/ItemCard.tsx) 去掉阻塞弹窗，点击即移除并弹出 4.5s 撤销条；
+   - [archive/page.tsx](web/app/archive/page.tsx) 在日期吸顶栏与单日工具栏双入口新增 **「🗑️ 删除当天 / 删除全天（N 条）」**（跨分页删除整天全部条目 + 二次确认），并修复删除条目后月份/日期胶囊数字不实时扣减、删光整天仍显示旧数字的 Bug。
+3. **0 Token 本地高清日报长图（PNG）与稍后读 Markdown 导出**：
+   - 新增 [web/lib/export-image.ts](web/lib/export-image.ts)（纯原生 Canvas 2D，零外部依赖）：在「📑 每日精报」顶部新增 **「🖼️ 导出日报长图」**，本地 50ms 生成 1080px 宽 2× Retina 杂志风 PNG 长图自动下载；
+   - 新增 [web/lib/export-markdown.ts](web/lib/export-markdown.ts)：在「稍后读」页顶部新增 **「📋 复制 Markdown」** 与 **「⬇ 下载 .md」**，一键导出标题、链接、导读摘要与已看过的精读要点。
+4. **验收**：`npm test` **149/149 全部通过**；`tsc --noEmit` 0 错误、`eslint` 0 警告、`next build` 9/9 静态路由导出；`morning-brief-local.zip` 实机安全与功能 E2E 100% 通过。

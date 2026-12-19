@@ -4,6 +4,7 @@ import { BASE_PATH, withBase } from "@/lib/base-path";
 import NavLinks from "./components/NavLinks";
 import SwRegister from "./components/SwRegister";
 import DeepReadDrawer from "./components/DeepReadDrawer";
+import UndoDeleteToast from "./components/UndoDeleteToast";
 import { IconSun } from "./components/Icons";
 import { AppStoreProvider } from "./providers";
 import "./globals.css";
@@ -72,6 +73,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             </div>
           </footer>
           <DeepReadDrawer />
+          <UndoDeleteToast />
           <SwRegister />
         </AppStoreProvider>
       </body>

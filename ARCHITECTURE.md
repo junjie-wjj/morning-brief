@@ -29,7 +29,7 @@ flowchart TD
 | `brief.mjs` | 管线总编排入口（仅串联 5 个阶段与 CLI 入口，不含抓取器/翻译/精简实现）。 |
 | `lib/fetchers.mjs` | 全部信源抓取器（RSS / Anthropic Sitemap / HN Algolia / GitHub 飙升榜 / HF Papers / GitHub Releases / 双语搜索 / OpenRouter 监控 / 产品追踪）+ 统一 `isCleanItem` 与 `shouldSweepHistoricItem`。 |
 | `lib/enrich.mjs` | 批量 AI 加工（每批 15 条、主力优先不轮询备胎、45s 请求超时、失败自动二分拆批重试）+ AI 语义反垃圾总闸门规则。 |
-| `lib/points.mjs` | Top 3 高分新闻正文抓取（`lib/article.mjs`）与 Single-Pass 精简版生成。 |
+| `lib/points.mjs` | 高分条目原文正文抓取（`lib/article.mjs`）与 Single-Pass 精简版生成（默认 `POINTS_MAX_ITEMS=0` 关闭云端预生成以省 Token，按需在网页端实时精读）。 |
 | `lib/ai-protocol.mjs` + `.d.mts` | 前后端共享四大协议（OpenAI Chat / Responses / Gemini / Anthropic）与研报级精读提示词/容错解析。 |
 | `lib/llm.mjs` | 后端跨供应商容灾链解析（优先 `LLM_ENDPOINTS_JSON`，兼容旧 `LLM_API_KEY` 兜底）+ 5 分钟端点熔断器。 |
 | `lib/dedup.mjs` | 跨源与聚合源（HN）0ms 标题/词袋预合并 + LLM 跨源事件去重校验。 |

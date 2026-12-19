@@ -7,7 +7,7 @@ import { runOnDemandDeepRead } from "@/lib/deep-read";
 import type { BriefItem } from "@/lib/types";
 import { safeHref } from "@/lib/url-safety";
 import { useAppStore } from "../providers";
-import { IconExternal, IconSparkles } from "./Icons";
+import { IconExternal, IconSparkles, IconTrash } from "./Icons";
 
 interface StructuredPoints {
   conclusion: string;
@@ -67,7 +67,7 @@ export default function DeepReadDrawer() {
 }
 
 function DeepReadDrawerBody({ item: rawItem }: { item: BriefItem }) {
-  const { state, closeDrawer, deepReadCache, localTranslations, saveDeepRead, browserAiConfig, localMode } =
+  const { state, closeDrawer, deleteItem, deepReadCache, localTranslations, saveDeepRead, browserAiConfig, localMode } =
     useAppStore();
 
   const [loading, setLoading] = useState(false);
@@ -275,18 +275,32 @@ function DeepReadDrawerBody({ item: rawItem }: { item: BriefItem }) {
         </div>
 
         <footer className="flex items-center justify-between gap-3 border-t border-line bg-white/90 px-5 py-3">
-          {pointsText && !item.points ? (
+          <div className="flex items-center gap-3">
+            {pointsText && !item.points ? (
+              <button
+                type="button"
+                disabled={loading}
+                onClick={triggerDeepRead}
+                className="text-xs text-muted underline underline-offset-2 hover:text-ink disabled:opacity-60"
+              >
+                {loading ? "重新提炼中…" : "重新精读"}
+              </button>
+            ) : (
+              <span className="text-[11px] text-muted">可自由划选复制要点</span>
+            )}
             <button
               type="button"
-              disabled={loading}
-              onClick={triggerDeepRead}
-              className="text-xs text-muted underline underline-offset-2 hover:text-ink disabled:opacity-60"
+              onClick={() => {
+                deleteItem(item.link, title.slice(0, 18));
+                closeDrawer();
+              }}
+              className="inline-flex items-center gap-1 rounded-full border border-line px-2.5 py-1 text-[11px] text-muted transition-colors hover:border-rose-300 hover:bg-rose-50 hover:text-rose-700"
+              title="在本地移除此条目（支持 4 秒撤销）"
             >
-              {loading ? "重新提炼中…" : "重新精读"}
+              <IconTrash className="h-3 w-3" />
+              移除
             </button>
-          ) : (
-            <span className="text-[11px] text-muted">可自由划选复制要点</span>
-          )}
+          </div>
           <a
             href={href}
             target="_blank"

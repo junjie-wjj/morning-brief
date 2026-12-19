@@ -206,8 +206,7 @@ export default function ItemCard({
   }
 
   function handleDelete() {
-    if (!window.confirm(`在本地移除「${title.slice(0, 30)}」？（赞踩偏好记录保留，设置页可一键恢复）`)) return;
-    deleteItem(item.link);
+    deleteItem(item.link, title.slice(0, 18));
   }
 
   const articleClass = isFeatured

@@ -12,9 +12,9 @@ on:
   workflow_dispatch:
     inputs:
       skip_points:
-        description: '跳过原文精简版（快速跑一次抓取）'
+        description: '跳过云端预生成精简版（默认勾选省 68% Token，想看哪篇在网页点实时精读）'
         type: boolean
-        default: false
+        default: true
       ui_only:
         description: '仅重构建静态界面（复用已有数据，不抓新闻、不调 LLM）'
         type: boolean
@@ -133,7 +133,8 @@ jobs:
           LLM_FALLBACK_MODELS: ${{ secrets.LLM_FALLBACK_MODELS }}
           TAVILY_API_KEY: ${{ secrets.TAVILY_API_KEY }}
           SITE_URL: ${{ steps.site.outputs.site_url }}
-          POINTS_ENABLED: ${{ inputs.skip_points && '0' || '1' }}
+          POINTS_ENABLED: ${{ (github.event_name == 'workflow_dispatch' && !inputs.skip_points) && '1' || '0' }}
+          POINTS_MAX_ITEMS: ${{ (github.event_name == 'workflow_dispatch' && !inputs.skip_points) && '3' || '0' }}
           PREV_DATA_DIR: prev-data
           SITE_DATA_DIR: site-data
 

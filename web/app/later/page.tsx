@@ -1,14 +1,17 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { applyLocalTranslation } from "@/lib/client-filters";
 import { fetchLatest, fetchManifest, fetchMonthShard, getCachedLatest, getCachedMonths } from "@/lib/data-client";
+import { downloadTextFile, formatReadingListMarkdown } from "@/lib/export-markdown";
 import type { BriefItem } from "@/lib/types";
 import { useAppStore } from "../providers";
 import ItemCard from "../components/ItemCard";
 import { IconCalendar, IconNewspaper } from "../components/Icons";
 
 export default function LaterPage() {
-  const { state, dataVersion, clearReadLater } = useAppStore();
+  const { state, dataVersion, clearReadLater, deepReadCache, localTranslations } = useAppStore();
+  const [copiedMd, setCopiedMd] = useState(false);
   const [pool, setPool] = useState<Map<string, BriefItem>>(() => {
     const m = new Map<string, BriefItem>();
     for (const it of getCachedLatest()?.items ?? []) m.set(it.link, it);
@@ -79,8 +82,28 @@ export default function LaterPage() {
     return laterLinks
       .map((l) => pool.get(l))
       .filter((it): it is BriefItem => Boolean(it))
+      .map((it) => applyLocalTranslation(it, localTranslations[it.link]))
       .sort((a, b) => (b.date ?? "").localeCompare(a.date ?? ""));
-  }, [laterLinks, pool]);
+  }, [laterLinks, pool, localTranslations]);
+
+  async function handleCopyMarkdown() {
+    if (!items.length) return;
+    const md = formatReadingListMarkdown(items, deepReadCache);
+    try {
+      await navigator.clipboard.writeText(md);
+      setCopiedMd(true);
+      setTimeout(() => setCopiedMd(false), 2500);
+    } catch {
+      /* 忽略剪贴板受限 */
+    }
+  }
+
+  function handleDownloadMarkdown() {
+    if (!items.length) return;
+    const md = formatReadingListMarkdown(items, deepReadCache);
+    const day = new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Shanghai" });
+    downloadTextFile(`ai-brief-later-${day}.md`, md);
+  }
 
   function handleClear() {
     if (!window.confirm(`把全部 ${items.length} 条「稍后读」标为已读并清空列表？`)) return;
@@ -103,13 +126,31 @@ export default function LaterPage() {
           </h1>
         </div>
         {items.length > 0 ? (
-          <button
-            type="button"
-            onClick={handleClear}
-            className="rounded-full border border-line bg-white px-3 py-1.5 text-xs text-ink-soft transition-colors hover:border-emerald-300 hover:text-emerald-700"
-          >
-            全部标为已读并清空
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={handleCopyMarkdown}
+              className="rounded-full border border-amber-300 bg-white px-3 py-1.5 text-xs font-medium text-amber-800 transition-colors hover:bg-amber-50"
+              title="0 Token 复制标准 Markdown 笔记（含已看过的精读要点）"
+            >
+              {copiedMd ? "✓ 已复制 Markdown" : "📋 复制 Markdown"}
+            </button>
+            <button
+              type="button"
+              onClick={handleDownloadMarkdown}
+              className="rounded-full border border-line bg-white px-3 py-1.5 text-xs text-ink-soft transition-colors hover:border-amber-300 hover:text-amber-800"
+              title="0 Token 下载为 .md 笔记文件"
+            >
+              ⬇ 下载 .md
+            </button>
+            <button
+              type="button"
+              onClick={handleClear}
+              className="rounded-full border border-line bg-white px-3 py-1.5 text-xs text-ink-soft transition-colors hover:border-emerald-300 hover:text-emerald-700"
+            >
+              全部标为已读并清空
+            </button>
+          </div>
         ) : null}
       </header>
       {items.length === 0 && !loading && (
