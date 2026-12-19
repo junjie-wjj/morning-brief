@@ -64,15 +64,34 @@ const DEFAULT_BLOCK_KEYWORDS = Array.isArray(CONFIG.defaultBlockKeywords)
   ? CONFIG.defaultBlockKeywords.map((w) => String(w ?? '').trim().toLowerCase()).filter(Boolean)
   : [];
 
-/** 源头垃圾词过滤（0 Token、<0.2ms）：在截断上限前踢掉电车硬广/官司八卦/股市水稿/卖课软文 */
+// 标题开头人物专访/对话软文（如「对话陈安妮：...」），不误伤「多轮对话能力」
+const INTERVIEW_TITLE_RE = /^(?:对话|专访)[\u4e00-\u9fa5A-Za-z·]{1,10}[：:]/;
+// Anthropic 官网非文章栏目索引页
+const ANTHROPIC_NON_ARTICLE_URL_RE = /^https?:\/\/www\.anthropic\.com\/news\/(?:features|announcements|product|research|company|policy|economic-futures|alignment|interpretability|societal-impacts)\/?$/i;
+
+/** 源头垃圾词过滤（0 Token、<0.2ms）：在截断上限前踢掉电车硬广/NSFW 刷星仓库/官司八卦/政商听证/SEO 假对比/卖课软文 */
 function isCleanItem(it) {
-  const hay = `${it?.title ?? ''} ${it?.link ?? ''}`.toLowerCase();
+  const title = String(it?.title ?? '');
+  const zh = String(it?.zh ?? '');
+  const link = String(it?.link ?? '');
+  const hay = `${title} ${zh} ${link}`.toLowerCase();
   if (!hay.trim()) return false;
+  if (INTERVIEW_TITLE_RE.test(title.trim()) || INTERVIEW_TITLE_RE.test(zh.trim())) return false;
+  if (ANTHROPIC_NON_ARTICLE_URL_RE.test(link.trim())) return false;
   return !DEFAULT_BLOCK_KEYWORDS.some((kw) => hay.includes(kw));
 }
 
+/** 存量自动清理谓词：除了垃圾词/栏目页，也把旧数据里残留的非 AI HN 热帖一并扫除 */
+function shouldSweepHistoricItem(it) {
+  if (!isCleanItem(it)) return true;
+  if (it?.source === 'Hacker News · AI 热帖' && !HN_TITLE_AI_RE.test(String(it?.title ?? ''))) {
+    return true;
+  }
+  return false;
+}
+
 // HN 标题必须含至少一个 AI/大模型/工具核心词（防止只因评论区提及 AI 而把 CockroachDB/站务帖抓进来）
-const HN_TITLE_AI_RE = /\b(ai|llm|llms|gpt|chatgpt|claude|anthropic|gemini|deepmind|openai|deepseek|qwen|kimi|minimax|glm|grok|xai|llama|mistral|ollama|mcp|agent|agentic|cursor|codex|vllm|hugging\s*face|diffusion|transformer|neural|inference|benchmark|lora|fine-?tun|multimodal|copilot|perplexity|whisper|sora|veo|seedance|midjourney|comfyui|langchain|langgraph|openclaw|opencode)\b/i;
+const HN_TITLE_AI_RE = /\b(ai|llm|llms|gpt|chatgpt|claude|anthropic|gemini|deepmind|openai|deepseek|qwen|kimi|minimax|glm|grok|xai|llama|mistral|ollama|mcp|agent|agentic|cursor|codex|vllm|hugging\s*face|diffusion|transformer|neural|inference|benchmark|lora|fine-?tun|multimodal|copilot|perplexity|whisper|sora|veo|seedance|midjourney|comfyui|langchain|langgraph|openclaw|opencode|muse\s+glimmer|molmo|granite|hunyuan|doubao|moonshot|zhipu)\b/i;
 
 // LLM 跨供应商降级链
 const LLM_CHAIN = resolveLlmChain(process.env);
@@ -130,18 +149,20 @@ async function fetchRss(source) {
   return items.slice(0, source.max ?? 12);
 }
 
-// GitHub 全网近 3 天新创建 AI 飙升开源项目（官方 Search API，0.5s 稳定返回）
+// GitHub 全网近 3 天新创建 AI 飙升开源项目（官方 Search API，先踢 NSFW/刷星垃圾再截断上限）
 async function fetchGhRising(source) {
   const days = source.days ?? 3;
   const minStars = source.minStars ?? 50;
   const sinceDate = new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10);
   const q = `ai OR llm OR agent OR mcp created:>${sinceDate} stars:>=${minStars}`;
   const raw = await fetchWithRetry(
-    `https://api.github.com/search/repositories?q=${encodeURIComponent(q)}&sort=stars&order=desc&per_page=15`,
+    `https://api.github.com/search/repositories?q=${encodeURIComponent(q)}&sort=stars&order=desc&per_page=30`,
     { headers: { Accept: 'application/vnd.github+json' } },
   );
   const json = JSON.parse(raw);
-  return mapGhRisingRepos(json.items, { days, max: source.max ?? 8, minStars });
+  return mapGhRisingRepos(json.items, { days, max: 30, minStars })
+    .filter(isCleanItem)
+    .slice(0, source.max ?? 8);
 }
 
 // 双通道 Anthropic 官方新闻：优先官方 sitemap.xml（不受网页 CSS 改版影响），失败时回退 HTML 解析
@@ -257,11 +278,19 @@ async function fetchGitHubReleases(source) {
 
   const releases = (await Promise.allSettled(
     repos.map((full) =>
-      fetchWithRetry(`https://api.github.com/repos/${full}/releases?per_page=2`, { headers }).then(JSON.parse)),
-  )).flatMap((r) => (r.status === 'fulfilled' ? r.value : []));
+      fetchWithRetry(`https://api.github.com/repos/${full}/releases?per_page=5`, { headers }).then(JSON.parse)),
+  )).flatMap((r) => {
+    if (r.status !== 'fulfilled' || !Array.isArray(r.value)) return [];
+    const inWin = r.value
+      .filter((rel) => rel?.published_at && withinDays(new Date(rel.published_at), source.days ?? WINDOW_DAYS))
+      .sort((a, b) => new Date(b.published_at) - new Date(a.published_at));
+    if (!inWin.length) return [];
+    // 每个仓库一次日报只保留最新 1 个版本（有正式版则跳过旧 rc/alpha 预览版）
+    const stable = inWin.find((rel) => !rel.prerelease && !/\b(alpha|beta|rc|preview|canary|nightly)\b/i.test(String(rel.name || rel.tag_name || '')));
+    return [stable ?? inWin[0]];
+  });
 
   return releases
-    .filter((rel) => rel.published_at && withinDays(new Date(rel.published_at), source.days ?? WINDOW_DAYS))
     .sort((a, b) => new Date(b.published_at) - new Date(a.published_at))
     .slice(0, source.max ?? 2)
     .map((rel) => {
@@ -374,8 +403,9 @@ async function fetchRepoReleases(product, repoCfg) {
   const repo = typeof repoCfg === 'string' ? repoCfg : repoCfg.repo;
   const allowPrerelease = typeof repoCfg === 'object' ? Boolean(repoCfg.allowPrerelease) : false;
   const xml = await fetchWithRetry(`https://github.com/${repo}/releases.atom`);
+  // 同一仓库一次日报只保留最新 1 个版本（防止一天发 3 个小修补丁/rc 刷屏）
   return mapReleaseItems(parseFeed(xml), {
-    product, label: repo.split('/')[1], days: PRODUCT_DAYS, max: 3, allowPrerelease,
+    product, label: repo.split('/')[1], days: PRODUCT_DAYS, max: 1, allowPrerelease,
   });
 }
 
@@ -963,7 +993,11 @@ async function main() {
     preferenceTerms: prefTerms.map((t) => ({ term: t.term, kind: t.kind, label: t.label, net: t.net })),
     openrouterFree: openRouterSnapshot,
     prevPipelineState: prev.pipelineState,
-    blockedDropKeywords: userSet.blockMode === 'drop' ? (userSet.blockedKeywords ?? []) : [],
+    blockedDropKeywords: [
+      ...DEFAULT_BLOCK_KEYWORDS,
+      ...(userSet.blockMode === 'drop' ? (userSet.blockedKeywords ?? []) : []),
+    ],
+    dropPredicate: shouldSweepHistoricItem,
     sourceHealth,
     droppedLinks: newlyDroppedLinks,
     prevSeenIndex: prev.seenIndex,
@@ -973,6 +1007,9 @@ async function main() {
     },
   });
   writeShardOutputs(SITE_DATA_DIR, shardOut);
+  if (shardOut.blocklistDeleted > 0) {
+    console.log(`🧹 自动清理历史存量垃圾/屏蔽条目：${shardOut.blocklistDeleted} 条`);
+  }
 
   // 写出 AI 趋势周报（weekly.json）与中文精选 RSS 2.0（feed.xml）
   try {

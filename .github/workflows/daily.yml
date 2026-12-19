@@ -148,10 +148,13 @@ jobs:
             const prevTotal = fs.existsSync("prev-data/manifest.json")
               ? JSON.parse(fs.readFileSync("prev-data/manifest.json", "utf8")).totalItems || 0
               : 0;
-            const nextTotal = JSON.parse(fs.readFileSync("site-data/manifest.json", "utf8")).totalItems || 0;
-            console.log(`数据防缩水检查：上次 ${prevTotal} 条 → 本次 ${nextTotal} 条${reset ? "（已开启清库重跑）" : ""}`);
-            if (!reset && prevTotal >= 50 && nextTotal < Math.floor(prevTotal * 0.8)) {
-              console.error(`✗ 触发防缩水熔断：条目数异常骤降（${prevTotal} → ${nextTotal}），中止推送以保护历史数据！`);
+            const nextManifest = JSON.parse(fs.readFileSync("site-data/manifest.json", "utf8"));
+            const nextTotal = nextManifest.totalItems || 0;
+            const swept = nextManifest.blocklistDeleted || 0;
+            const effectivePrev = Math.max(0, prevTotal - swept);
+            console.log(`数据防缩水检查：上次 ${prevTotal} 条（本次主动清垃圾 ${swept} 条，基准 ${effectivePrev} 条）→ 本次 ${nextTotal} 条${reset ? "（已开启清库重跑）" : ""}`);
+            if (!reset && effectivePrev >= 50 && nextTotal < Math.floor(effectivePrev * 0.8)) {
+              console.error(`✗ 触发防缩水熔断：条目数异常骤降（${effectivePrev} → ${nextTotal}），中止推送以保护历史数据！`);
               process.exit(1);
             }
           '

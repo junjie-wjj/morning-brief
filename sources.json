@@ -5,10 +5,14 @@
   "defaultBlockKeywords": [
     "量产电车", "纽北", "圈速", "智驾", "万起", "试驾", "车企", "销量榜", "充电桩", "腾势", "智己", "车展",
     "被告了", "起诉", "诉讼", "诱导赌博", "教人自杀", "性骚扰", "诽谤", "lawsuit", "sued", "suing",
-    "内幕曝光", "搞破产", "身家", "豪宅", "离婚", "首富", "创业故事", "对话陈安妮",
+    "内幕曝光", "离职内幕", "重新掌权", "搞破产", "身家", "豪宅", "离婚", "首富", "创业故事", "对话陈安妮", "华人大牛", "上万点赞", "破万赞", "人物专访", "深度专访",
     "涨停", "概念股", "午评", "收评", "龙虎榜", "主力资金", "板块拉升", "A股", "研报",
-    "零基础学AI", "月入过万", "保姆级教程", "手把手教你", "训练营", "卖课", "首次参评即登顶", "干成标配", "创造奇迹", "震撼发布", "彻底颠覆", "重磅来袭", "战略合作签约",
-    "Datasette", "Google Finance", "Ask HN: Should HN", "Who is hiring", "customer story", "wealth firm", "webinar"
+    "零基础学AI", "月入过万", "保姆级教程", "手把手教你", "训练营", "卖课", "首次参评即登顶", "荣耀登顶", "强势登顶", "干成标配", "创造奇迹", "震撼发布", "彻底颠覆", "重磅来袭", "战略合作签约",
+    "OrcaRouter", "记分牌一片空白", "现在只有一个可调用", "观点网",
+    "nsfw", "uncensored", "waifu", "husbando", "hentai", "futa", "manhwa", "manga girl", "anime girlfriend", "anime-ai-", "ai-waifu", "ai-manga", "ai-futa", "adult characters", "nudify", "undress", "porn", "erotic", "sex chat",
+    "antitrust", "testify publicly", "chip smuggling", "smuggled into", "Congress found", "FTC and DOJ", "Lutnick", "permitting law", "risk appetite", "Wall Street is betting", "Senate hearing", "国会听证", "反垄断", "公开作证", "芯片走私",
+    "chatbot toy", "chatbot toys", "聊天机器人玩具", "AI玩具", "going viral", "surveillance machine", "quiet part out loud", "suspended our whole", "terms violation", "small pipes",
+    "Datasette", "Google Finance", "Ask HN:", "Who is hiring", "customer story", "wealth firm", "webinar"
   ],
   "hn": {
     "minPoints": 20,
@@ -61,8 +65,8 @@
     {
       "label": "榜单动态",
       "en": "AI model leaderboard benchmark LMArena",
-      "zh": "大模型 榜单 评测 排名第一 登顶",
-      "match": "leaderboard|benchmark|artificial analysis|lmarena|swe-?bench|榜单|排名第一|登顶|排名"
+      "zh": "大模型 榜单 评测 LMSYS LMArena Artificial Analysis SWE-bench",
+      "match": "leaderboard|benchmark|artificial analysis|lmarena|lmsys|swe-?bench|livebench|gpqa|大模型榜单|模型评测"
     },
     {
       "label": "MCP/插件/技能",

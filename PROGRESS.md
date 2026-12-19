@@ -1255,3 +1255,20 @@ items 表建 idx_issue / idx_dup / idx_date 三个索引（云端已建 + initSc
    - `web/app/components/ItemCard.tsx`：新增 3px 分类色顶边、悬停微抬、必读卡 `TOP 01/02/03` 杂志角标，并将「来源 · 相对时间」独立成行置于底栏上方，彻底消除 3 列大卡底部来源名被挤压截断（如 `K... 12.17`）；
    - `web/app/globals.css` 同步补齐全部新增浅色底纹、渐变与边框的暗色模式适配。
 4. **验收**：`npm test` **146/146 全部通过**（含 v2.0.6 垃圾漏斗、Anthropic 栏目过滤、HN 热度排序/AI 守卫、精读多格式解析与 `新闻搜索` 低分折叠专项回归）；`npx tsc --noEmit` 0 错误、`eslint` 0 警告、`next build` 9/9 静态路由导出；`morning-brief-local.zip`（**1.92 MB**）实机安全与功能 E2E 100% 通过。
+
+## V2.0.7 实盘 92 条深挖封口 + 存量垃圾自动清扫 + 防刷屏收口（2026-12-19）
+
+基于云端首跑 `deepseek/deepseek-flash` 产出的真实 92 条全量巡检结果，精准封死 6 类高频垃圾与 3 个隐藏缺陷：
+
+1. **自动清扫历史存量垃圾（零误伤正常历史 + 不触发防缩水熔断）**：
+   - `lib/shards.mjs` `applyDropBlocklistToShards` 升级支持 `link` 匹配与自定义清理谓词 `dropPredicate`，并将本次主动清理条数写入 `manifest.blocklistDeleted`；
+   - `brief.mjs` 每次合并分片时自动传入系统 `defaultBlockKeywords` 与 `shouldSweepHistoricItem`（清扫旧垃圾、标题开头人物专访、`Anthropic: Features/Announcements` 目录页及残留非 AI HN 贴），即使不勾 `reset_history` 也能当场清理旧垃圾；
+   - `.github/workflows/daily.yml` 防缩水校验自动扣除 `manifest.blocklistDeleted`，避免合法大扫除误触发熔断。
+2. **封死 6 大类高频真垃圾 + GitHub 飙升榜 NSFW 拦截**：
+   - `fetchGhRising` 接入 `isCleanItem` 并在 `sources.json` 补全 NSFW/刷星二次元仓库词（`nsfw/uncensored/waifu/hentai/futa/manhwa/manga girl` 等），防止成人词仓库混入并触发模型内容风控炸毁整批 20 条英文翻译；
+   - 补全 SEO 假对比农场（`OrcaRouter` 等）、美国政商听证/反垄断/芯片走私（`antitrust/FTC and DOJ/Lutnick/chip smuggling` 等）、社会玩具/人物专访/封号维权词；收紧 `固定搜索 · 榜单动态` 关键词屏蔽公关野榜；
+   - `HN_TITLE_AI_RE` 增补 `muse glimmer/molmo/granite` 等新模型名防误伤。
+3. **同仓库单版本上限 + HN 短标题同源 0ms 合并**：
+   - `fetchRepoReleases` 与 `fetchGitHubReleases` 每个仓库单日只保留最新 1 个版本（有正式版则跳过旧 `rc`/预览版），消除 `opencode/ollama/claude-code` 连续小补丁刷屏；
+   - `lib/dedup.mjs` 升级 `isNearDuplicateTitle`，聚合源（HN 等）内归一化完全一致的短标题（如 `Gemini Helium` × 2）自动 0ms 合并。
+4. **验收**：`npm test` **147/147 全部通过**；对云端真实 92 条执行干跑，精准清掉 40 条纯垃圾（电车/NSFW/政商口水/SEO 假对比/人物八卦/目录壳）且 0 误伤 `Muse Glimmer 1.5` 等核心模型发布。
