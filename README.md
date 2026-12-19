@@ -15,9 +15,9 @@
 |---|---|
 | ![每日精报](docs/screenshots/01-home-digest.png) | ![卡片与产品追踪](docs/screenshots/02-cards-products.png) |
 
-| 研报级 4 块侧滑精读抽屉 | 移动端 / PWA（窄屏每日精报） |
+| AI 趋势周报 · 本周洞察与分布 | 移动端 / PWA（窄屏每日精报） |
 |---|---|
-| ![研报精读](docs/screenshots/03-deep-read.png) | ![移动端](docs/screenshots/04-mobile.png) |
+| ![AI 趋势周报](docs/screenshots/03-weekly.png) | ![移动端](docs/screenshots/04-mobile.png) |
 
 ---
 

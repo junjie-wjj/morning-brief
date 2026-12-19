@@ -23,7 +23,7 @@ export default function NavLinks() {
 
   return (
     <div className="flex items-center gap-1.5 sm:gap-2">
-      <nav className="flex items-center gap-0.5 overflow-x-auto sm:gap-1" aria-label="主导航">
+      <nav className="no-scrollbar flex items-center gap-0.5 overflow-x-auto sm:gap-1" aria-label="主导航">
         {ITEMS.map((item) => {
           const active = item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
           const showBadge = item.href === "/later" && laterCount > 0;
@@ -32,7 +32,7 @@ export default function NavLinks() {
               key={item.href}
               href={item.href}
               aria-current={active ? "page" : undefined}
-              className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1.5 text-[13px] font-medium transition-colors sm:px-3.5 sm:text-sm ${
+              className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-1.5 text-[12.5px] font-medium transition-colors sm:px-3.5 sm:text-sm ${
                 active
                   ? "bg-ink text-white shadow-sm"
                   : "text-muted hover:bg-paper-deep hover:text-ink"
