@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   CANONICAL_TAGS,
@@ -178,47 +178,128 @@ function LocalScheduleSection() {
   );
 }
 
-/** 独立编辑区组件：彻底消除双 textarea 共享 key 导致的切换失焦，同时响应 SSR 水合与外部同步更新 */
+/** 独立编辑区组件：输入 300ms 自动防抖落盘 + 失焦与卸载前强制提交（输完直接点首页也 100% 立刻生效） */
+function parseKeywordLines(raw: string): string[] {
+  return [
+    ...new Set(
+      raw
+        .split(/[\n,，]+/)
+        .map((w) => w.trim())
+        .filter(Boolean),
+    ),
+  ];
+}
+
 function KeywordTextarea({
   initialLines,
   syncSignature,
   placeholder,
   rows,
+  chipTone = "amber",
   onCommit,
 }: {
   initialLines: string[];
   syncSignature: string;
   placeholder: string;
   rows: number;
+  chipTone?: "amber" | "rose";
   onCommit: (items: string[]) => void;
 }) {
   const [text, setText] = useState(() => initialLines.join("\n"));
   const [sig, setSig] = useState(syncSignature);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const latestTextRef = useRef(text);
+  const lastCommittedRef = useRef(initialLines.join("|"));
+  const onCommitRef = useRef(onCommit);
 
   if (sig !== syncSignature) {
     setSig(syncSignature);
-    setText(initialLines.join("\n"));
+    const next = initialLines.join("\n");
+    setText(next);
   }
 
+  useEffect(() => {
+    latestTextRef.current = text;
+    onCommitRef.current = onCommit;
+  });
+
+  useEffect(() => {
+    lastCommittedRef.current = initialLines.join("|");
+  }, [syncSignature, initialLines]);
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+      const list = parseKeywordLines(latestTextRef.current);
+      const nextSig = list.join("|");
+      if (nextSig !== lastCommittedRef.current) {
+        lastCommittedRef.current = nextSig;
+        onCommitRef.current(list);
+      }
+    };
+  }, []);
+
+  function commitNow(rawText: string) {
+    if (timerRef.current) {
+      clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
+    const list = parseKeywordLines(rawText);
+    const nextSig = list.join("|");
+    if (nextSig === lastCommittedRef.current) return;
+    lastCommittedRef.current = nextSig;
+    onCommit(list);
+  }
+
+  function handleChange(val: string) {
+    setText(val);
+    latestTextRef.current = val;
+    if (timerRef.current) clearTimeout(timerRef.current);
+    timerRef.current = setTimeout(() => commitNow(val), 300);
+  }
+
+  function removeOne(word: string) {
+    const nextList = parseKeywordLines(text).filter((w) => w !== word);
+    const nextText = nextList.join("\n");
+    setText(nextText);
+    latestTextRef.current = nextText;
+    commitNow(nextText);
+  }
+
+  const activeWords = parseKeywordLines(text);
+  const pillCls =
+    chipTone === "rose"
+      ? "border-rose-200 bg-rose-50 text-rose-800 hover:bg-rose-100"
+      : "border-amber-200 bg-amber-50 text-amber-900 hover:bg-amber-100";
+
   return (
-    <textarea
-      value={text}
-      rows={rows}
-      onChange={(e) => setText(e.target.value)}
-      onBlur={() => {
-        const list = [
-          ...new Set(
-            text
-              .split(/[\n,，]+/)
-              .map((w) => w.trim())
-              .filter(Boolean),
-          ),
-        ];
-        onCommit(list);
-      }}
-      placeholder={placeholder}
-      className="w-full rounded-xl border border-line bg-paper/40 px-3 py-2 text-sm text-ink placeholder:text-stone-400 focus:border-amber-400 focus:bg-white focus:outline-none"
-    />
+    <div>
+      <textarea
+        value={text}
+        rows={rows}
+        onChange={(e) => handleChange(e.target.value)}
+        onBlur={() => commitNow(text)}
+        placeholder={placeholder}
+        className="w-full rounded-xl border border-line bg-paper/40 px-3 py-2 text-sm text-ink placeholder:text-stone-400 focus:border-amber-400 focus:bg-white focus:outline-none"
+      />
+      {activeWords.length > 0 ? (
+        <div className="mt-2 flex flex-wrap items-center gap-1.5">
+          <span className="text-[11px] text-muted">✓ 已即时生效：</span>
+          {activeWords.map((w) => (
+            <button
+              key={w}
+              type="button"
+              onClick={() => removeOne(w)}
+              title="点击移除该词"
+              className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition-colors ${pillCls}`}
+            >
+              <span>{w}</span>
+              <span className="opacity-65">×</span>
+            </button>
+          ))}
+        </div>
+      ) : null}
+    </div>
   );
 }
 
@@ -564,13 +645,14 @@ export default function SettingsForm({
 
           <Section
             title="屏蔽关键词"
-            hint="标题包含这些词（大小写不限）的条目不会在首页出现，一行一个（或逗号分隔），失焦自动生效。"
+            hint="标题包含这些词（大小写不限）的条目输入后 0.3 秒立刻在首页隐藏，一行一个（或逗号分隔）。"
           >
             <KeywordTextarea
               initialLines={s.blockedKeywords}
               syncSignature={`${hydrated ? 1 : 0}:${resetEpoch}:${s.blockedKeywords.join("|")}`}
               rows={4}
-              placeholder={"融资\n收购\n裁员"}
+              chipTone="rose"
+              placeholder={"Datasette\n融资\n收购\n裁员"}
               onCommit={(list) => patchSettings({ blockedKeywords: list })}
             />
 
@@ -585,7 +667,7 @@ export default function SettingsForm({
                     : "border-line bg-white text-ink-soft hover:border-amber-300"
                 }`}
               >
-                仅隐藏（保留存档）
+                仅在眼前隐藏（立即生效）
               </button>
               <button
                 type="button"
@@ -596,8 +678,34 @@ export default function SettingsForm({
                     : "border-line bg-white text-ink-soft hover:border-rose-300"
                 }`}
               >
-                彻底不抓（{localMode ? "本地版立即生效" : "自部署次日省额度"}）
+                从源头彻底不抓（{localMode ? "本地版立即生效" : "需绑定私有 Gist"}）
               </button>
+            </div>
+
+            {/* 清晰告知用户：如何把网页修改同步到后台，实现真正的「从源头根治」 */}
+            <div
+              className={`mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3 py-2 text-xs ${
+                pipelineActive
+                  ? "border-emerald-200 bg-emerald-50/70 text-emerald-900"
+                  : "border-amber-200/80 bg-amber-50/60 text-amber-900"
+              }`}
+            >
+              <span>
+                {localMode
+                  ? "✓ 已直连本机服务：上方「自定义追踪」与「从源头彻底不抓」已自动同步，下次抓取即从源头生效！"
+                  : syncConfig
+                    ? "✓ 已绑定私有 Gist：你的追踪词与「彻底不抓」屏蔽词会自动同步云端，次日抓取即从源头生效（请确保 GitHub Secrets 已配 GIST_TOKEN 与 GIST_ID）。"
+                    : "💡 想让网页里改的「追踪词 / 彻底屏蔽」直接同步给云端后台、从源头不抓？去「AI 模型与高级」绑定私有 GitHub Gist（仅需低权限 gist 令牌）即可打通！"}
+              </span>
+              {!pipelineActive ? (
+                <button
+                  type="button"
+                  onClick={() => selectTab("advanced")}
+                  className="shrink-0 rounded-full border border-amber-300 bg-white px-2.5 py-1 text-[11px] font-medium text-amber-800 hover:bg-amber-100"
+                >
+                  去绑定源头同步 →
+                </button>
+              ) : null}
             </div>
           </Section>
 

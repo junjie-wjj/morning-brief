@@ -394,6 +394,72 @@ export function sortByRank(items: BriefItem[], ctx: ClientFilterContext): BriefI
   );
 }
 
+const OFFICIAL_BLOG_RE = /^(OpenAI|Google AI|Google DeepMind|Anthropic|Hugging Face)\s*·/;
+const MAJOR_VENDOR_TITLE_RE = /\b(OpenAI|GPT|ChatGPT|Claude|Anthropic|Gemini|DeepSeek|Qwen|Kimi|MiniMax|Grok|Llama|Mistral)\b/i;
+
+/**
+ * 合理化「今日必读」Top N 遴选算法：
+ * 1. 同时纳入常规新闻与大厂官方新闻（不再把 OpenAI / Anthropic / DeepMind 官博挡在门外）；
+ * 2. 引入官方一手（+0.35）、模型发布（+0.4）、主流大厂提及（+0.2）与预生成精简版（+0.15）微权重，打破同分只比晚发的不合理；
+ * 3. 同源多样性护栏：同一来源在 Top 3 中最多占 1 席（有足够不同源候选时），彻底杜绝单一博主小插件霸榜。
+ */
+export function pickMustRead(
+  newsVisible: BriefItem[],
+  productItems: BriefItem[],
+  ctx: ClientFilterContext,
+  limit = 3,
+): BriefItem[] {
+  // 产品池里只把官方博客/重大发布（≥4 分，排除琐碎 rc 小版本）纳入今日必读候选
+  const productCandidates = productItems.filter(
+    (it) =>
+      (it.score ?? 0) >= 4 ||
+      (OFFICIAL_BLOG_RE.test(it.source) && (it.score ?? 3) >= 3),
+  );
+
+  const byLink = new Map<string, BriefItem>();
+  for (const it of [...newsVisible, ...productCandidates]) {
+    if (!byLink.has(it.link)) byLink.set(it.link, it);
+  }
+
+  const mustScore = (it: BriefItem) => {
+    let s = rankScore(it, ctx);
+    if (it.tag === "模型发布") s += 0.4;
+    if (OFFICIAL_BLOG_RE.test(it.source)) s += 0.35;
+    if (MAJOR_VENDOR_TITLE_RE.test(`${it.zh ?? ""} ${it.title}`)) s += 0.2;
+    if (it.points) s += 0.15;
+    return s;
+  };
+
+  const ranked = [...byLink.values()]
+    .map((it) => ({ it, s: mustScore(it) }))
+    .filter(({ it, s }) => (it.score ?? 0) >= 4 || s >= 3.55)
+    .sort((a, b) =>
+      b.s - a.s
+      || (b.it.date ?? "").localeCompare(a.it.date ?? "")
+      || b.it.link.localeCompare(a.it.link),
+    );
+
+  const picked: BriefItem[] = [];
+  const usedSources = new Set<string>();
+  const deferred: BriefItem[] = [];
+
+  for (const { it } of ranked) {
+    if (picked.length >= limit) break;
+    if (!usedSources.has(it.source)) {
+      usedSources.add(it.source);
+      picked.push(it);
+    } else {
+      deferred.push(it);
+    }
+  }
+  // 如果不同源高分条目不足 3 条，再按排序顺延补足
+  for (const it of deferred) {
+    if (picked.length >= limit) break;
+    picked.push(it);
+  }
+  return picked;
+}
+
 /** 构造设置页「系统眼中的你」偏好画像与阅读概况（与流水线 selectSearchTerms 排序截断 5 条一致） */
 export function computeInsights(
   items: BriefItem[],

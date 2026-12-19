@@ -8,7 +8,7 @@ import {
   isHomeFiltered,
   itemStatusOf,
   passesClientFilters,
-  rankScore,
+  pickMustRead,
   sortByRank,
 } from "@/lib/client-filters";
 import { fetchLatest, getCachedLatest } from "@/lib/data-client";
@@ -116,7 +116,7 @@ export default function Home() {
     const newsVisible = sortByRank(newsItems.filter((it) => !isBelowMinScore(it, settings)), filterCtx);
     const lowScore = sortByRank(newsItems.filter((it) => isBelowMinScore(it, settings)), filterCtx);
 
-    const must = newsVisible.filter((it) => rankScore(it, filterCtx) >= 4).slice(0, 3);
+    const must = pickMustRead(newsVisible, productItems, filterCtx, 3);
     const mustLinks = new Set(must.map((it) => it.link));
     const UNTAGGED_LABEL = "待 AI 分类（原始抓取）";
     const groupKeyOf = (it: BriefItem) => it.tag ?? (it.zh ? "其他" : UNTAGGED_LABEL);
@@ -131,20 +131,22 @@ export default function Home() {
     const productGroups = [...new Set(productItems.map((it) => it.product!))]
       .map((name) => {
         const list = productItems
-          .filter((it) => it.product === name)
+          .filter((it) => it.product === name && !mustLinks.has(it.link))
           .sort((a, b) => ((b.date ?? "") > (a.date ?? "") ? 1 : -1))
           .slice(0, 3);
         return { name, list };
       })
+      .filter((g) => g.list.length > 0)
       .sort((a, b) => ((b.list[0]?.date ?? "") > (a.list[0]?.date ?? "") ? 1 : -1));
 
     const visibleProducts = productGroups.flatMap((g) => g.list);
-    const displayed = [...newsVisible, ...lowScore, ...visibleProducts];
-    const unreadLinks = displayed
+    const mainItems = [...must, ...groups.flatMap((g) => g.list), ...visibleProducts];
+    const displayed = [...mainItems, ...lowScore];
+    const unreadLinks = mainItems
       .filter((it) => itemStatusOf(it.link, state.status) === "unread")
       .map((it) => it.link);
 
-    return { items, rawNews, zhNewsCount, aiDegraded, productGroups, must, groups, lowScore, displayed, unreadLinks };
+    return { items, rawNews, zhNewsCount, aiDegraded, productGroups, must, groups, lowScore, mainItems, displayed, unreadLinks };
   }, [payload, filterCtx, settings, state.status, localTranslations]);
 
   if (!payload && !error) return <Loading />;
@@ -271,7 +273,7 @@ export default function Home() {
               ))}
             </div>
             <span className="rounded-full border border-line bg-white px-2.5 py-1">
-              共 {view.displayed.length} 条
+              共 {view.mainItems.length} 条
             </span>
             {view.unreadLinks.length > 0 ? (
               <>

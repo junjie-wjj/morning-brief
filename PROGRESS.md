@@ -1231,3 +1231,8 @@ items 表建 idx_issue / idx_dup / idx_date 三个索引（云端已建 + initSc
    - 卡片瘦身（精读按钮收进底栏）、人性化相对时间（`刚刚`/`今天 HH:mm`/`昨晚 HH:mm`）、Hero 星期几与更新新鲜度、导航「稍后读」数字角标、产品追踪自适应列数、preload `crossOrigin` 补齐；
    - [BrowserAiSection.tsx](web/app/components/BrowserAiSection.tsx) 升级为按供应商独立记忆多套配置档案（不串台、切回不重输）、顶部常驻「✅ 当前已启用」状态条、已配绿点 `●`、以及「📋 导出为云端 `LLM_ENDPOINTS_JSON` Secret」一键复制；
    - `daily.yml` 修复 `concurrency.cancel-in-progress: false`（杜绝定时任务半路顶掉手动抓取）并新增 `reset_history` 清库重跑开关。
+4. **首跑实测优化（v2.0.5 精准修口）**：
+   - 剔除 Simon Willison 过滤词里的非 AI 词 `sqlite|datasette`，并强化翻译/打分提示词（禁止纯英文原样照抄、压低小版本内测与跨界汽车软文分值）；
+   - 重写「今日必读」算法 `pickMustRead`（纳入大厂官博、增加官方/模型发布权重、同源最多占 1 席杜绝单一博主霸榜），并对齐 Hero 与精报目录条数；
+   - 修复 `KeywordTextarea` 仅失焦才保存导致的屏蔽词未及时生效问题（改为 300ms 输入防抖自动保存 + 卸载落盘 + 实时可移除标签 + 源头同步 Gist 状态引导）；
+   - `lib/dedup.mjs` 升级支持聚合社区（Hacker News 等）内同源换词序高度重帖 0ms 合并。

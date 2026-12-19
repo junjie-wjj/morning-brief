@@ -25,7 +25,7 @@
     { "name": "TechCrunch · AI 新闻", "type": "rss", "url": "https://techcrunch.com/category/artificial-intelligence/feed/", "max": 15, "days": 1.5 },
     { "name": "The Verge · AI 动态", "type": "rss", "url": "https://www.theverge.com/rss/ai-artificial-intelligence/index.xml", "max": 10, "days": 1.5 },
     { "name": "MIT 科技评论 · AI", "type": "rss", "url": "https://www.technologyreview.com/topic/artificial-intelligence/feed", "max": 8, "days": 2 },
-    { "name": "Simon Willison · LLM 实践博客", "type": "rss", "url": "https://simonwillison.net/atom/everything/", "max": 10, "days": 2, "titleFilter": "ai|llm|gpt|claude|gemini|deepseek|qwen|kimi|llama|mistral|grok|openai|anthropic|agent|mcp|prompt|model|coding|cursor|codex|ollama|sqlite|datasette|token|benchmark|inference|vllm|open.?source|hugging" },
+    { "name": "Simon Willison · LLM 实践博客", "type": "rss", "url": "https://simonwillison.net/atom/everything/", "max": 10, "days": 2, "titleFilter": "ai|llm|gpt|claude|gemini|deepseek|qwen|kimi|llama|mistral|grok|openai|anthropic|agent|mcp|prompt|model|coding|cursor|codex|ollama|token|benchmark|inference|vllm|hugging" },
     { "name": "量子位 · AI 资讯", "type": "rss", "url": "https://www.qbitai.com/feed", "max": 15, "days": 1.5 }
   ],
   "products": [

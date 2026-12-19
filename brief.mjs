@@ -479,17 +479,15 @@ async function enrichBatch(chunk, signal, startOffset = 0) {
   const content = await chatWithFallback([
     { role: 'system', content: SYSTEM_EDITOR },
     { role: 'user', content: `下面是今日 AI 资讯条目。请为每一条输出：
-- zh：中文标题（15 字左右；原文已是中文则沿用；专有名词保留英文，如 GPT、Claude、DeepSeek）
+- zh：中文标题（15 字左右，**必须包含中文动作或说明，严禁只原样照抄纯英文包名或短语**；专有名词保留英文，如 GPT、Claude、DeepSeek；例如 "Gemini Helium" → "Google 发布 Gemini Helium"，"llm-tool 0.1" → "开源工具 llm-tool 发布 0.1 版"）
 - s：一两句中文摘要，讲清"发生了什么 + 为什么值得注意"，不写套话
 - tag：严格只能从以下 ${CANONICAL_TAGS.length} 个词中选一个，禁止自造分类：${CANONICAL_TAGS.join(' / ')}
-- score：1-5 兴趣分。读者画像：个人开发者，关注五类——
-  ① 新模型发布（尤其中文厂商 DeepSeek/GLM/Qwen/Kimi/MiniMax 及 OpenAI/Claude/Gemini/Grok）；
-  ② 真实可用的免费额度与限免（免费 token、积分、免费 API 档位、限免模型）；
-  ③ API 价格与成本变动（涨价/降价/免费档调整）；
-  ④ MCP、插件、技能与开源实用工具（能装能用的能力扩展）；
-  ⑤ AI 编程工具动态（Claude Code/Cursor/Codex/OpenCode 等）。
-  打分：新模型发布、真免费额度、重大价格变动给 4-5；工具生态与编程工具动态给 4；
-  一般资讯给 3；学术论文、合作收购通稿、无关行业（汽车/娱乐/政策）、不含额度的软文、流水账给 1-2。
+- score：1-5 兴趣分（请严格拉开档次，避免泛滥给 4 分）。读者画像：个人开发者，关注五类——
+  ① 主流大厂新模型与核心产品发布（OpenAI / Google / Gemini / Anthropic / Claude / DeepSeek / Qwen / 智谱 GLM / Kimi / MiniMax / Meta / Mistral / xAI Grok）→ 给 **4-5 分**；
+  ② 真实可用的 AI 大模型免费 API 额度、限免模型、API 重大调价 → 给 **4-5 分**；
+  ③ 头部 AI 编程工具 / MCP / 高星开源 AI 框架重要版本发布 → 给 **4 分**；
+  ④ 一般行业动态、普通小工具 0.1a0 测试版微更 → 给 **3 分**；
+  ⑤ 学术冷门论文、非 AI 行业跨界广告/软文（如汽车/手机/金融产品借题营销"智驾/Token免费"）、纯人事合作通稿 → 给 **1-2 分**。
 
 条目：${listing}
 
