@@ -1,7 +1,7 @@
 {
   "windowDays": 1.5,
   "productDays": 3,
-  "maxNewForLlm": 45,
+  "maxNewForLlm": 35,
   "defaultBlockKeywords": [
     "量产电车", "纽北", "圈速", "智驾", "万起", "试驾", "车企", "销量榜", "充电桩", "腾势", "智己", "车展",
     "被告了", "起诉", "诉讼", "诱导赌博", "教人自杀", "性骚扰", "诽谤", "lawsuit", "sued", "suing",
@@ -12,12 +12,13 @@
     "nsfw", "uncensored", "waifu", "husbando", "hentai", "futa", "manhwa", "manga girl", "anime girlfriend", "anime-ai-", "ai-waifu", "ai-manga", "ai-futa", "adult characters", "nudify", "undress", "porn", "erotic", "sex chat",
     "antitrust", "testify publicly", "chip smuggling", "smuggled into", "Congress found", "FTC and DOJ", "Lutnick", "permitting law", "risk appetite", "Wall Street is betting", "Senate hearing", "国会听证", "反垄断", "公开作证", "芯片走私",
     "chatbot toy", "chatbot toys", "聊天机器人玩具", "AI玩具", "going viral", "surveillance machine", "quiet part out loud", "suspended our whole", "terms violation", "small pipes",
+    "What artists taught us", "turn off AI", "AI-removing", "Civilian Deaths", "U.S. Military", "employees speak out", "AI is mandatory",
     "Datasette", "Google Finance", "Ask HN:", "Who is hiring", "customer story", "wealth firm", "webinar"
   ],
   "hn": {
-    "minPoints": 20,
+    "minPoints": 35,
     "days": 1.5,
-    "max": 15,
+    "max": 10,
     "keywords": [
       "OpenAI", "Anthropic", "Claude", "DeepSeek", "Gemini",
       "Qwen", "Kimi", "MiniMax", "GLM", "Grok", "xAI",
@@ -30,14 +31,14 @@
     { "name": "Google AI · 官方博客", "type": "rss", "url": "https://blog.google/technology/ai/rss/", "max": 8, "days": 2 },
     { "name": "Google DeepMind · 官方博客", "type": "rss", "url": "https://deepmind.google/blog/rss.xml", "max": 8, "days": 2, "vendor": "deepmind" },
     { "name": "Anthropic · 官方新闻", "type": "anthropic", "url": "https://www.anthropic.com/sitemap.xml", "fallbackUrl": "https://www.anthropic.com/news", "max": 8, "days": 2, "vendor": "anthropic" },
-    { "name": "Hacker News · AI 热帖", "type": "hn-ai", "max": 15, "days": 1.5 },
+    { "name": "Hacker News · AI 热帖", "type": "hn-ai", "max": 10, "days": 1.5 },
     { "name": "GitHub · AI 飙升新项目", "type": "gh-rising", "max": 8, "days": 3, "minStars": 50 },
     { "name": "Hugging Face · 官方博客", "type": "rss", "url": "https://huggingface.co/blog/feed.xml", "max": 10, "days": 2 },
     { "name": "Hugging Face · 每日热文", "type": "hf-papers", "max": 8, "days": 1.5 },
     { "name": "TechCrunch · AI 新闻", "type": "rss", "url": "https://techcrunch.com/category/artificial-intelligence/feed/", "max": 15, "days": 1.5 },
     { "name": "The Verge · AI 动态", "type": "rss", "url": "https://www.theverge.com/rss/ai-artificial-intelligence/index.xml", "max": 10, "days": 1.5 },
     { "name": "MIT 科技评论 · AI", "type": "rss", "url": "https://www.technologyreview.com/topic/artificial-intelligence/feed", "max": 8, "days": 2 },
-    { "name": "Simon Willison · LLM 实践博客", "type": "rss", "url": "https://simonwillison.net/atom/everything/", "max": 10, "days": 2, "titleFilter": "ai|llm|gpt|claude|gemini|deepseek|qwen|kimi|llama|mistral|grok|openai|anthropic|agent|mcp|prompt|model|coding|cursor|codex|ollama|token|benchmark|inference|vllm|hugging" },
+    { "name": "Simon Willison · LLM 实践博客", "type": "rss", "url": "https://simonwillison.net/atom/everything/", "max": 10, "days": 2, "titleFilter": "\\b(ai|llm|llms|gpt|chatgpt|claude|gemini|deepseek|qwen|kimi|llama|mistral|grok|openai|anthropic|agent|agentic|mcp|prompt|model|coding|cursor|codex|ollama|token|benchmark|inference|vllm|hugging\\s*face)\\b" },
     { "name": "量子位 · AI 资讯", "type": "rss", "url": "https://www.qbitai.com/feed", "max": 15, "days": 1.5 }
   ],
   "products": [

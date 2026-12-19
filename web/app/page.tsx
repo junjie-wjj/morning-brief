@@ -65,6 +65,27 @@ function formatUpdatedFreshness(iso: string | undefined, hydrated: boolean): str
   return "";
 }
 
+const PRODUCT_PRIORITY = [
+  "OpenAI / Codex",
+  "Claude",
+  "Gemini",
+  "DeepSeek",
+  "Qwen",
+  "Kimi",
+  "MiniMax",
+  "xAI / Grok",
+  "智谱 GLM",
+  "Meta / Llama",
+  "Cursor",
+  "Ollama",
+  "OpenCode",
+];
+
+function productRankOf(name: string): number {
+  const idx = PRODUCT_PRIORITY.indexOf(name);
+  return idx >= 0 ? idx : PRODUCT_PRIORITY.length + 1;
+}
+
 export default function Home() {
   const {
     hydrated,
@@ -110,11 +131,16 @@ export default function Home() {
     const zhNewsCount = rawNews.filter((it) => Boolean(it.zh)).length;
     const aiDegraded = rawNews.length > 0 && (zhNewsCount / rawNews.length < 0.5);
 
-    const productItems = items.filter((it) => it.product).filter((it) => passesClientFilters(it, filterCtx));
+    const productAll = items.filter((it) => it.product).filter((it) => passesClientFilters(it, filterCtx));
+    const productItems = productAll.filter((it) => !isBelowMinScore(it, settings));
+    const productLowScore = productAll.filter((it) => isBelowMinScore(it, settings));
     const newsItems = rawNews.filter((it) => passesClientFilters(it, filterCtx));
 
     const newsVisible = sortByRank(newsItems.filter((it) => !isBelowMinScore(it, settings)), filterCtx);
-    const lowScore = sortByRank(newsItems.filter((it) => isBelowMinScore(it, settings)), filterCtx);
+    const lowScore = sortByRank(
+      [...newsItems.filter((it) => isBelowMinScore(it, settings)), ...productLowScore],
+      filterCtx,
+    );
 
     const must = pickMustRead(newsVisible, productItems, filterCtx, 3);
     const mustLinks = new Set(must.map((it) => it.link));
@@ -132,12 +158,19 @@ export default function Home() {
       .map((name) => {
         const list = productItems
           .filter((it) => it.product === name && !mustLinks.has(it.link))
-          .sort((a, b) => ((b.date ?? "") > (a.date ?? "") ? 1 : -1))
+          .sort((a, b) => ((b.score ?? 0) - (a.score ?? 0)) || ((b.date ?? "") > (a.date ?? "") ? 1 : -1))
           .slice(0, 3);
-        return { name, list };
+        const maxScore = list.reduce((m, it) => Math.max(m, it.score ?? 0), 0);
+        return { name, list, maxScore };
       })
       .filter((g) => g.list.length > 0)
-      .sort((a, b) => ((b.list[0]?.date ?? "") > (a.list[0]?.date ?? "") ? 1 : -1));
+      .sort(
+        (a, b) =>
+          (b.maxScore >= 4 ? 1 : 0) - (a.maxScore >= 4 ? 1 : 0) ||
+          productRankOf(a.name) - productRankOf(b.name) ||
+          b.maxScore - a.maxScore ||
+          ((b.list[0]?.date ?? "") > (a.list[0]?.date ?? "") ? 1 : -1),
+      );
 
     const visibleProducts = productGroups.flatMap((g) => g.list);
     const mainItems = [...must, ...groups.flatMap((g) => g.list), ...visibleProducts];
@@ -409,27 +442,14 @@ export default function Home() {
             </section>
           )}
 
-          {view.groups.map((g) => (
-            <section key={g.tag} className="mt-10">
-              <header className="flex items-end justify-between border-b border-line pb-2.5">
-                <h2 className="font-serif text-xl font-semibold tracking-tight text-ink">{g.tag}</h2>
-                <span className="text-[11px] text-muted">{g.list.length} 条</span>
-              </header>
-              {/* 桌面宽屏双列排布，控制单行中文长度，提升阅读舒适度 */}
-              <div className="mt-4 grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-2">
-                {g.list.map(card)}
-              </div>
-            </section>
-          ))}
-
           {view.productGroups.length > 0 && (
-            <section className="mt-10">
+            <section className="mt-8">
               <header className="flex items-end justify-between border-b border-line pb-2.5">
                 <div className="flex items-center gap-2">
                   <IconCpu className="h-4 w-4 text-indigo-600" />
                   <h2 className="font-serif text-xl font-semibold tracking-tight text-ink">产品追踪</h2>
                 </div>
-                <span className="text-[11px] text-muted">{view.productGroups.length} 个产品 · 第一手发布</span>
+                <span className="text-[11px] text-muted">{view.productGroups.length} 个产品 · 第一手发布优先</span>
               </header>
               <div
                 className={`mt-4 grid auto-rows-min grid-cols-1 gap-4 ${
@@ -458,6 +478,19 @@ export default function Home() {
               </div>
             </section>
           )}
+
+          {view.groups.map((g) => (
+            <section key={g.tag} className="mt-10">
+              <header className="flex items-end justify-between border-b border-line pb-2.5">
+                <h2 className="font-serif text-xl font-semibold tracking-tight text-ink">{g.tag}</h2>
+                <span className="text-[11px] text-muted">{g.list.length} 条</span>
+              </header>
+              {/* 桌面宽屏双列排布，控制单行中文长度，提升阅读舒适度 */}
+              <div className="mt-4 grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-2">
+                {g.list.map(card)}
+              </div>
+            </section>
+          ))}
         </>
       )}
 

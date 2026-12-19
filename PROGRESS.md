@@ -1272,3 +1272,20 @@ items 表建 idx_issue / idx_dup / idx_date 三个索引（云端已建 + initSc
    - `fetchRepoReleases` 与 `fetchGitHubReleases` 每个仓库单日只保留最新 1 个版本（有正式版则跳过旧 `rc`/预览版），消除 `opencode/ollama/claude-code` 连续小补丁刷屏；
    - `lib/dedup.mjs` 升级 `isNearDuplicateTitle`，聚合源（HN 等）内归一化完全一致的短标题（如 `Gemini Helium` × 2）自动 0ms 合并。
 4. **验收**：`npm test` **147/147 全部通过**；对云端真实 92 条执行干跑，精准清掉 40 条纯垃圾（电车/NSFW/政商口水/SEO 假对比/人物八卦/目录壳）且 0 误伤 `Muse Glimmer 1.5` 等核心模型发布。
+
+## V2.0.8 架构立规防屎山 + `brief.mjs` 拆瘦 + AI 语义反垃圾总闸门 + 翻译自愈（2026-12-19）
+
+基于 `#99` 实盘排障（备胎轮询拖死第 2 批导致 19 条落入「待 AI 分类」且耗时 252s、Simon `mount[ai]ns` 误匹配、卡片视图产品追踪偏后）完成结构性重构与工程治理：
+
+1. **立工程宪法防屎山（双文档分工）**：
+   - 新增根目录 [AGENTS.md](AGENTS.md)（主流 AI 编程助手每次会话自动读取）：写死单门禁、双层反垃圾、LLM 优先级铁律、单文件体积红线与必跑验收命令；
+   - 新增 [ARCHITECTURE.md](ARCHITECTURE.md)（按需查阅架构参考手册）：完整 5 阶段管线图、模块职责边界、信源可靠性分级与常见故障排查。
+2. **拆瘦 1,047 行的 `brief.mjs` 为 4 个单一职责模块**：
+   - 新增 `lib/fetchers.mjs`（445 行）：统一收口全源抓取器、硬黑名单门禁（所有源出口统一过 `isCleanItem` 防漏接）与产品追踪；
+   - 扩展 `lib/enrich.mjs`（174 行）：独立封装 AI 翻译引擎、**AI 语义反垃圾总闸门**（军事/政治/国会听证/职场吐槽/品牌软文/人物鸡汤直接判 `score=1` 交入库闸门丢弃，0 额外请求）、**彻底删除错误的备胎轮询**（100% 优先跑 `LLM_ENDPOINTS_JSON` 健康主力）、单次请求超时收紧至 45s、每批 15 条 + **失败自动二分拆小批重试**（15 → 7+8，隔离单条毒丸）；
+   - 新增 `lib/points.mjs`（98 行）：独立封装 Top 3 原文精简版并纳入大厂官方博客，修复高分官博被跳过导致 `points: 0`；
+   - `brief.mjs` 从 1,047 行瘦身至 **502 行**纯 5 阶段编排入口。
+3. **源头精度与卡片体验优化**：
+   - `sources.json`：Simon Willison `titleFilter` 补齐 `\b` 单词边界（绝杀 `UK mountains in the Grand Canyon`）；HN 门槛调至 `minPoints: 35 / max: 10`；`maxNewForLlm` 微调至 `35` 控量至每日 ~20–28 条精选；补齐 `What artists taught us` / `turn off AI` / `Civilian Deaths` / `U.S. Military` 等硬拦截词；
+   - `web/app/page.tsx`：卡片视图将 **「产品追踪」前置到「今日必读」正下方**，按核心大厂权重 + 最高分 + 最新时间排序，并将低分 `新闻搜索 · *` 产品条目正确归入低分折叠区。
+4. **验收**：`npm test` **148/148 全部通过**（含 v2.0.8 词边界、主力优先、毒丸二分自愈与 `score=1` 丢弃专项回归，且红检精准捕获并修复 `dropLowScoreItems` 参数类型缺陷）；`tsc --noEmit` 0 错误、`eslint` 0 警告、`next build` 9/9 静态路由导出；`morning-brief-local.zip` 实机安全 E2E 100% 通过。
