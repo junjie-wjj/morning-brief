@@ -40,3 +40,5 @@ export function fetchProtocolModels(
   endpoint: ProtocolEndpoint,
   opts?: { fetchImpl?: typeof fetch; isBrowser?: boolean; timeoutMs?: number },
 ): Promise<string[]>;
+export function buildDeepReadPrompt(title: string, bodyText: string): string;
+export function formatDeepReadResponse(rawContent: string): string;

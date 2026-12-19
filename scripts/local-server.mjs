@@ -19,16 +19,9 @@ import zlib from "node:zlib";
 import { pipeline } from "node:stream";
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { buildDeepReadPrompt, formatDeepReadResponse } from "../lib/ai-protocol.mjs";
 import { fetchArticleBody, trimBoilerplate } from "../lib/article.mjs";
 import { CANONICAL_TAGS, normalizeTag } from "../lib/enrich.mjs";
-import {
-  splitIntoChunks,
-  buildExtractPrompt,
-  mergeExtracts,
-  formatPoints,
-  buildReducePrompt,
-  applyReduced,
-} from "../lib/extract.mjs";
 import { userStateToPreferences } from "../lib/gist-prefs.mjs";
 import {
   resolveLlmChain,
@@ -292,55 +285,30 @@ async function handleLocalDeepRead(body, signal) {
     bodyVia = "metadata-fallback";
   }
 
-  let usedModel = chain[0].label || chain[0].model;
-  const chunks = splitIntoChunks(cleanBody, 2500).slice(0, 5);
-  const extracted = [];
-  for (let i = 0; i < chunks.length; i++) {
-    if (signal?.aborted) throw new Error("客户端已取消精读");
-    const prompt = buildExtractPrompt(chunks[i], {
-      title,
-      index: i + 1,
-      total: chunks.length,
-    });
-    const res = await chatWithChain(chain, [{ role: "user", content: prompt }], {
+  if (signal?.aborted) throw new Error("客户端已取消精读");
+  const prompt = buildDeepReadPrompt(title, cleanBody.slice(0, 12_000));
+  const res = await chatWithChain(
+    chain,
+    [
+      { role: "system", content: "你是严谨的中文科技研报编辑，按要求输出纯 JSON，不要编造事实。" },
+      { role: "user", content: prompt },
+    ],
+    {
       signal,
-      maxTokens: 900,
+      maxTokens: 1200,
       maxAttempts: 2,
-      retryBaseMs: 2500,
-      timeoutMs: 30_000,
-    });
-    usedModel = res.endpoint?.label || res.endpoint?.model || usedModel;
-    try {
-      const parsed = parseLlmJson(res.content);
-      if (parsed && typeof parsed === "object") extracted.push(parsed);
-    } catch {
-      // 单段解析失败容错跳过
-    }
-  }
-  if (!extracted.length) {
-    throw new Error("AI 提炼要点失败，请稍后重试或检查模型额度");
-  }
-
-  let merged = mergeExtracts(extracted);
-  if (merged.facts.length > 8 && !signal?.aborted) {
-    try {
-      const reducePrompt = buildReducePrompt(merged, { title });
-      const reducedRes = await chatWithChain(chain, [{ role: "user", content: reducePrompt }], {
-        signal,
-        maxTokens: 900,
-        maxAttempts: 2,
-        retryBaseMs: 2500,
-        timeoutMs: 30_000,
-      });
-      usedModel = reducedRes.endpoint?.label || reducedRes.endpoint?.model || usedModel;
-      merged = applyReduced(merged, parseLlmJson(reducedRes.content));
-    } catch {
-      // 二次压缩失败时回退原合并要点
-    }
+      retryBaseMs: 2000,
+      timeoutMs: 40_000,
+    },
+  );
+  const usedModel = res.endpoint?.label || res.endpoint?.model || chain[0].label || chain[0].model;
+  const points = formatDeepReadResponse(res.content);
+  if (!points) {
+    throw new Error("AI 未返回可解析的有效要点，请检查模型或重试");
   }
 
   return {
-    points: formatPoints(merged),
+    points,
     bodyChars: bodyVia === "metadata-fallback" ? cleanBody.length : (article.chars || cleanBody.length),
     bodyVia,
     model: usedModel,

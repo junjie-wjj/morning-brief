@@ -26,8 +26,22 @@ const TAG_TONES: Record<string, string> = {
   其他: "border-stone-200 bg-stone-100 text-stone-600",
 };
 
+const TAG_TOP_ACCENT: Record<string, string> = {
+  模型发布: "border-t-sky-400",
+  产品动态: "border-t-violet-400",
+  开源工具: "border-t-teal-400",
+  研究进展: "border-t-cyan-400",
+  福利资源: "border-t-emerald-400",
+  行业动态: "border-t-amber-400",
+  其他: "border-t-stone-300",
+};
+
 function tagTone(tag: string) {
   return TAG_TONES[tag] ?? "border-stone-200 bg-stone-100 text-stone-600";
+}
+
+function tagTopAccent(tag: string | null) {
+  return (tag && TAG_TOP_ACCENT[tag]) || "border-t-amber-300";
 }
 
 const BEIJING_PARTS = new Intl.DateTimeFormat("en-US", {
@@ -197,10 +211,10 @@ export default function ItemCard({
   }
 
   const articleClass = isFeatured
-    ? "group flex h-full min-w-0 flex-col rounded-2xl border border-amber-200/70 bg-gradient-to-b from-amber-50/70 via-white to-white shadow-soft transition-shadow duration-200 hover:shadow-lift"
+    ? "group flex h-full min-w-0 flex-col rounded-2xl border border-amber-200/80 border-t-[3px] border-t-amber-400 bg-gradient-to-b from-amber-50/75 via-white to-white shadow-soft transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lift"
     : isCompact
       ? "group min-w-0 py-3 transition-colors"
-      : "group flex h-full min-w-0 flex-col rounded-2xl border border-line bg-white shadow-soft transition-shadow duration-200 hover:shadow-lift";
+      : `group flex h-full min-w-0 flex-col rounded-2xl border border-line border-t-[3px] ${tagTopAccent(viewItem.tag)} bg-white shadow-soft transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lift`;
 
   return (
     <article
@@ -213,8 +227,8 @@ export default function ItemCard({
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-1.5">
               {isFeatured && rank ? (
-                <span className="font-serif text-2xl font-semibold leading-none text-amber-600">
-                  {String(rank).padStart(2, "0")}
+                <span className="inline-flex items-center rounded-md bg-gradient-to-br from-amber-400 to-orange-500 px-1.5 py-0.5 font-mono text-[11px] font-bold leading-none text-white shadow-xs">
+                  TOP {String(rank).padStart(2, "0")}
                 </span>
               ) : null}
               {viewItem.tag ? (
@@ -289,6 +303,22 @@ export default function ItemCard({
                 ))}
               </div>
             ) : null}
+            {!isCompact ? (
+              <div className="mt-2.5 flex items-center gap-1.5 text-[11px] text-muted">
+                <span className="truncate font-medium text-ink-soft/80">{item.source}</span>
+                {item.date
+                  ? (() => {
+                      const dt = formatDate(item.date, hydrated);
+                      return dt.label ? (
+                        <>
+                          <span className="text-line">·</span>
+                          <span className="shrink-0 tabular-nums" title={dt.full}>{dt.label}</span>
+                        </>
+                      ) : null;
+                    })()
+                  : null}
+              </div>
+            ) : null}
           </div>
 
           {viewItem.score !== null && viewItem.score !== undefined ? <ScoreBadge score={viewItem.score} /> : null}
@@ -299,40 +329,41 @@ export default function ItemCard({
         className={
           isCompact
             ? "mt-1.5 flex items-center justify-between gap-2"
-            : "flex items-center justify-between gap-2 border-t border-line/70 px-4 py-2 sm:px-5"
+            : "flex items-center justify-between gap-2 border-t border-line/65 bg-paper/25 px-4 py-2 sm:px-5"
         }
       >
-        <span className="flex min-w-0 flex-1 items-center gap-1.5 text-[10.5px] text-muted">
-          {!isCompact ? (
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                handleOpenDrawer();
-              }}
-              className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-[10.5px] font-medium transition-colors ${
-                hasReadyPoints
-                  ? "border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100"
-                  : "border-line bg-paper/70 text-muted hover:border-amber-300 hover:text-amber-800"
-              }`}
-            >
-              <IconSparkles className="h-2.5 w-2.5" />
-              {hasReadyPoints ? "精简版" : "实时精读"}
-            </button>
-          ) : null}
-          <span className="truncate">{item.source}</span>
-          {item.date ? (
-            (() => {
-              const dt = formatDate(item.date, hydrated);
-              return dt.label ? (
-                <>
-                  <span className="text-line">·</span>
-                  <span className="shrink-0" title={dt.full}>{dt.label}</span>
-                </>
-              ) : null;
-            })()
-          ) : null}
-        </span>
+        {isCompact ? (
+          <span className="flex min-w-0 flex-1 items-center gap-1.5 text-[10.5px] text-muted">
+            <span className="truncate">{item.source}</span>
+            {item.date
+              ? (() => {
+                  const dt = formatDate(item.date, hydrated);
+                  return dt.label ? (
+                    <>
+                      <span className="text-line">·</span>
+                      <span className="shrink-0" title={dt.full}>{dt.label}</span>
+                    </>
+                  ) : null;
+                })()
+              : null}
+          </span>
+        ) : (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              handleOpenDrawer();
+            }}
+            className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition-colors ${
+              hasReadyPoints
+                ? "border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100"
+                : "border-line bg-white text-ink-soft hover:border-amber-300 hover:text-amber-800"
+            }`}
+          >
+            <IconSparkles className="h-3 w-3" />
+            {hasReadyPoints ? "研报精简版" : "⚡ 实时精读"}
+          </button>
+        )}
 
         <div className="flex shrink-0 items-center gap-0.5" onClick={(e) => e.stopPropagation()}>
           <ActionIcon

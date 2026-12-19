@@ -1236,3 +1236,22 @@ items 表建 idx_issue / idx_dup / idx_date 三个索引（云端已建 + initSc
    - 重写「今日必读」算法 `pickMustRead`（纳入大厂官博、增加官方/模型发布权重、同源最多占 1 席杜绝单一博主霸榜），并对齐 Hero 与精报目录条数；
    - 修复 `KeywordTextarea` 仅失焦才保存导致的屏蔽词未及时生效问题（改为 300ms 输入防抖自动保存 + 卸载落盘 + 实时可移除标签 + 源头同步 Gist 状态引导）；
    - `lib/dedup.mjs` 升级支持聚合社区（Hacker News 等）内同源换词序高度重帖 0ms 合并。
+
+## V2.0.6 源头反垃圾漏斗 + 研报级 AI 精读 + 杂志级首页精修（2026-12-19）
+
+聚焦「源头减噪（0 Token）、精读不再报错且一目了然、首页视觉质感与每日 25 条精选」三大目标：
+
+1. **源头反垃圾漏斗（先过滤、再按热度排序、最后截断，0 Token 零额外耗时）**：
+   - `sources.json` 新增 6 大类高精度默认垃圾词表 `defaultBlockKeywords`（八卦花边/明星、官司诉讼/听证会、股票财报/融资传闻、泛车展/非 AI 软文、营销水文/AI 提示词合集、营销导流），并将单日 LLM 上限收紧至 `maxNewForLlm: 45`；
+   - `brief.mjs` 与 `lib/products.mjs` 改为**先过滤垃圾、再按热度排序、最后 `slice(0, max)`**（覆盖 RSS、HN、自定义追踪与产品新闻），避免 2 条配额被垃圾占满导致第 3 条干货被截断；HN 搜索通道改按 `points` 降序并设 `minPoints: 5`；产品 GitHub/HF 释放 `max: 3`、新闻窗收紧至 3 天；
+   - `fetchHnAi` 增加标题 AI 关键词守卫（阻断仅靠评论区蹭到关键词的非 AI 贴如 `CockroachDB` / `Ask HN`）；`parseAnthropicSitemap` 过滤非文章栏目页（`/news/features`、`/news/announcements` 等）；
+   - `dedupeNews` 纳入 4 大厂商官方博客（`OpenAI` / `Anthropic` / `Google DeepMind` / `Google AI`），使同事件 HN 讨论自动并入官博（同时保持 GitHub/HF 产品条目不被误并）；
+   - `web/lib/client-filters.ts` 的 `isBelowMinScore` 仅豁免官方渠道产品（`新闻搜索 · *` 2 分八卦自动折叠）。
+2. **研报级 AI 精读引擎（彻底消除「200 却报 AI 返回要点为空」+ 四段卡片排版）**：
+   - 在共享核心 `lib/ai-protocol.mjs`（配 `lib/ai-protocol.d.mts`）新增 `buildDeepReadPrompt` 与 `formatDeepReadResponse`，前后端（`web/lib/deep-read.ts`、`scripts/local-server.mjs`）完全复用，兼容中英文字段、嵌套包装对象、对象数组与纯 Markdown 兜底；
+   - `web/app/components/DeepReadDrawer.tsx` 升级为 4 块研报视图：琥珀高亮「一句话核心结论」、带编号与粗体小标题的「核心事实要点」、天蓝「📊 关键数字与规格」、玫瑰红「⚠ 局限与注意」。
+3. **杂志级首页精修（精报默认精选 Top 25 + 卡片防截断 + 暗色模式全同步）**：
+   - `web/app/components/DailyDigestView.tsx`：默认精选 **黄金 Top 25**（超过 25 条底部提供「展开其余 N 条」按钮），为各板块注入独立主题色条与圆角数字徽标、在每条标题下新增单行浅灰副摘要填补中段留白、全量条目展示柔和分值胶囊与来源胶囊及悬停 `→`；
+   - `web/app/components/ItemCard.tsx`：新增 3px 分类色顶边、悬停微抬、必读卡 `TOP 01/02/03` 杂志角标，并将「来源 · 相对时间」独立成行置于底栏上方，彻底消除 3 列大卡底部来源名被挤压截断（如 `K... 12.17`）；
+   - `web/app/globals.css` 同步补齐全部新增浅色底纹、渐变与边框的暗色模式适配。
+4. **验收**：`npm test` **146/146 全部通过**（含 v2.0.6 垃圾漏斗、Anthropic 栏目过滤、HN 热度排序/AI 守卫、精读多格式解析与 `新闻搜索` 低分折叠专项回归）；`npx tsc --noEmit` 0 错误、`eslint` 0 警告、`next build` 9/9 静态路由导出；`morning-brief-local.zip`（**1.92 MB**）实机安全与功能 E2E 100% 通过。

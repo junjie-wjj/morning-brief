@@ -366,8 +366,15 @@ export function applyLocalTranslation(
   };
 }
 
+const NEWS_SEARCH_PRODUCT_RE = /^新闻搜索\s*·/;
+
+/**
+ * 兴趣分门槛：仅豁免真正的官方博客 / GitHub Releases / Hugging Face 一手产品发布；
+ * 「新闻搜索 · xAI / Grok」等第三方新闻搜回的低分八卦（< minScore）同样受门槛过滤。
+ */
 export function isBelowMinScore(item: BriefItem, settings: Settings): boolean {
-  return !item.product && item.score !== null && item.score < settings.minScore;
+  const isOfficialProduct = Boolean(item.product) && !NEWS_SEARCH_PRODUCT_RE.test(item.source || "");
+  return !isOfficialProduct && item.score !== null && item.score < settings.minScore;
 }
 
 export function rankScore(item: BriefItem, ctx: ClientFilterContext): number {

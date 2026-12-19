@@ -57,9 +57,22 @@ const SOURCES = CONFIG.sources ?? [];
 const PRODUCTS = CONFIG.products ?? [];
 const FIXED_SEARCH_TERMS = CONFIG.fixedSearchTerms ?? [];
 const HN_CONFIG = CONFIG.hn ?? { minPoints: 20, days: 2, max: 15, keywords: [] };
-const WINDOW_DAYS = CONFIG.windowDays ?? 7;
-const PRODUCT_DAYS = CONFIG.productDays ?? 14;
-const MAX_NEW_FOR_LLM = Number(process.env.MAX_NEW_FOR_LLM ?? CONFIG.maxNewForLlm ?? 60);
+const WINDOW_DAYS = CONFIG.windowDays ?? 1.5;
+const PRODUCT_DAYS = CONFIG.productDays ?? 3;
+const MAX_NEW_FOR_LLM = Number(process.env.MAX_NEW_FOR_LLM ?? CONFIG.maxNewForLlm ?? 45);
+const DEFAULT_BLOCK_KEYWORDS = Array.isArray(CONFIG.defaultBlockKeywords)
+  ? CONFIG.defaultBlockKeywords.map((w) => String(w ?? '').trim().toLowerCase()).filter(Boolean)
+  : [];
+
+/** 源头垃圾词过滤（0 Token、<0.2ms）：在截断上限前踢掉电车硬广/官司八卦/股市水稿/卖课软文 */
+function isCleanItem(it) {
+  const hay = `${it?.title ?? ''} ${it?.link ?? ''}`.toLowerCase();
+  if (!hay.trim()) return false;
+  return !DEFAULT_BLOCK_KEYWORDS.some((kw) => hay.includes(kw));
+}
+
+// HN 标题必须含至少一个 AI/大模型/工具核心词（防止只因评论区提及 AI 而把 CockroachDB/站务帖抓进来）
+const HN_TITLE_AI_RE = /\b(ai|llm|llms|gpt|chatgpt|claude|anthropic|gemini|deepmind|openai|deepseek|qwen|kimi|minimax|glm|grok|xai|llama|mistral|ollama|mcp|agent|agentic|cursor|codex|vllm|hugging\s*face|diffusion|transformer|neural|inference|benchmark|lora|fine-?tun|multimodal|copilot|perplexity|whisper|sora|veo|seedance|midjourney|comfyui|langchain|langgraph|openclaw|opencode)\b/i;
 
 // LLM 跨供应商降级链
 const LLM_CHAIN = resolveLlmChain(process.env);
@@ -107,7 +120,9 @@ async function fetchRss(source) {
   if (!isValidFeedXml(xml)) {
     throw new Error('返回非 RSS 内容（疑似该源 RSS 已停摆或转为网页拦截）');
   }
-  let items = parseFeed(xml).filter((it) => withinDays(it.date, source.days ?? WINDOW_DAYS));
+  let items = parseFeed(xml)
+    .filter((it) => withinDays(it.date, source.days ?? WINDOW_DAYS))
+    .filter(isCleanItem);
   if (source.titleFilter) {
     const re = new RegExp(source.titleFilter, 'i');
     items = items.filter((it) => re.test(it.title));
@@ -202,6 +217,7 @@ async function fetchHnAi(source) {
     }
   }
   return [...byId.values()]
+    .filter((hit) => HN_TITLE_AI_RE.test(hit.title) && isCleanItem({ title: hit.title, link: hit.url ?? '' }))
     .sort((a, b) => (b.points - a.points) || ((b.created_at_i ?? 0) - (a.created_at_i ?? 0)))
     .slice(0, source.max ?? HN_CONFIG.max ?? 15)
     .map((hit) => {
@@ -267,26 +283,26 @@ async function searchBilingualTerm(termCfg, { sourceName, days = 1.5, perChannel
   const keep = (it) => !re || re.test(it.title);
   const out = [];
 
-  // 通道 1（最优）：若配置了免费 Tavily Key（1,000 次/月），直接返回真实原文 URL
+  // 通道 1（最优）：若配置了免费 Tavily Key（1,000 次/月），先滤垃圾词再截断
   if (process.env.TAVILY_API_KEY?.trim()) {
     try {
       const q = enQuery || zhQuery;
-      const hits = await searchTavily(q, { days: Math.max(1, Math.ceil(days)), maxResults: perChannelMax * 2 });
-      out.push(...hits.filter(keep).slice(0, perChannelMax).map((it) => ({ ...it, source: sourceName })));
+      const hits = await searchTavily(q, { days: Math.max(1, Math.ceil(days)), maxResults: perChannelMax * 3 });
+      out.push(...hits.filter(isCleanItem).filter(keep).slice(0, perChannelMax).map((it) => ({ ...it, source: sourceName })));
     } catch (err) {
       console.log(`  ⚠ Tavily 搜索「${termCfg.label ?? enQuery}」失败（${err.message}），回退免费通道`);
     }
   }
 
-  // 通道 2：纯英文关键词查 HN Algolia（彻底解决此前中英混拼永远返回 0 条的问题）
+  // 通道 2：纯英文关键词查 HN Algolia（先滤垃圾词 + 最低 5 赞门槛 + 按点赞热度倒序取前 N 条，告别 1 赞水贴挤爆款）
   if (enQuery) {
     try {
       const since = Math.floor(Date.now() / 1000) - Math.round(days * 86_400);
       const json = JSON.parse(await fetchWithRetry(
         `https://hn.algolia.com/api/v1/search_by_date?query=${encodeURIComponent(enQuery)}` +
-        `&tags=story&numericFilters=created_at_i%3E${since}&hitsPerPage=20`,
+        `&tags=story&numericFilters=created_at_i%3E${since}&hitsPerPage=30`,
       ));
-      out.push(...mapHnHits(json.hits, { days, max: 20 })
+      out.push(...mapHnHits(json.hits, { days, max: 30, minPoints: 5, sortBy: 'points', filterItem: isCleanItem })
         .filter(keep).slice(0, perChannelMax)
         .map((it) => ({ ...it, source: sourceName })));
     } catch (err) {
@@ -294,13 +310,13 @@ async function searchBilingualTerm(termCfg, { sourceName, days = 1.5, perChannel
     }
   }
 
-  // 通道 3：中文关键词查 Google 新闻 RSS（强制 when:2d 收紧新鲜度并剔除 CSDN 等搬运水文）
+  // 通道 3：中文关键词查 Google 新闻 RSS（强制 when:2d + 先滤垃圾词与 CSDN 水站，再截断上限）
   if (zhQuery && out.length < perChannelMax * 2) {
     try {
       const xml = await fetchWithRetry(
         `https://news.google.com/rss/search?q=${encodeURIComponent(`${zhQuery} when:2d`)}&hl=zh-CN&gl=CN&ceid=CN:zh-Hans`,
       );
-      out.push(...mapNewsItems(parseFeed(xml), { days, max: 20 })
+      out.push(...mapNewsItems(parseFeed(xml), { days, max: 30, filterItem: isCleanItem })
         .filter(keep).slice(0, perChannelMax)
         .map((it) => ({ ...it, source: sourceName })));
     } catch (err) {
@@ -359,7 +375,7 @@ async function fetchRepoReleases(product, repoCfg) {
   const allowPrerelease = typeof repoCfg === 'object' ? Boolean(repoCfg.allowPrerelease) : false;
   const xml = await fetchWithRetry(`https://github.com/${repo}/releases.atom`);
   return mapReleaseItems(parseFeed(xml), {
-    product, label: repo.split('/')[1], days: PRODUCT_DAYS, max: 2, allowPrerelease,
+    product, label: repo.split('/')[1], days: PRODUCT_DAYS, max: 3, allowPrerelease,
   });
 }
 
@@ -367,7 +383,7 @@ async function fetchHfNewModels(product, org) {
   const models = JSON.parse(await fetchWithRetry(
     `https://huggingface.co/api/models?author=${encodeURIComponent(org)}&sort=lastModified&limit=20`,
   ));
-  return mapHfModels(models, { product, days: PRODUCT_DAYS, max: 2 });
+  return mapHfModels(models, { product, days: PRODUCT_DAYS, max: 3 });
 }
 
 async function fetchOneProduct(p, vendorItems) {
@@ -384,7 +400,7 @@ async function fetchOneProduct(p, vendorItems) {
   }
   const orgs = Array.isArray(p.orgs) ? p.orgs : (p.org ? [p.org] : []);
   for (const org of orgs) {
-    tasks.push(fetchGitHubReleases({ org, max: 2, days: PRODUCT_DAYS })
+    tasks.push(fetchGitHubReleases({ org, max: 3, days: PRODUCT_DAYS })
       .then((rels) => rels.map((r) => ({ ...r, product: p.name, source: `${p.name} · GitHub 发布` })))
       .catch((err) => {
         console.log(`  ⚠ 产品追踪：${p.name}(${org}) 组织发布失败（${err.message}）`);
@@ -400,7 +416,7 @@ async function fetchOneProduct(p, vendorItems) {
   }
   if (p.news) {
     tasks.push(searchBilingualTerm(p.news, {
-      sourceName: `新闻搜索 · ${p.name}`, days: 14, perChannelMax: 2,
+      sourceName: `新闻搜索 · ${p.name}`, days: PRODUCT_DAYS, perChannelMax: 2,
     }).then((list) => list.map((it) => ({ ...it, product: p.name }))).catch((err) => {
       console.log(`  ⚠ 产品追踪：${p.name} 新闻搜索失败（${err.message}）`);
       return [];
@@ -408,7 +424,7 @@ async function fetchOneProduct(p, vendorItems) {
   }
   const settled = await Promise.all(tasks);
   for (const part of settled) items.push(...part);
-  return dedupeByLink(items).slice(0, 4);
+  return dedupeByLink(items).filter(isCleanItem).slice(0, 4);
 }
 
 async function fetchProducts(vendorItems) {
@@ -538,13 +554,16 @@ async function enrichWithLLM(items, deadline = Infinity, preEnriched = new Map()
   return merged;
 }
 
-// ---------- 多源去重 ----------
+// ---------- 多源去重（同步纳入大厂官博，避免同一场发布在官博与 HN 重复出现两次） ----------
+
+const VENDOR_BLOG_SOURCE_RE = /^(OpenAI · 官方新闻|Anthropic · 官方新闻|Google DeepMind · 官方博客|Google AI · 官方博客)$/;
 
 async function dedupeNews(items, enriched, chatFn = chatWithFallback, deadline = Infinity) {
+  const participates = (it) => !it.product || VENDOR_BLOG_SOURCE_RE.test(String(it.source ?? ''));
   const news = items
-    .filter((it) => !it.product)
+    .filter(participates)
     .map((it) => ({ ...it, en: enriched.get(it.link) }));
-  const products = items.filter((it) => it.product);
+  const products = items.filter((it) => !participates(it));
   if (news.length < 2) return [...news, ...products];
 
   const rawGroups = exactTitleGroups(news);

@@ -1,7 +1,15 @@
 {
   "windowDays": 1.5,
   "productDays": 3,
-  "maxNewForLlm": 60,
+  "maxNewForLlm": 45,
+  "defaultBlockKeywords": [
+    "量产电车", "纽北", "圈速", "智驾", "万起", "试驾", "车企", "销量榜", "充电桩", "腾势", "智己", "车展",
+    "被告了", "起诉", "诉讼", "诱导赌博", "教人自杀", "性骚扰", "诽谤", "lawsuit", "sued", "suing",
+    "内幕曝光", "搞破产", "身家", "豪宅", "离婚", "首富", "创业故事", "对话陈安妮",
+    "涨停", "概念股", "午评", "收评", "龙虎榜", "主力资金", "板块拉升", "A股", "研报",
+    "零基础学AI", "月入过万", "保姆级教程", "手把手教你", "训练营", "卖课", "首次参评即登顶", "干成标配", "创造奇迹", "震撼发布", "彻底颠覆", "重磅来袭", "战略合作签约",
+    "Datasette", "Google Finance", "Ask HN: Should HN", "Who is hiring", "customer story", "wealth firm", "webinar"
+  ],
   "hn": {
     "minPoints": 20,
     "days": 1.5,

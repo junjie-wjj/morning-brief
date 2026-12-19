@@ -3,10 +3,12 @@
 // 能力：2 秒连通性测试、拉取模型列表、按需「⚡ AI 实时精读」、降级日分批增量补译
 import {
   AI_PROTOCOLS,
+  buildDeepReadPrompt,
   buildProtocolRequest,
   diagnoseLlmError,
   extractProtocolContent,
   fetchProtocolModels,
+  formatDeepReadResponse,
   normalizeProtocol,
   parseLlmJson,
   probeProtocolEndpoint,
@@ -103,28 +105,6 @@ function assertBrowserReady(cfg: BrowserAiConfig | null): asserts cfg is Browser
   if (!cfg?.baseUrl?.trim() || !cfg.model?.trim()) throw new Error("NEEDS_KEY");
   const preset = BROWSER_AI_PRESETS[cfg.provider];
   if (preset?.needsKey && !cfg.apiKey?.trim()) throw new Error("NEEDS_KEY");
-}
-
-function formatDeepRead(parsed: {
-  conclusion?: string;
-  facts?: string[];
-  numbers?: string[];
-  risks?: string[];
-}): string {
-  const lines: string[] = [];
-  if (typeof parsed.conclusion === "string" && parsed.conclusion.trim()) {
-    lines.push(`结论：${parsed.conclusion.trim()}`);
-  }
-  if (Array.isArray(parsed.facts)) {
-    for (const f of parsed.facts) {
-      if (typeof f === "string" && f.trim()) lines.push(`· ${f.trim()}`);
-    }
-  }
-  const nums = Array.isArray(parsed.numbers) ? parsed.numbers.filter((x) => typeof x === "string" && x.trim()) : [];
-  if (nums.length) lines.push(`数字：${nums.join("；")}`);
-  const risks = Array.isArray(parsed.risks) ? parsed.risks.filter((x) => typeof x === "string" && x.trim()) : [];
-  if (risks.length) lines.push(`风险：${risks.join("；")}`);
-  return lines.join("\n");
 }
 
 function cleanJinaText(raw: string): string {
@@ -269,31 +249,18 @@ export async function runOnDemandDeepRead(
     bodyVia = "metadata-fallback";
   }
 
-  const prompt = `你是严谨的中文科技编辑。请阅读下面这篇文章并提炼高信息密度要点，严禁编造原文没有的数字或事实。
-文章标题：《${item.zh ?? item.title}》
-
-原文内容：
-${bodyText}
-
-只输出纯 JSON：
-{"conclusion":"一句话最核心结论","facts":["4~7条核心事实要点，每条一句话"],"numbers":["具体数字/版本号/价格/百分比，无则空数组"],"risks":["限制/争议/注意事项，无则空数组"]}`;
+  const prompt = buildDeepReadPrompt(item.zh ?? item.title, bodyText);
 
   const content = await callBrowserAi(
     browserAi,
     [
-      { role: "system", content: "你只输出纯 JSON，不要输出任何额外解释。" },
+      { role: "system", content: "你是严谨的中文科技研报编辑，按要求输出纯 JSON，不要编造事实。" },
       { role: "user", content: prompt },
     ],
-    { temperature: 0.2, maxTokens: 1100, timeoutMs: 45_000 },
+    { temperature: 0.2, maxTokens: 1200, timeoutMs: 45_000 },
   );
-  const parsedObj = parseLlmJson(content) as {
-    conclusion?: string;
-    facts?: string[];
-    numbers?: string[];
-    risks?: string[];
-  };
-  const points = formatDeepRead(parsedObj);
-  if (!points) throw new Error("AI 返回要点为空");
+  const points = formatDeepReadResponse(content);
+  if (!points) throw new Error("AI 未返回可解析的有效正文，请更换模型或重试");
 
   return {
     points,
