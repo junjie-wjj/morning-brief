@@ -1,0 +1,261 @@
+{
+  "updatedAt": "2026-12-19T10:07:53.005Z",
+  "zeroStreak": {
+    "OpenAI · 官方新闻": 0,
+    "Google AI · 官方博客": 0,
+    "Google DeepMind · 官方博客": 1,
+    "Anthropic · 官方新闻": 0,
+    "Hacker News · AI 热帖": 0,
+    "GitHub · AI 飙升新项目": 0,
+    "Hugging Face · 官方博客": 0,
+    "Hugging Face · 每日热文": 1,
+    "TechCrunch · AI 新闻": 0,
+    "The Verge · AI 动态": 0,
+    "MIT 科技评论 · AI": 1,
+    "Simon Willison · LLM 实践博客": 0,
+    "量子位 · AI 资讯": 0,
+    "固定搜索 · 额度/榜单/工具/价格": 1,
+    "OpenRouter · 免费模型监控": 1
+  },
+  "zeroStreakDay": {
+    "Google DeepMind · 官方博客": "2026-12-19",
+    "Hugging Face · 每日热文": "2026-12-19",
+    "MIT 科技评论 · AI": "2026-12-19",
+    "固定搜索 · 额度/榜单/工具/价格": "2026-12-19",
+    "OpenRouter · 免费模型监控": "2026-12-19"
+  },
+  "sourceHistory": {
+    "OpenAI · 官方新闻": [
+      {
+        "day": "2026-12-19",
+        "ok": true,
+        "count": 7
+      }
+    ],
+    "Google AI · 官方博客": [
+      {
+        "day": "2026-12-19",
+        "ok": true,
+        "count": 2
+      }
+    ],
+    "Google DeepMind · 官方博客": [
+      {
+        "day": "2026-12-19",
+        "ok": true,
+        "count": 0
+      }
+    ],
+    "Anthropic · 官方新闻": [
+      {
+        "day": "2026-12-19",
+        "ok": true,
+        "count": 2
+      }
+    ],
+    "Hacker News · AI 热帖": [
+      {
+        "day": "2026-12-19",
+        "ok": true,
+        "count": 10
+      }
+    ],
+    "GitHub · AI 飙升新项目": [
+      {
+        "day": "2026-12-19",
+        "ok": true,
+        "count": 8
+      }
+    ],
+    "Hugging Face · 官方博客": [
+      {
+        "day": "2026-12-19",
+        "ok": true,
+        "count": 4
+      }
+    ],
+    "Hugging Face · 每日热文": [
+      {
+        "day": "2026-12-19",
+        "ok": true,
+        "count": 0
+      }
+    ],
+    "TechCrunch · AI 新闻": [
+      {
+        "day": "2026-12-19",
+        "ok": true,
+        "count": 3
+      }
+    ],
+    "The Verge · AI 动态": [
+      {
+        "day": "2026-12-19",
+        "ok": true,
+        "count": 2
+      }
+    ],
+    "MIT 科技评论 · AI": [
+      {
+        "day": "2026-12-19",
+        "ok": true,
+        "count": 0
+      }
+    ],
+    "Simon Willison · LLM 实践博客": [
+      {
+        "day": "2026-12-19",
+        "ok": true,
+        "count": 1
+      }
+    ],
+    "量子位 · AI 资讯": [
+      {
+        "day": "2026-12-19",
+        "ok": true,
+        "count": 1
+      }
+    ],
+    "固定搜索 · 额度/榜单/工具/价格": [
+      {
+        "day": "2026-12-19",
+        "ok": true,
+        "count": 0
+      }
+    ],
+    "OpenRouter · 免费模型监控": [
+      {
+        "day": "2026-12-19",
+        "ok": true,
+        "count": 0
+      }
+    ]
+  },
+  "lastSourceHealth": [
+    {
+      "name": "OpenAI · 官方新闻",
+      "status": "ok",
+      "count": 7,
+      "zeroStreak": 0,
+      "error": null
+    },
+    {
+      "name": "Google AI · 官方博客",
+      "status": "ok",
+      "count": 2,
+      "zeroStreak": 0,
+      "error": null
+    },
+    {
+      "name": "Google DeepMind · 官方博客",
+      "status": "ok",
+      "count": 0,
+      "zeroStreak": 1,
+      "error": null
+    },
+    {
+      "name": "Anthropic · 官方新闻",
+      "status": "ok",
+      "count": 2,
+      "zeroStreak": 0,
+      "error": null
+    },
+    {
+      "name": "Hacker News · AI 热帖",
+      "status": "ok",
+      "count": 10,
+      "zeroStreak": 0,
+      "error": null
+    },
+    {
+      "name": "GitHub · AI 飙升新项目",
+      "status": "ok",
+      "count": 8,
+      "zeroStreak": 0,
+      "error": null
+    },
+    {
+      "name": "Hugging Face · 官方博客",
+      "status": "ok",
+      "count": 4,
+      "zeroStreak": 0,
+      "error": null
+    },
+    {
+      "name": "Hugging Face · 每日热文",
+      "status": "ok",
+      "count": 0,
+      "zeroStreak": 1,
+      "error": null
+    },
+    {
+      "name": "TechCrunch · AI 新闻",
+      "status": "ok",
+      "count": 3,
+      "zeroStreak": 0,
+      "error": null
+    },
+    {
+      "name": "The Verge · AI 动态",
+      "status": "ok",
+      "count": 2,
+      "zeroStreak": 0,
+      "error": null
+    },
+    {
+      "name": "MIT 科技评论 · AI",
+      "status": "ok",
+      "count": 0,
+      "zeroStreak": 1,
+      "error": null
+    },
+    {
+      "name": "Simon Willison · LLM 实践博客",
+      "status": "ok",
+      "count": 1,
+      "zeroStreak": 0,
+      "error": null
+    },
+    {
+      "name": "量子位 · AI 资讯",
+      "status": "ok",
+      "count": 1,
+      "zeroStreak": 0,
+      "error": null
+    },
+    {
+      "name": "固定搜索 · 额度/榜单/工具/价格",
+      "status": "ok",
+      "count": 0,
+      "zeroStreak": 1,
+      "error": null
+    },
+    {
+      "name": "OpenRouter · 免费模型监控",
+      "status": "ok",
+      "count": 0,
+      "zeroStreak": 1,
+      "error": null
+    }
+  ],
+  "openrouterFree": [
+    "prime-intellect/intellect-4:free",
+    "google/lyria-4",
+    "scaledown/toolcall-fast:free",
+    "~recursive/flint-latest:free",
+    "recursive/flint-v1.1:free",
+    "scaledown/toolcall:free",
+    "liquid/lfm-3-1.7b:free",
+    "nvidia/nemotron-3.5-super-vl:free",
+    "~z-ai/glm-latest:free",
+    "z-ai/glm-5.3:free",
+    "nvidia/nemotron-3.5-lightning:free",
+    "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+    "google/gemma-4-26b-a4b-it:free",
+    "google/gemma-4-31b-it:free",
+    "google/lyria-3-pro-preview",
+    "google/lyria-3-clip-preview",
+    "openrouter/free"
+  ]
+}
