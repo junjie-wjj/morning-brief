@@ -1,28 +1,32 @@
 {
-  "updatedAt": "2026-12-20T01:31:57.516Z",
+  "updatedAt": "2026-12-21T01:40:45.405Z",
   "zeroStreak": {
-    "OpenAI · 官方新闻": 0,
-    "Google AI · 官方博客": 0,
-    "Google DeepMind · 官方博客": 2,
+    "OpenAI · 官方新闻": 1,
+    "Google AI · 官方博客": 1,
+    "Google DeepMind · 官方博客": 3,
     "Anthropic · 官方新闻": 0,
     "Hacker News · AI 热帖": 0,
     "GitHub · AI 飙升新项目": 0,
-    "Hugging Face · 官方博客": 0,
-    "Hugging Face · 每日热文": 2,
+    "Hugging Face · 官方博客": 1,
+    "Hugging Face · 每日热文": 3,
     "TechCrunch · AI 新闻": 0,
     "The Verge · AI 动态": 0,
-    "MIT 科技评论 · AI": 2,
-    "Simon Willison · LLM 实践博客": 0,
+    "MIT 科技评论 · AI": 3,
+    "Simon Willison · LLM 实践博客": 1,
     "量子位 · AI 资讯": 0,
-    "固定搜索 · 额度/榜单/工具/价格": 2,
-    "OpenRouter · 免费模型监控": 2
+    "固定搜索 · 额度/榜单/工具/价格": 3,
+    "OpenRouter · 免费模型监控": 3
   },
   "zeroStreakDay": {
-    "Google DeepMind · 官方博客": "2026-12-20",
-    "Hugging Face · 每日热文": "2026-12-20",
-    "MIT 科技评论 · AI": "2026-12-20",
-    "固定搜索 · 额度/榜单/工具/价格": "2026-12-20",
-    "OpenRouter · 免费模型监控": "2026-12-20"
+    "Google DeepMind · 官方博客": "2026-12-21",
+    "Hugging Face · 每日热文": "2026-12-21",
+    "MIT 科技评论 · AI": "2026-12-21",
+    "固定搜索 · 额度/榜单/工具/价格": "2026-12-21",
+    "OpenRouter · 免费模型监控": "2026-12-21",
+    "OpenAI · 官方新闻": "2026-12-21",
+    "Google AI · 官方博客": "2026-12-21",
+    "Hugging Face · 官方博客": "2026-12-21",
+    "Simon Willison · LLM 实践博客": "2026-12-21"
   },
   "sourceHistory": {
     "OpenAI · 官方新闻": [
@@ -35,6 +39,11 @@
         "day": "2026-12-20",
         "ok": true,
         "count": 3
+      },
+      {
+        "day": "2026-12-21",
+        "ok": true,
+        "count": 0
       }
     ],
     "Google AI · 官方博客": [
@@ -47,6 +56,11 @@
         "day": "2026-12-20",
         "ok": true,
         "count": 1
+      },
+      {
+        "day": "2026-12-21",
+        "ok": true,
+        "count": 0
       }
     ],
     "Google DeepMind · 官方博客": [
@@ -58,6 +72,11 @@
       {
         "day": "2026-12-20",
         "ok": true,
+        "count": 0
+      },
+      {
+        "day": "2026-12-21",
+        "ok": false,
         "count": 0
       }
     ],
@@ -71,6 +90,11 @@
         "day": "2026-12-20",
         "ok": true,
         "count": 2
+      },
+      {
+        "day": "2026-12-21",
+        "ok": true,
+        "count": 1
       }
     ],
     "Hacker News · AI 热帖": [
@@ -81,6 +105,11 @@
       },
       {
         "day": "2026-12-20",
+        "ok": true,
+        "count": 10
+      },
+      {
+        "day": "2026-12-21",
         "ok": true,
         "count": 10
       }
@@ -95,6 +124,11 @@
         "day": "2026-12-20",
         "ok": true,
         "count": 8
+      },
+      {
+        "day": "2026-12-21",
+        "ok": true,
+        "count": 8
       }
     ],
     "Hugging Face · 官方博客": [
@@ -107,6 +141,11 @@
         "day": "2026-12-20",
         "ok": true,
         "count": 1
+      },
+      {
+        "day": "2026-12-21",
+        "ok": true,
+        "count": 0
       }
     ],
     "Hugging Face · 每日热文": [
@@ -118,6 +157,11 @@
       {
         "day": "2026-12-20",
         "ok": true,
+        "count": 0
+      },
+      {
+        "day": "2026-12-21",
+        "ok": false,
         "count": 0
       }
     ],
@@ -131,6 +175,11 @@
         "day": "2026-12-20",
         "ok": true,
         "count": 4
+      },
+      {
+        "day": "2026-12-21",
+        "ok": true,
+        "count": 7
       }
     ],
     "The Verge · AI 动态": [
@@ -143,6 +192,11 @@
         "day": "2026-12-20",
         "ok": true,
         "count": 4
+      },
+      {
+        "day": "2026-12-21",
+        "ok": true,
+        "count": 3
       }
     ],
     "MIT 科技评论 · AI": [
@@ -154,6 +208,11 @@
       {
         "day": "2026-12-20",
         "ok": true,
+        "count": 0
+      },
+      {
+        "day": "2026-12-21",
+        "ok": false,
         "count": 0
       }
     ],
@@ -167,6 +226,11 @@
         "day": "2026-12-20",
         "ok": true,
         "count": 1
+      },
+      {
+        "day": "2026-12-21",
+        "ok": true,
+        "count": 0
       }
     ],
     "量子位 · AI 资讯": [
@@ -179,6 +243,11 @@
         "day": "2026-12-20",
         "ok": true,
         "count": 7
+      },
+      {
+        "day": "2026-12-21",
+        "ok": true,
+        "count": 10
       }
     ],
     "固定搜索 · 额度/榜单/工具/价格": [
@@ -190,6 +259,11 @@
       {
         "day": "2026-12-20",
         "ok": true,
+        "count": 0
+      },
+      {
+        "day": "2026-12-21",
+        "ok": false,
         "count": 0
       }
     ],
@@ -203,6 +277,11 @@
         "day": "2026-12-20",
         "ok": true,
         "count": 0
+      },
+      {
+        "day": "2026-12-21",
+        "ok": true,
+        "count": 0
       }
     ]
   },
@@ -210,28 +289,28 @@
     {
       "name": "OpenAI · 官方新闻",
       "status": "ok",
-      "count": 3,
-      "zeroStreak": 0,
+      "count": 0,
+      "zeroStreak": 1,
       "error": null
     },
     {
       "name": "Google AI · 官方博客",
       "status": "ok",
-      "count": 1,
-      "zeroStreak": 0,
+      "count": 0,
+      "zeroStreak": 1,
       "error": null
     },
     {
       "name": "Google DeepMind · 官方博客",
-      "status": "ok",
+      "status": "warn",
       "count": 0,
-      "zeroStreak": 2,
-      "error": null
+      "zeroStreak": 3,
+      "error": "连续 3 天抓取为 0 条，疑似源失效"
     },
     {
       "name": "Anthropic · 官方新闻",
       "status": "ok",
-      "count": 2,
+      "count": 1,
       "zeroStreak": 0,
       "error": null
     },
@@ -252,64 +331,64 @@
     {
       "name": "Hugging Face · 官方博客",
       "status": "ok",
-      "count": 1,
-      "zeroStreak": 0,
+      "count": 0,
+      "zeroStreak": 1,
       "error": null
     },
     {
       "name": "Hugging Face · 每日热文",
-      "status": "ok",
+      "status": "warn",
       "count": 0,
-      "zeroStreak": 2,
-      "error": null
+      "zeroStreak": 3,
+      "error": "连续 3 天抓取为 0 条，疑似源失效"
     },
     {
       "name": "TechCrunch · AI 新闻",
-      "status": "ok",
-      "count": 4,
-      "zeroStreak": 0,
-      "error": null
-    },
-    {
-      "name": "The Verge · AI 动态",
-      "status": "ok",
-      "count": 4,
-      "zeroStreak": 0,
-      "error": null
-    },
-    {
-      "name": "MIT 科技评论 · AI",
-      "status": "ok",
-      "count": 0,
-      "zeroStreak": 2,
-      "error": null
-    },
-    {
-      "name": "Simon Willison · LLM 实践博客",
-      "status": "ok",
-      "count": 1,
-      "zeroStreak": 0,
-      "error": null
-    },
-    {
-      "name": "量子位 · AI 资讯",
       "status": "ok",
       "count": 7,
       "zeroStreak": 0,
       "error": null
     },
     {
-      "name": "固定搜索 · 额度/榜单/工具/价格",
+      "name": "The Verge · AI 动态",
+      "status": "ok",
+      "count": 3,
+      "zeroStreak": 0,
+      "error": null
+    },
+    {
+      "name": "MIT 科技评论 · AI",
+      "status": "warn",
+      "count": 0,
+      "zeroStreak": 3,
+      "error": "连续 3 天抓取为 0 条，疑似源失效"
+    },
+    {
+      "name": "Simon Willison · LLM 实践博客",
       "status": "ok",
       "count": 0,
-      "zeroStreak": 2,
+      "zeroStreak": 1,
       "error": null
+    },
+    {
+      "name": "量子位 · AI 资讯",
+      "status": "ok",
+      "count": 10,
+      "zeroStreak": 0,
+      "error": null
+    },
+    {
+      "name": "固定搜索 · 额度/榜单/工具/价格",
+      "status": "warn",
+      "count": 0,
+      "zeroStreak": 3,
+      "error": "连续 3 天抓取为 0 条，疑似源失效"
     },
     {
       "name": "OpenRouter · 免费模型监控",
       "status": "ok",
       "count": 0,
-      "zeroStreak": 2,
+      "zeroStreak": 3,
       "error": null
     }
   ],

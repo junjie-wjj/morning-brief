@@ -6,7 +6,97 @@
     <atom:link href="https://junjie-wjj.github.io/morning-brief/data/feed.xml" rel="self" type="application/rss+xml" />
     <description>每日自动抓取全球顶级 AI 官方博客、论文与社区动态，由大模型提炼中文导读与核心要点。</description>
     <language>zh-CN</language>
-    <lastBuildDate>Sun, 20 Dec 2026 01:31:57 GMT</lastBuildDate>
+    <lastBuildDate>Mon, 21 Dec 2026 01:40:45 GMT</lastBuildDate>
+    <item>
+      <title>Codex CLI 更新 0.180.0-alpha.13</title>
+      <link>https://github.com/openai/codex/releases/tag/rust-v0.180.0-alpha.13</link>
+      <guid isPermaLink="false">https://github.com/openai/codex/releases/tag/rust-v0.180.0-alpha.13</guid>
+      <pubDate>Mon, 21 Dec 2026 00:42:15 GMT</pubDate>
+      <category>开源工具</category>
+      <description>OpenAI Codex 仓库发布 0.180.0-alpha.13 预发布版本，属于高频小版本微更，暂未看到重大功能说明。
+
+来源：OpenAI / Codex · GitHub 发布 · 兴趣分 2/5</description>
+    </item>
+    <item>
+      <title>传马斯克 600 亿美元收购 Cursor</title>
+      <link>https://news.google.com/rss/articles/CBMiVkFVX3lxTE1vNlR6VHdvOGwzU1B0U2w3UlRSYnVRbHFTeUZ3Y1N6STRLaHAtcU8yRGZBZ3dUX3BpdnQtNURLS0JMSFlmclFFZGxpNGdkRHJMZ2YtV2FB?oc=5</link>
+      <guid isPermaLink="false">https://news.google.com/rss/articles/CBMiVkFVX3lxTE1vNlR6VHdvOGwzU1B0U2w3UlRSYnVRbHFTeUZ3Y1N6STRLaHAtcU8yRGZBZ3dUX3BpdnQtNURLS0JMSFlmclFFZGxpNGdkRHJMZ2YtV2FB?oc=5</guid>
+      <pubDate>Sun, 20 Dec 2026 23:52:00 GMT</pubDate>
+      <category>行业动态</category>
+      <description>有报道称马斯克以 600 亿美元收购 Cursor，并伴随程序员转向 Claude 的讨论；消息目前以转述为主，收购细节与真实性仍需一手信源核实。
+
+来源：新闻搜索 · Cursor · 兴趣分 3/5</description>
+    </item>
+    <item>
+      <title>qwen-code SDK 发布 0.1.59 版</title>
+      <link>https://github.com/QwenLM/qwen-code/releases/tag/sdk-typescript-v0.1.59</link>
+      <guid isPermaLink="false">https://github.com/QwenLM/qwen-code/releases/tag/sdk-typescript-v0.1.59</guid>
+      <pubDate>Sun, 20 Dec 2026 21:26:18 GMT</pubDate>
+      <category>开源工具</category>
+      <description>Qwen 的 TypeScript 版编程 Agent SDK 更新到 v0.1.59，属于常规迭代，接入 qwen-code 的工程可以关注变更日志里的接口调整。
+
+来源：Qwen · GitHub 发布 · 兴趣分 3/5</description>
+    </item>
+    <item>
+      <title>OpenCode 发布 v2.6.7 版本</title>
+      <link>https://github.com/anomalyco/opencode/releases/tag/v2.6.7</link>
+      <guid isPermaLink="false">https://github.com/anomalyco/opencode/releases/tag/v2.6.7</guid>
+      <pubDate>Sun, 20 Dec 2026 15:57:13 GMT</pubDate>
+      <category>开源工具</category>
+      <description>开源终端编程 Agent OpenCode 推送 v2.6.7，属常规版本更新，使用该工具的前端开发者可升级验证修复项。
+
+来源：OpenCode · GitHub 发布 · 兴趣分 3/5</description>
+    </item>
+    <item>
+      <title>华为盘古开源三大昇腾核心算子</title>
+      <link>https://www.qbitai.com/2026/12/518186.html</link>
+      <guid isPermaLink="false">https://www.qbitai.com/2026/12/518186.html</guid>
+      <pubDate>Sun, 20 Dec 2026 13:10:09 GMT</pubDate>
+      <category>开源工具</category>
+      <description>华为盘古重写三大核心算子并全部开源，在昇腾上最高带来约 3.5 倍加速，对做国产算力迁移与推理优化的团队有直接参考价值。
+
+来源：量子位 · AI 资讯 · 兴趣分 3/5</description>
+    </item>
+    <item>
+      <title>马斯克收购 Cursor 报道再引热议</title>
+      <link>https://news.google.com/rss/articles/CBMiU0FVX3lxTE9NTl9pWjlBRWpmZC1tZHRCQjhYR3dLNjIzdEFrV3pQNnZRZ0lBS0pmVk5YRmFvTGFMRWxwVEVfampuRGhzM2lsTEZtdUJiR21CcTZn?oc=5</link>
+      <guid isPermaLink="false">https://news.google.com/rss/articles/CBMiU0FVX3lxTE9NTl9pWjlBRWpmZC1tZHRCQjhYR3dLNjIzdEFrV3pQNnZRZ0lBS0pmVk5YRmFvTGFMRWxwVEVfampuRGhzM2lsTEZtdUJiR21CcTZn?oc=5</guid>
+      <pubDate>Sun, 20 Dec 2026 08:06:00 GMT</pubDate>
+      <category>行业动态</category>
+      <description>36Kr 等媒体跟进同一收购传闻，并强调程序员集体转向 Claude 的说法，与前述条目为同一事件，无新增一手信息。
+
+来源：新闻搜索 · Cursor · 兴趣分 2/5</description>
+    </item>
+    <item>
+      <title>开源 Chotu-TTS 发布 1MB 流式语音模型</title>
+      <link>https://github.com/zhu-j-faceonlive/Chotu-TTS</link>
+      <guid isPermaLink="false">https://github.com/zhu-j-faceonlive/Chotu-TTS</guid>
+      <pubDate>Sun, 20 Dec 2026 07:33:18 GMT</pubDate>
+      <category>开源工具</category>
+      <description>单文件约 1MB 的流式 TTS，在单核 CPU 上可达约 100 倍实时速度，支持离线 Python 与浏览器运行。极低资源占用让端侧实时语音合成更容易集成。
+
+来源：GitHub · AI 飙升新项目 · 兴趣分 3/5</description>
+    </item>
+    <item>
+      <title>Anthropic 限制 Opus 对外预训练</title>
+      <link>https://www.qbitai.com/2026/12/518018.html</link>
+      <guid isPermaLink="false">https://www.qbitai.com/2026/12/518018.html</guid>
+      <pubDate>Sun, 20 Dec 2026 07:02:36 GMT</pubDate>
+      <category>产品动态</category>
+      <description>Anthropic 调整使用条款：下一代 Opus 对外方设限、禁止用于预训练竞争模型，内部团队不受此限，直指模型蒸馏与训练数据合规。
+
+来源：量子位 · AI 资讯 · 兴趣分 4/5</description>
+    </item>
+    <item>
+      <title>智谱开源 SCAIL-2 新模型</title>
+      <link>https://huggingface.co/zai-org/SCAIL-2</link>
+      <guid isPermaLink="false">https://huggingface.co/zai-org/SCAIL-2</guid>
+      <pubDate>Sun, 20 Dec 2026 06:21:11 GMT</pubDate>
+      <category>模型发布</category>
+      <description>智谱在 Hugging Face 上放出 zai-org/SCAIL-2 新模型权重，为其模型序列再添一款可下载的原创模型，值得跟踪其能力定位与实际表现。
+
+来源：智谱 GLM · Hugging Face · 兴趣分 4/5</description>
+    </item>
     <item>
       <title>Qwen Code Desktop 更新至 0.30.8</title>
       <link>https://github.com/QwenLM/qwen-code/releases/tag/desktop-v0.30.8</link>
@@ -48,6 +138,36 @@
 来源：MiniMax · GitHub 发布 · 兴趣分 3/5</description>
     </item>
     <item>
+      <title>开源 73 个 Claude Code 专用 Agent 模板</title>
+      <link>https://github.com/outsidejaguarhope/Claude-Code-73-agents</link>
+      <guid isPermaLink="false">https://github.com/outsidejaguarhope/Claude-Code-73-agents</guid>
+      <pubDate>Sat, 19 Dec 2026 18:44:19 GMT</pubDate>
+      <category>开源工具</category>
+      <description>提供 73 个分工明确的 Claude Code 子代理，覆盖产品经理、架构、前后端、QA 与运维，模拟完整开发团队。对搭建多代理编码流程有一定参考价值。
+
+来源：GitHub · AI 飙升新项目 · 兴趣分 3/5</description>
+    </item>
+    <item>
+      <title>Manifold 开源 Chicane 防御 AI 攻击</title>
+      <link>https://www.manifold.security/blog/chicane-open-source-web-decoy</link>
+      <guid isPermaLink="false">https://www.manifold.security/blog/chicane-open-source-web-decoy</guid>
+      <pubDate>Sat, 19 Dec 2026 17:41:33 GMT</pubDate>
+      <category>开源工具</category>
+      <description>Manifold 开源 Chicane 项目，用于抵御 AI 驱动的自动化攻击，为安全与平台团队提供了可落地的防护组件。
+
+来源：Hacker News · AI 热帖 · 兴趣分 3/5</description>
+    </item>
+    <item>
+      <title>Google 开源工具降低编程 Agent token 消耗</title>
+      <link>https://cloud.google.com/blog/products/databases/cut-ai-coding-agent-token-costs-with-code-graphs-on-spanner</link>
+      <guid isPermaLink="false">https://cloud.google.com/blog/products/databases/cut-ai-coding-agent-token-costs-with-code-graphs-on-spanner</guid>
+      <pubDate>Sat, 19 Dec 2026 16:58:16 GMT</pubDate>
+      <category>开源工具</category>
+      <description>Google 在 Hacker News 上放出开源工具，用于压缩编程 Agent 的上下文与 token 消耗，对长期跑 Agent 的团队直接节省成本。
+
+来源：Hacker News · AI 热帖 · 兴趣分 3/5</description>
+    </item>
+    <item>
       <title>Anthropic 扩展 AI 安全防护研究计划</title>
       <link>https://www.anthropic.com/news/expanding-safeguards-ai-research</link>
       <guid isPermaLink="false">https://www.anthropic.com/news/expanding-safeguards-ai-research</guid>
@@ -86,6 +206,16 @@
       <description>MiniMax 的 OpenAgentCore 升至 v0.25.0，属于其开源 Agent 核心组件的常规迭代；使用该框架的开发者可跟进新版接口与修复。
 
 来源：MiniMax · GitHub 发布 · 兴趣分 3/5</description>
+    </item>
+    <item>
+      <title>开源 3D 建模引擎接入 MCP</title>
+      <link>https://github.com/ShuaixinHuang/sculta-rattle</link>
+      <guid isPermaLink="false">https://github.com/ShuaixinHuang/sculta-rattle</guid>
+      <pubDate>Sat, 19 Dec 2026 06:18:05 GMT</pubDate>
+      <category>开源工具</category>
+      <description>Sculta 用 MCP 让 AI 助手设计参数化零件并修改模型，141 星，是把 AI Agent 接入 CAD 与建模流水线的尝试。
+
+来源：GitHub · AI 飙升新项目 · 兴趣分 3/5</description>
     </item>
     <item>
       <title>Anthropic 披露打击俄虚假招聘滥用</title>
