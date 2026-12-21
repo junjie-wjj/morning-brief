@@ -148,6 +148,7 @@
 :root[data-theme="dark"] .bg-rose-100 { background-color: rgb(244 63 94 / 0.16) !important; }
 
 :root[data-theme="dark"] .border-sky-100,
+:root[data-theme="dark"] .border-sky-200,
 :root[data-theme="dark"] .border-sky-200\/80 { border-color: rgb(14 165 233 / 0.28) !important; }
 :root[data-theme="dark"] .border-violet-100,
 :root[data-theme="dark"] .border-violet-200\/80 { border-color: rgb(139 92 246 / 0.28) !important; }
@@ -176,6 +177,7 @@
 :root[data-theme="dark"] .text-amber-900,
 :root[data-theme="dark"] .text-amber-800,
 :root[data-theme="dark"] .text-amber-700 { color: #fbbf24 !important; }
+:root[data-theme="dark"] .text-sky-800,
 :root[data-theme="dark"] .text-sky-700 { color: #38bdf8 !important; }
 :root[data-theme="dark"] .text-violet-700 { color: #c4b5fd !important; }
 :root[data-theme="dark"] .text-cyan-700 { color: #22d3ee !important; }
@@ -184,6 +186,7 @@
 :root[data-theme="dark"] .text-emerald-900,
 :root[data-theme="dark"] .text-emerald-800,
 :root[data-theme="dark"] .text-emerald-700 { color: #34d399 !important; }
+:root[data-theme="dark"] .text-rose-800,
 :root[data-theme="dark"] .text-rose-700,
 :root[data-theme="dark"] .text-rose-600 { color: #fb7185 !important; }
 :root[data-theme="dark"] .text-stone-600,

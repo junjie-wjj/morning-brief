@@ -428,7 +428,7 @@ async function main() {
 
   const weeklyEditorialTask = (LLM_CHAIN.length && Date.now() < pipelineDeadline && preWeeklyBase.highlights.length >= 3)
     ? withTimeout(
-      (signal) => chatWithFallback([{ role: 'user', content: buildWeeklyPrompt(preWeeklyBase) }], { signal, maxTokens: 600 }),
+      (signal) => chatWithFallback([{ role: 'user', content: buildWeeklyPrompt(preWeeklyBase) }], { signal, maxTokens: 2048 }),
       45_000,
       '周报 AI 点评',
     ).then((raw) => parseLlmJson(raw)).catch((err) => {

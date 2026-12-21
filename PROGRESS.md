@@ -1316,3 +1316,17 @@ items 表建 idx_issue / idx_dup / idx_date 三个索引（云端已建 + initSc
 3. **升级信源健康监测（区分正常周末无新稿与真解析为空）**：
    - `lib/fetchers.mjs` 各抓取器上报 `rawCount`（上游实际解析出的有效条目数）；`brief.mjs` 透传至 `lib/shards.mjs`，仅当接口报错或连续 3 天 `rawCount === 0`（真解析为空）才报 `warn`，彻底消除 DeepMind / MIT 科技评论周末正常未发稿时的误报。
 4. **验收**：`npm test` **150/150 全部通过**，并实机直连验证 HF 每日热文与固定搜索均已恢复正常产出。
+
+## V2.0.11 根治思考模型实时精读/周报空正文截断 + 暗色对比度与周报删除同步（2026-12-21）
+
+针对思考型模型（如 `deepseek-flash` / `gemini-2.5`）在实时精读长文时偶发 `模型返回 HTTP 200 但正文内容为空` 以及今日 `weekly.json` 静默降级（`aiGenerated: false`）执行全仓库深度排查并一次性收口：
+
+1. **根治思考模型预算被掐死（4 处 `maxTokens` + 精读省 33% 输入 + 静默无上限重试）**：
+   - 浏览器实时精读（`web/lib/deep-read.ts`）与本地实时精读（`scripts/local-server.mjs`）：`maxTokens` 由 `1200` 放宽至 `4096`（超时 60s，批量补译由 `3200 → 6000`），同时将正文截断由 `12,000` 精简至 `8,000` 字节省 ~33% 输入 Token；遇思考耗尽或空正文自动省略 `maxTokens` 静默重试 1 次；移除 `callBrowserAi` 隐式 `?? 1100` 兜底；
+   - 云端周报点评（`brief.mjs`）`maxTokens` 由 `600 → 2048`，云端精简版（`lib/points.mjs`）由 `1100 → 3072`；
+   - `lib/ai-protocol.mjs` `extractProtocolContent` 精准识别思考过程耗尽预算（`REASONING_TRUNCATED`），给出明确中文提示而非笼统空正文。
+2. **全量巡检补口**：
+   - `web/app/weekly/page.tsx` 同步过滤用户本地已删除条目，避免已删文章仍留在周报 Top 10；
+   - `web/app/globals.css` 补齐暗色模式下 `.border-sky-200`、`.text-sky-800`、`.text-rose-800` 对比度；
+   - `lib/enrich.mjs` 语义总闸门补充压低未证实的并购/收购/估值传闻。
+3. **验收**：`npm test` **151/151 全部通过**；`tsc --noEmit` 0 错误、`eslint` 0 警告、`next build` 9/9 静态路由导出；`morning-brief-local.zip` 实机安全 E2E 100% 通过。

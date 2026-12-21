@@ -93,6 +93,9 @@ export default function WeeklyPage() {
     );
   }
 
+  const deletedSet = new Set(state.deleted);
+  const visibleHighlights = digest.highlights.filter((it) => !deletedSet.has(it.link));
+
   return (
     <div className="mx-auto max-w-4xl space-y-6">
       {/* 周报头部 Hero */}
@@ -215,7 +218,7 @@ export default function WeeklyPage() {
       <section className="space-y-3">
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="font-serif text-lg font-semibold text-ink">本周精选必读 Top {digest.highlights.length}</h2>
+            <h2 className="font-serif text-lg font-semibold text-ink">本周精选必读 Top {visibleHighlights.length}</h2>
             <p className="text-xs text-muted">综合兴趣分、官方权重与要点完整度遴选，点击「精读」可侧滑展开要点或实时 AI 精读</p>
           </div>
           <Link href="/archive" className="text-xs text-amber-700 hover:underline">
@@ -224,7 +227,7 @@ export default function WeeklyPage() {
         </div>
 
         <div className="grid gap-3 sm:grid-cols-2">
-          {digest.highlights.map((rawIt, idx) => {
+          {visibleHighlights.map((rawIt, idx) => {
             const it = applyLocalTranslation(rawIt, localTranslations[rawIt.link]);
             const displayTitle = titleLang === "en" ? it.title : (it.zh || it.title);
             const hasPoints = Boolean(it.points || deepReadCache[it.link]?.points);

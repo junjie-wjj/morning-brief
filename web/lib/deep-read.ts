@@ -116,7 +116,7 @@ function cleanJinaText(raw: string): string {
     .filter((l) => !/^\s*(Title|URL Source|Published Time)\s*:/i.test(l))
     .join("\n")
     .trim()
-    .slice(0, 12_000);
+    .slice(0, 8_000);
 }
 
 async function callBrowserAi(
@@ -129,7 +129,7 @@ async function callBrowserAi(
     messages,
     {
       temperature: opts.temperature ?? 0.2,
-      maxTokens: opts.maxTokens ?? 1100,
+      maxTokens: opts.maxTokens,
       isBrowser: true,
       referer: typeof window !== "undefined" ? window.location.origin : "https://morning-brief",
     },
@@ -251,14 +251,23 @@ export async function runOnDemandDeepRead(
 
   const prompt = buildDeepReadPrompt(item.zh ?? item.title, bodyText);
 
-  const content = await callBrowserAi(
-    browserAi,
-    [
-      { role: "system", content: "你是严谨的中文科技研报编辑，按要求输出纯 JSON，不要编造事实。" },
-      { role: "user", content: prompt },
-    ],
-    { temperature: 0.2, maxTokens: 1200, timeoutMs: 45_000 },
-  );
+  const messages: { role: "system" | "user"; content: string }[] = [
+    { role: "system", content: "你是严谨的中文科技研报编辑，按要求输出纯 JSON，不要编造事实。" },
+    { role: "user", content: prompt },
+  ];
+
+  // 思考模型（如 deepseek-flash / gemini-2.5）思考链与正文共享 maxTokens；设 4096 防截断（非思考模型写完即停不额外花钱），遇思考耗尽自动不设上限重试 1 次
+  let content: string;
+  try {
+    content = await callBrowserAi(browserAi, messages, { temperature: 0.2, maxTokens: 4096, timeoutMs: 60_000 });
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    if (/思考过程耗尽|正文内容为空|正文为空/.test(msg)) {
+      content = await callBrowserAi(browserAi, messages, { temperature: 0.2, timeoutMs: 60_000 });
+    } else {
+      throw err;
+    }
+  }
   const points = formatDeepReadResponse(content);
   if (!points) throw new Error("AI 未返回可解析的有效正文，请更换模型或重试");
 
@@ -315,7 +324,7 @@ ${JSON.stringify(list)}`;
           { role: "system", content: "你是科技简报编辑，只输出纯 JSON。" },
           { role: "user", content: prompt },
         ],
-        { temperature: 0.2, maxTokens: 3200, timeoutMs: 60_000 },
+        { temperature: 0.2, maxTokens: 6000, timeoutMs: 60_000 },
       );
       const parsed = parseLlmJson(content) as { items?: unknown[] } | unknown[];
       const arr = Array.isArray(parsed) ? parsed : Array.isArray(parsed?.items) ? parsed.items : [];

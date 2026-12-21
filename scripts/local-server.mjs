@@ -286,21 +286,33 @@ async function handleLocalDeepRead(body, signal) {
   }
 
   if (signal?.aborted) throw new Error("客户端已取消精读");
-  const prompt = buildDeepReadPrompt(title, cleanBody.slice(0, 12_000));
-  const res = await chatWithChain(
-    chain,
-    [
-      { role: "system", content: "你是严谨的中文科技研报编辑，按要求输出纯 JSON，不要编造事实。" },
-      { role: "user", content: prompt },
-    ],
-    {
+  const prompt = buildDeepReadPrompt(title, cleanBody.slice(0, 8_000));
+  const messages = [
+    { role: "system", content: "你是严谨的中文科技研报编辑，按要求输出纯 JSON，不要编造事实。" },
+    { role: "user", content: prompt },
+  ];
+  let res;
+  try {
+    res = await chatWithChain(chain, messages, {
       signal,
-      maxTokens: 1200,
+      maxTokens: 4096,
       maxAttempts: 2,
       retryBaseMs: 2000,
-      timeoutMs: 40_000,
-    },
-  );
+      timeoutMs: 60_000,
+    });
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    if (!signal?.aborted && /思考过程耗尽|正文内容为空|正文为空/.test(msg)) {
+      res = await chatWithChain(chain, messages, {
+        signal,
+        maxAttempts: 1,
+        retryBaseMs: 1000,
+        timeoutMs: 60_000,
+      });
+    } else {
+      throw err;
+    }
+  }
   const usedModel = res.endpoint?.label || res.endpoint?.model || chain[0].label || chain[0].model;
   const points = formatDeepReadResponse(res.content);
   if (!points) {
@@ -332,10 +344,10 @@ async function handleLocalTranslateBatch(body, signal) {
   const prompt = `将以下 AI 资讯标题翻译成简洁准确的中文，给出一句 25 字内中文导读摘要、1-5 兴趣分，以及分类（严格从以下选一个：${CANONICAL_TAGS.join(" / ")}）。只输出 JSON 对象：{"items":[{"i":0,"zh":"中文标题","summary":"一句中文导读","tag":"模型发布","score":4}]}\n\n${JSON.stringify(list)}`;
   const res = await chatWithChain(chain, [{ role: "user", content: prompt }], {
     signal,
-    maxTokens: 3200,
+    maxTokens: 6000,
     maxAttempts: 2,
     retryBaseMs: 2500,
-    timeoutMs: 45_000,
+    timeoutMs: 60_000,
   });
   const parsed = parseLlmJson(res.content);
   const arr = Array.isArray(parsed) ? parsed : (Array.isArray(parsed?.items) ? parsed.items : []);
