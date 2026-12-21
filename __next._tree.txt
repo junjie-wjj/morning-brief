@@ -1,0 +1,4 @@
+:HL["/morning-brief/_next/static/chunks/42pza2l5zbvi2.css","style"]
+:HL["/morning-brief/data/latest.json","fetch",{"crossOrigin":"anonymous"}]
+1:[["children",{"s":"__PAGE__","h":128}]]
+0:{"b":"-Temq_sa5TsJ2aCIh9AJ1","t":{"t":{"s":"","h":20,"c":"$Q1"}}}

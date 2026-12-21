@@ -1,0 +1,47 @@
+1:"/morning-brief/_next/static/chunks/0fm3xjcears7m.js"
+2:"/morning-brief/_next/static/chunks/1phqlew5zo822.js"
+3:"/morning-brief/_next/static/chunks/1l-q-38g08lrk.js"
+4:"LoadingBoundaryProvider"
+5:I[88287,["$1","$2","$3"],"$4"]
+6:"$Sreact.fragment"
+7:"AppStoreProvider"
+8:I[56929,["$1","$2","$3"],"$7"]
+9:I[4561,["$1","$2","$3"],""]
+a:I[72613,["$1","$2","$3"],"default"]
+b:I[88287,["$1","$2","$3"],"default"]
+c:I[74895,["$1","$2","$3"],"default"]
+18:I[52576,["$1","$2","$3"],"default",1]
+:HL["/morning-brief/_next/static/chunks/42pza2l5zbvi2.css","style"]
+:HL["/morning-brief/data/latest.json","fetch",{"crossOrigin":"anonymous"}]
+14:X
+15:[["children",{"s":"__PAGE__","h":512,"d":{"r":"$L16","p":false,"v":null}}]]
+12:[["children",{"s":"later","h":512,"d":{"r":"$L13","p":false,"v":"$14"},"c":"$Q15"}]]
+0:{"P":null,"c":["","later",""],"q":"","i":false,"t":{"t":{"s":"","h":532,"d":{"r":["$","$L5",null,{"loading":[["$","div","l",{"className":"animate-pulse space-y-6","role":"status","aria-label":"加载中","children":[["$","div",null,{"className":"h-44 rounded-3xl border border-line bg-white/70"}],["$","div",null,{"className":"grid gap-4 md:grid-cols-3","children":[["$","div","0",{"className":"h-48 rounded-2xl border border-line bg-white/70"}],["$","div","1",{"className":"h-48 rounded-2xl border border-line bg-white/70"}],["$","div","2",{"className":"h-48 rounded-2xl border border-line bg-white/70"}]]}],["$","div",null,{"className":"h-6 w-40 rounded bg-paper-deep"}],["$","div",null,{"className":"space-y-3","children":[["$","div","0",{"className":"h-28 rounded-2xl border border-line bg-white/70"}],["$","div","1",{"className":"h-28 rounded-2xl border border-line bg-white/70"}],["$","div","2",{"className":"h-28 rounded-2xl border border-line bg-white/70"}],["$","div","3",{"className":"h-28 rounded-2xl border border-line bg-white/70"}]]}]]}],[],null],"children":["$","$6","c",{"children":[[["$","link","0",{"rel":"stylesheet","href":"/morning-brief/_next/static/chunks/42pza2l5zbvi2.css","precedence":"next","crossOrigin":"$undefined","nonce":"$undefined"}],["$","script","script-0",{"src":"/morning-brief/_next/static/chunks/0fm3xjcears7m.js","async":true,"nonce":"$undefined"}],["$","script","script-1",{"src":"/morning-brief/_next/static/chunks/1phqlew5zo822.js","async":true,"nonce":"$undefined"}],["$","script","script-2",{"src":"/morning-brief/_next/static/chunks/1l-q-38g08lrk.js","async":true,"nonce":"$undefined"}]],["$","html",null,{"lang":"zh-CN","className":"h-full antialiased","suppressHydrationWarning":true,"children":[["$","head",null,{"children":[["$","link",null,{"rel":"preload","href":"/morning-brief/data/latest.json","as":"fetch","crossOrigin":"anonymous"}],["$","link",null,{"rel":"alternate","type":"application/rss+xml","title":"信息早餐 · AI 每日精选简报","href":"/morning-brief/data/feed.xml"}],["$","script",null,{"dangerouslySetInnerHTML":{"__html":"(function(){try{var t=localStorage.getItem('morning-brief:theme');if(t==='dark'||(!t&&window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches)){document.documentElement.dataset.theme='dark';}}catch(e){}})();window.__MB_LATEST__=fetch(\"/morning-brief/data/latest.json\").then(function(r){return r.ok?r.json():null}).catch(function(){return null});"}}]]}],["$","body",null,{"className":"flex min-h-full flex-col","children":["$","$L8",null,{"children":[["$","header",null,{"className":"sticky top-0 z-40 border-b border-line/70 bg-paper/80 backdrop-blur-xl","children":["$","div",null,{"className":"mx-auto flex max-w-6xl items-center gap-3 px-4 py-3 sm:px-6","children":[["$","$L9",null,{"href":"/","className":"flex shrink-0 items-center gap-2.5","children":[["$","span",null,{"className":"grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-amber-400 to-orange-600 text-white shadow-sm","children":["$","svg",null,{"viewBox":"0 0 24 24","fill":"none","stroke":"currentColor","strokeWidth":1.7,"strokeLinecap":"round","strokeLinejoin":"round","aria-hidden":true,"className":"h-5 w-5","children":[["$","circle",null,{"cx":"12","cy":"12","r":"4"}],["$","path",null,{"d":"M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"}]]}]}],["$","span",null,{"className":"leading-tight","children":[["$","span",null,{"className":"block font-serif text-[17px] font-semibold tracking-tight text-ink","children":"信息早餐"}],["$","span",null,{"className":"hidden text-[9px] uppercase tracking-[0.2em] text-muted sm:block","children":"AI Daily Brief"}]]}]]}],["$","div",null,{"className":"ml-auto min-w-0","children":["$","$La",null,{}]}]]}]}],["$","main",null,{"className":"mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-10","children":["$","$Lb",null,{"parallelRouterKey":"children","error":"$undefined","errorStyles":"$undefined","errorScripts":"$undefined","template":["$","$Lc",null,{}],"templateStyles":"$undefined","templateScripts":"$undefined","notFound":[[["$","title",null,{"children":"404: This page could not be found."}],["$","div",null,{"style":{"fontFamily":"system-ui,\"Segoe UI\",Roboto,Helvetica,Arial,sans-serif,\"Apple Color Emoji\",\"Segoe UI Emoji\"","height":"100vh","textAlign":"center","display":"flex","flexDirection":"column","alignItems":"center","justifyContent":"center"},"children":"$Ld"}]],[]],"forbidden":"$undefined","unauthorized":"$undefined"}]}],"$Le","$Lf","$L10","$L11"]}]}]]}]]}]}],"p":false,"v":null},"c":"$Q12"},"h":{"r":"$L17","p":false,"v":null}},"m":"$undefined","G":["$18",["$L19"]],"S":true,"r":"$undefined","s":"$undefined","a":"$undefined","p":"$undefined","d":"$undefined","b":"-Temq_sa5TsJ2aCIh9AJ1"}
+1a:I[85177,["$1","$2","$3"],"default"]
+1b:I[68431,["$1","$2","$3"],"default"]
+1c:I[84315,["$1","$2","$3"],"default"]
+1d:I[83380,["$1","$2","$3"],"ClientPageRoot"]
+1e:"/morning-brief/_next/static/chunks/0q4_7um_ofes1.js"
+1f:I[22426,["$1","$2","$3","$1e"],"default"]
+22:I[51858,["$1","$2","$3"],"OutletBoundary"]
+23:"$Sreact.suspense"
+25:"ViewportBoundary"
+26:I[51858,["$1","$2","$3"],"$25"]
+28:"MetadataBoundary"
+29:I[51858,["$1","$2","$3"],"$28"]
+d:["$","div",null,{"children":[["$","style",null,{"dangerouslySetInnerHTML":{"__html":"body{color:#000;background:#fff;margin:0}.next-error-h1{border-right:1px solid rgba(0,0,0,.3)}@media (prefers-color-scheme:dark){body{color:#fff;background:#000}.next-error-h1{border-right:1px solid rgba(255,255,255,.3)}}"}}],["$","h1",null,{"className":"next-error-h1","style":{"display":"inline-block","margin":"0 20px 0 0","padding":"0 23px 0 0","fontSize":24,"fontWeight":500,"verticalAlign":"top","lineHeight":"49px"},"children":404}],["$","div",null,{"style":{"display":"inline-block"},"children":["$","h2",null,{"style":{"fontSize":14,"fontWeight":400,"lineHeight":"49px","margin":0},"children":"This page could not be found."}]}]]}]
+e:["$","footer",null,{"className":"border-t border-line/70","children":["$","div",null,{"className":"mx-auto flex max-w-6xl flex-col gap-1 px-4 py-6 text-xs text-muted sm:flex-row sm:items-center sm:justify-between sm:px-6","children":[["$","p",null,{"children":"摘要由 LLM 生成，仅供导读，以原文为准；你的已读与偏好保存在本地浏览器。"}],["$","p",null,{"className":"flex items-center gap-3","children":[["$","a",null,{"href":"/morning-brief/data/feed.xml","target":"_blank","rel":"noopener noreferrer","className":"hover:text-amber-700 hover:underline","children":"RSS 订阅"}],["$","span",null,{"children":"·"}],["$","span",null,{"children":"morning-brief · 纯静态零成本架构 · 每日自动更新"}]]}]]}]}]
+f:["$","$L1a",null,{}]
+10:["$","$L1b",null,{}]
+11:["$","$L1c",null,{}]
+13:["$","$6","c",{"children":[null,["$","$Lb",null,{"parallelRouterKey":"children","error":"$undefined","errorStyles":"$undefined","errorScripts":"$undefined","template":["$","$Lc",null,{}],"templateStyles":"$undefined","templateScripts":"$undefined","notFound":"$undefined","forbidden":"$undefined","unauthorized":"$undefined"}]]}]
+16:["$","$6","c",{"children":[["$","$L1d",null,{"Component":"$1f","serverProvidedParams":{"searchParams":{},"params":{},"promises":["$@20","$@21"]}}],[["$","script","script-0",{"src":"/morning-brief/_next/static/chunks/0q4_7um_ofes1.js","async":true,"nonce":"$undefined"}]],["$","$L22",null,{"children":["$","$23",null,{"name":"Next.MetadataOutlet","children":"$@24"}]}]]}]
+17:["$","$6","h",{"children":[null,["$","$L26",null,{"children":"$L27"}],["$","$L29",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$23",null,{"name":"Next.Metadata","children":"$L2a"}]}],null]}],null]}]
+19:["$","link","0",{"rel":"stylesheet","href":"/morning-brief/_next/static/chunks/42pza2l5zbvi2.css","precedence":"next","crossOrigin":"$undefined","nonce":"$undefined"}]
+14:C
+20:{}
+21:"$16:props:children:0:props:serverProvidedParams:params"
+27:[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}],["$","meta","2",{"name":"theme-color","content":"#F59E0B"}]]
+2b:I[49310,["$1","$2","$3"],"IconMark"]
+24:null
+2a:[["$","title","0",{"children":"信息早餐"}],["$","meta","1",{"name":"description","content":"每天早上 7 点自动生成的 AI 领域中文简报"}],["$","link","2",{"rel":"manifest","href":"/morning-brief/manifest.webmanifest","crossOrigin":"$undefined"}],["$","link","3",{"rel":"apple-touch-icon","href":"/morning-brief/icon-180.png"}],["$","$L2b","4",{}]]
