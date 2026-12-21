@@ -1304,3 +1304,15 @@ items 表建 idx_issue / idx_dup / idx_date 三个索引（云端已建 + initSc
    - 新增 [web/lib/export-image.ts](web/lib/export-image.ts)（纯原生 Canvas 2D，零外部依赖）：在「📑 每日精报」顶部新增 **「🖼️ 导出日报长图」**，本地 50ms 生成 1080px 宽 2× Retina 杂志风 PNG 长图自动下载；
    - 新增 [web/lib/export-markdown.ts](web/lib/export-markdown.ts)：在「稍后读」页顶部新增 **「📋 复制 Markdown」** 与 **「⬇ 下载 .md」**，一键导出标题、链接、导读摘要与已看过的精读要点。
 4. **验收**：`npm test` **149/149 全部通过**；`tsc --noEmit` 0 错误、`eslint` 0 警告、`next build` 9/9 静态路由导出；`morning-brief-local.zip` 实机安全与功能 E2E 100% 通过。
+
+## V2.0.10 4 项信源黄灯现场排障与根治（2026-12-21）
+
+针对 `2026-12-21` 周一早晨首页底部出现 4 个「连续 3 天抓取为 0 条，疑似源失效」告警执行全源实测排障，定位 2 个真 Bug + 2 个周末断更误报并全部根治：
+
+1. **修复 `Hugging Face · 每日热文` 时间字段 Bug**：
+   - `lib/products.mjs` `mapHfPapers` 原读取 `publishedAt`（arXiv 首发日，常早于登上 HF Daily Papers 4–7 天）导致 1.5 天窗恒为 0；改优先读取 `paper.submittedOnDailyAt` 并将 `sources.json` 窗口调至 `3.5 天` 覆盖周末休刊。
+2. **修复 `固定搜索 · 额度/榜单/工具/价格` 过长 AND 交集死查询**：
+   - `sources.json` 将 4 组 6–7 词超长查询精简为 2–3 个高频核心词（`free LLM API` / `大模型 免费 API`、`LLM benchmark` / `大模型 榜单 评测`、`MCP server` / `MCP 插件 Agent`、`LLM API pricing` / `大模型 API 降价`），恢复真实召回同时仍由 `match` 与反垃圾漏斗挡掉 CSDN/OrcaRouter。
+3. **升级信源健康监测（区分正常周末无新稿与真解析为空）**：
+   - `lib/fetchers.mjs` 各抓取器上报 `rawCount`（上游实际解析出的有效条目数）；`brief.mjs` 透传至 `lib/shards.mjs`，仅当接口报错或连续 3 天 `rawCount === 0`（真解析为空）才报 `warn`，彻底消除 DeepMind / MIT 科技评论周末正常未发稿时的误报。
+4. **验收**：`npm test` **150/150 全部通过**，并实机直连验证 HF 每日热文与固定搜索均已恢复正常产出。

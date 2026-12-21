@@ -34,7 +34,7 @@
     { "name": "Hacker News · AI 热帖", "type": "hn-ai", "max": 10, "days": 1.5 },
     { "name": "GitHub · AI 飙升新项目", "type": "gh-rising", "max": 8, "days": 3, "minStars": 50 },
     { "name": "Hugging Face · 官方博客", "type": "rss", "url": "https://huggingface.co/blog/feed.xml", "max": 10, "days": 2 },
-    { "name": "Hugging Face · 每日热文", "type": "hf-papers", "max": 8, "days": 1.5 },
+    { "name": "Hugging Face · 每日热文", "type": "hf-papers", "max": 8, "days": 3.5 },
     { "name": "TechCrunch · AI 新闻", "type": "rss", "url": "https://techcrunch.com/category/artificial-intelligence/feed/", "max": 15, "days": 1.5 },
     { "name": "The Verge · AI 动态", "type": "rss", "url": "https://www.theverge.com/rss/ai-artificial-intelligence/index.xml", "max": 10, "days": 1.5 },
     { "name": "MIT 科技评论 · AI", "type": "rss", "url": "https://www.technologyreview.com/topic/artificial-intelligence/feed", "max": 8, "days": 2 },
@@ -59,27 +59,27 @@
   "fixedSearchTerms": [
     {
       "label": "免费额度",
-      "en": "free LLM API credits token tier",
-      "zh": "大模型 免费 token 额度 限免 API",
+      "en": "free LLM API",
+      "zh": "大模型 免费 API",
       "match": "free|免费|额度|token|credit|限免|白嫖|福利"
     },
     {
       "label": "榜单动态",
-      "en": "AI model leaderboard benchmark LMArena",
-      "zh": "大模型 榜单 评测 LMSYS LMArena Artificial Analysis SWE-bench",
-      "match": "leaderboard|benchmark|artificial analysis|lmarena|lmsys|swe-?bench|livebench|gpqa|大模型榜单|模型评测"
+      "en": "LLM benchmark",
+      "zh": "大模型 榜单 评测",
+      "match": "leaderboard|benchmark|artificial analysis|lmarena|lmsys|swe-?bench|livebench|gpqa|大模型榜单|模型评测|榜单|评测"
     },
     {
       "label": "MCP/插件/技能",
-      "en": "MCP server Claude Code plugin skill",
-      "zh": "MCP 插件 skill AI Agent 开源工具",
+      "en": "MCP server",
+      "zh": "MCP 插件 Agent",
       "match": "mcp|plugin|插件|skill|技能|agent|claude code"
     },
     {
       "label": "价格变动",
-      "en": "LLM API pricing cut price drop",
-      "zh": "大模型 API 降价 涨价 调价 价格",
-      "match": "price|pricing|降价|涨价|调价|成本|免费档"
+      "en": "LLM API pricing",
+      "zh": "大模型 API 降价",
+      "match": "price|pricing|降价|涨价|调价|成本|免费档|计费"
     }
   ]
 }

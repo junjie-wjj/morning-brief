@@ -281,6 +281,7 @@ async function main() {
     name: r.name,
     status: r.status === 'ok' ? 'ok' : 'error',
     count: r.items?.length ?? 0,
+    rawCount: r.rawCount,
     error: r.status === 'ok' ? null : String(r.status),
   }));
 
