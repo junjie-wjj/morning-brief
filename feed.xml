@@ -6,7 +6,177 @@
     <atom:link href="https://junjie-wjj.github.io/morning-brief/data/feed.xml" rel="self" type="application/rss+xml" />
     <description>每日自动抓取全球顶级 AI 官方博客、论文与社区动态，由大模型提炼中文导读与核心要点。</description>
     <language>zh-CN</language>
-    <lastBuildDate>Mon, 21 Dec 2026 01:40:45 GMT</lastBuildDate>
+    <lastBuildDate>Tue, 22 Dec 2026 03:37:09 GMT</lastBuildDate>
+    <item>
+      <title>Cursor 等 AI 编程工具曝零点击漏洞</title>
+      <link>https://news.google.com/rss/articles/CBMif0FVX3lxTE5ZOEVWTndVR1pFU0RHRkRUNENxelpIMTFxTjhRX3V6VFc0UjBuVENtWjJRd2ZVV3pHaUhVZHdLN08xUXB3V1lsclpfWEc3YTM2U1dwcFAwMG1Ed3N0d3doU3RjMTZOTUJxYkVCNjg3N0kwVllKMTV4OFV5TnpUcVU?oc=5</link>
+      <guid isPermaLink="false">https://news.google.com/rss/articles/CBMif0FVX3lxTE5ZOEVWTndVR1pFU0RHRkRUNENxelpIMTFxTjhRX3V6VFc0UjBuVENtWjJRd2ZVV3pHaUhVZHdLN08xUXB3V1lsclpfWEc3YTM2U1dwcFAwMG1Ed3N0d3doU3RjMTZOTUJxYkVCNjg3N0kwVllKMTV4OFV5TnpUcVU?oc=5</guid>
+      <pubDate>Tue, 22 Dec 2026 02:41:29 GMT</pubDate>
+      <category>行业动态</category>
+      <description>报道称 Cursor、谷歌 Antigravity 等 AI 编程工具存在打开文件夹即触发攻击的零点击漏洞。使用这些 IDE 的开发者需尽快确认版本与补丁情况。
+
+来源：新闻搜索 · Cursor · 兴趣分 4/5</description>
+    </item>
+    <item>
+      <title>Anthropic 试点模型能力速度限制</title>
+      <link>https://www.anthropic.com/news/piloting-a-speed-limit</link>
+      <guid isPermaLink="false">https://www.anthropic.com/news/piloting-a-speed-limit</guid>
+      <pubDate>Tue, 22 Dec 2026 00:51:34 GMT</pubDate>
+      <category>产品动态</category>
+      <description>Anthropic 官方发文介绍一项「限速」试点，讨论对 AI 能力推进节奏施加约束的实践方式。对关注前沿模型安全治理节奏的开发者有参考价值。
+
+来源：Anthropic · 官方新闻 · 兴趣分 3/5</description>
+    </item>
+    <item>
+      <title>传马斯克 600 亿美元收购 Cursor</title>
+      <link>https://news.google.com/rss/articles/CBMiSEFVX3lxTE81TjJGcC05Zk9vNDg5X3o2MnNuc2wxN3o5cDdRUUsxOWR3dmtSYTV1Q1ZEcE95S2ZOX3VsMzdKRnlkUVRoemtjZA?oc=5</link>
+      <guid isPermaLink="false">https://news.google.com/rss/articles/CBMiSEFVX3lxTE81TjJGcC05Zk9vNDg5X3o2MnNuc2wxN3o5cDdRUUsxOWR3dmtSYTV1Q1ZEcE95S2ZOX3VsMzdKRnlkUVRoemtjZA?oc=5</guid>
+      <pubDate>Mon, 21 Dec 2026 23:30:00 GMT</pubDate>
+      <category>行业动态</category>
+      <description>传闻称马斯克以 600 亿美元收购 Cursor，并称部分程序员转向 Claude。该收购消息尚未获证实，且混合了用户情绪化迁移描述，宜谨慎看待。
+
+来源：新闻搜索 · Cursor · 兴趣分 2/5</description>
+    </item>
+    <item>
+      <title>DeepSeek 首次向普通用户收费，不设包月</title>
+      <link>https://news.google.com/rss/articles/CBMieEFVX3lxTE5acjRhdnlDOTh5dFhGQjJwOU1kV1Z6TGVaVVVuSU1va09pSmZYMG9yR002QktsQ2s5T3FrR29PVVBfaUJxVlhDc1BWX29yZFRobm1PTF9mRlFOZkxhaGVuMUFwbEVYMEo0NUExbmI3aFpid3dqdGhuSw?oc=5</link>
+      <guid isPermaLink="false">https://news.google.com/rss/articles/CBMieEFVX3lxTE5acjRhdnlDOTh5dFhGQjJwOU1kV1Z6TGVaVVVuSU1va09pSmZYMG9yR002QktsQ2s5T3FrR29PVVBfaUJxVlhDc1BWX29yZFRobm1PTF9mRlFOZkxhaGVuMUFwbEVYMEo0NUExbmI3aFpid3dqdGhuSw?oc=5</guid>
+      <pubDate>Mon, 21 Dec 2026 23:21:44 GMT</pubDate>
+      <category>产品动态</category>
+      <description>DeepSeek 将首次向普通用户收费，不推包月套餐，按量计费下每次“你好”不到 1 分钱；免费使用的阶段结束，开发者需重新核算调用成本。
+
+来源：固定搜索 · 额度/榜单/工具/价格 · 兴趣分 4/5</description>
+    </item>
+    <item>
+      <title>Cursor 等编辑器打开文件夹即可 RCE</title>
+      <link>https://pluto.security/blog/ai-ides-zero-click-rce/</link>
+      <guid isPermaLink="false">https://pluto.security/blog/ai-ides-zero-click-rce/</guid>
+      <pubDate>Mon, 21 Dec 2026 21:46:34 GMT</pubDate>
+      <category>行业动态</category>
+      <description>英文原文指出 Cursor、Antigravity、Positron 在打开文件夹时存在零点击远程代码执行风险。属影响面较广的 AI 编程工具安全事件。
+
+来源：新闻搜索 · Cursor · 兴趣分 4/5</description>
+    </item>
+    <item>
+      <title>Claude Code 发布 v2.1.354 版本</title>
+      <link>https://github.com/anthropics/claude-code/releases/tag/v2.1.354</link>
+      <guid isPermaLink="false">https://github.com/anthropics/claude-code/releases/tag/v2.1.354</guid>
+      <pubDate>Mon, 21 Dec 2026 19:35:06 GMT</pubDate>
+      <category>开源工具</category>
+      <description>Claude Code 命令行工具发布 2.1.354 常规小版本更新。属日常迭代，具体修复项需看更新日志确认是否影响当前工作流。
+
+来源：Claude · GitHub 发布 · 兴趣分 3/5</description>
+    </item>
+    <item>
+      <title>Anthropic 更新 Claude 行为宪法</title>
+      <link>https://www.anthropic.com/news/updating-claudes-constitution</link>
+      <guid isPermaLink="false">https://www.anthropic.com/news/updating-claudes-constitution</guid>
+      <pubDate>Mon, 21 Dec 2026 18:40:56 GMT</pubDate>
+      <category>研究进展</category>
+      <description>Anthropic 发布新版 Claude 宪法文档，重新阐述模型应遵循的价值与行为准则。这是研究 Claude 对齐思路与提示行为边界的一手材料。
+
+来源：Anthropic · 官方新闻 · 兴趣分 3/5</description>
+    </item>
+    <item>
+      <title>紫东太初开源 4B 具身模型，参数减半能力反升</title>
+      <link>https://www.qbitai.com/2026/12/518393.html</link>
+      <guid isPermaLink="false">https://www.qbitai.com/2026/12/518393.html</guid>
+      <pubDate>Mon, 21 Dec 2026 18:26:18 GMT</pubDate>
+      <category>模型发布</category>
+      <description>紫东太初开源 4B 具身新模型，参数量较前代减少一半但能力提升，并声称其“一脑多形”方案在真机本体上稳定可用；这是具身方向少见的轻量开源选项。
+
+来源：量子位 · AI 资讯 · 兴趣分 3/5</description>
+    </item>
+    <item>
+      <title>DFlash2 让 LFM3 端侧提速 4.5 倍</title>
+      <link>https://huggingface.co/blog/LiquidAI/lfm3-dflash2</link>
+      <guid isPermaLink="false">https://huggingface.co/blog/LiquidAI/lfm3-dflash2</guid>
+      <pubDate>Mon, 21 Dec 2026 18:12:39 GMT</pubDate>
+      <category>开源工具</category>
+      <description>Hugging Face 博客介绍用 DFlash2 草稿模型加速 LFM3，在笔记本与手机上最高提速 4.5 倍。对端侧推理加速方案有直接借鉴意义。
+
+来源：Hugging Face · 官方博客 · 兴趣分 3/5</description>
+    </item>
+    <item>
+      <title>Kimi Code 桌面版更新 1.7.2</title>
+      <link>https://github.com/MoonshotAI/kimi-code/releases/tag/kimi-code-desktop%401.7.2</link>
+      <guid isPermaLink="false">https://github.com/MoonshotAI/kimi-code/releases/tag/kimi-code-desktop%401.7.2</guid>
+      <pubDate>Mon, 21 Dec 2026 14:10:48 GMT</pubDate>
+      <category>产品动态</category>
+      <description>Kimi Code Desktop 发布 1.7.2 版本。属桌面端常规维护更新，未见重大功能变更说明。
+
+来源：Kimi · GitHub 发布 · 兴趣分 3/5</description>
+    </item>
+    <item>
+      <title>OpenAI 发布 Voyager 新产品</title>
+      <link>https://openai.com/index/voyager</link>
+      <guid isPermaLink="false">https://openai.com/index/voyager</guid>
+      <pubDate>Mon, 21 Dec 2026 14:00:00 GMT</pubDate>
+      <category>产品动态</category>
+      <description>OpenAI 官方上线名为 Voyager 的新项目，但公告披露的具体能力与开放范围仍有限。值得先关注其后续是否面向开发者开放。
+
+来源：OpenAI · 官方新闻 · 兴趣分 4/5</description>
+    </item>
+    <item>
+      <title>MiniMax 开源 OpenAgentCore 0.28.0</title>
+      <link>https://github.com/MiniMax-AI/OpenAgentCore/releases/tag/v0.28.0</link>
+      <guid isPermaLink="false">https://github.com/MiniMax-AI/OpenAgentCore/releases/tag/v0.28.0</guid>
+      <pubDate>Mon, 21 Dec 2026 10:57:19 GMT</pubDate>
+      <category>开源工具</category>
+      <description>MiniMax 的 OpenAgentCore 发布 0.28.0 版本。作为其开源智能体框架的持续迭代，可关注接口与运行时改动。
+
+来源：MiniMax · GitHub 发布 · 兴趣分 3/5</description>
+    </item>
+    <item>
+      <title>清华等 20 余家机构开源 RUABench</title>
+      <link>https://www.qbitai.com/2026/12/518311.html</link>
+      <guid isPermaLink="false">https://www.qbitai.com/2026/12/518311.html</guid>
+      <pubDate>Mon, 21 Dec 2026 08:34:59 GMT</pubDate>
+      <category>开源工具</category>
+      <description>清华团队联合 20 余家机构开源 RUABench，覆盖 73 项动态任务与四类机器人本体，为具身智能研究提供统一评测基准。
+
+来源：量子位 · AI 资讯 · 兴趣分 3/5</description>
+    </item>
+    <item>
+      <title>GPT-Ada 助物理学家攻克老难题</title>
+      <link>https://openai.com/index/gpt-ada-physics</link>
+      <guid isPermaLink="false">https://openai.com/index/gpt-ada-physics</guid>
+      <pubDate>Mon, 21 Dec 2026 06:00:00 GMT</pubDate>
+      <category>研究进展</category>
+      <description>OpenAI 介绍 GPT-Ada 在物理学数十年未解问题上的应用案例。属于模型用于科研推理的实证，而非单纯的基准分数宣传。
+
+来源：OpenAI · 官方新闻 · 兴趣分 4/5</description>
+    </item>
+    <item>
+      <title>OpenAI 展望下一代游戏开发</title>
+      <link>https://openai.com/index/next-generation-game-development</link>
+      <guid isPermaLink="false">https://openai.com/index/next-generation-game-development</guid>
+      <pubDate>Mon, 21 Dec 2026 05:44:00 GMT</pubDate>
+      <category>产品动态</category>
+      <description>OpenAI 发布文章谈 AI 对游戏开发流程的重塑方向。内容偏方向性概述，具体工具与可用性细节有限。
+
+来源：OpenAI · 官方新闻 · 兴趣分 3/5</description>
+    </item>
+    <item>
+      <title>Anthropic 禁止用 Claude 预训练新模型</title>
+      <link>https://www.cnbc.com/2026/12/20/anthropic-ai-claude.html</link>
+      <guid isPermaLink="false">https://www.cnbc.com/2026/12/20/anthropic-ai-claude.html</guid>
+      <pubDate>Mon, 21 Dec 2026 01:30:52 GMT</pubDate>
+      <category>行业动态</category>
+      <description>Anthropic 更新条款，将阻止第三方用 Claude 输出预训练竞争模型；这对依赖合成数据的团队构成直接约束，也再次明确模型厂商对输出用途的边界。
+
+来源：Hacker News · AI 热帖 · 兴趣分 3/5</description>
+    </item>
+    <item>
+      <title>Anthropic 开发者反弹创下 GitHub 纪录</title>
+      <link>https://twitter.com/hanoverr56/status/2134663585133412667</link>
+      <guid isPermaLink="false">https://twitter.com/hanoverr56/status/2134663585133412667</guid>
+      <pubDate>Mon, 21 Dec 2026 00:50:08 GMT</pubDate>
+      <category>行业动态</category>
+      <description>开发者对 Anthropic 近期产品与政策调整的不满集中爆发，相关议题在 GitHub 上创下纪录；这反映出 Claude 生态在开发者信任层面的明显下滑。
+
+来源：Hacker News · AI 热帖 · 兴趣分 3/5</description>
+    </item>
     <item>
       <title>Codex CLI 更新 0.180.0-alpha.13</title>
       <link>https://github.com/openai/codex/releases/tag/rust-v0.180.0-alpha.13</link>
@@ -18,6 +188,16 @@
 来源：OpenAI / Codex · GitHub 发布 · 兴趣分 2/5</description>
     </item>
     <item>
+      <title>Hebbia 用 GPT-6.3 少走 40% 步骤</title>
+      <link>https://openai.com/business/customer-stories/hebbia-gpt-6-3-astra</link>
+      <guid isPermaLink="false">https://openai.com/business/customer-stories/hebbia-gpt-6-3-astra</guid>
+      <pubDate>Mon, 21 Dec 2026 00:00:00 GMT</pubDate>
+      <category>产品动态</category>
+      <description>企业检索产品 Hebbia 借助 GPT-6.3 将得出正确答案所需步骤减少约 40%。这是 GPT-6.3 在真实业务流程中的落地数据点。
+
+来源：OpenAI · 官方新闻 · 兴趣分 4/5</description>
+    </item>
+    <item>
       <title>传马斯克 600 亿美元收购 Cursor</title>
       <link>https://news.google.com/rss/articles/CBMiVkFVX3lxTE1vNlR6VHdvOGwzU1B0U2w3UlRSYnVRbHFTeUZ3Y1N6STRLaHAtcU8yRGZBZ3dUX3BpdnQtNURLS0JMSFlmclFFZGxpNGdkRHJMZ2YtV2FB?oc=5</link>
       <guid isPermaLink="false">https://news.google.com/rss/articles/CBMiVkFVX3lxTE1vNlR6VHdvOGwzU1B0U2w3UlRSYnVRbHFTeUZ3Y1N6STRLaHAtcU8yRGZBZ3dUX3BpdnQtNURLS0JMSFlmclFFZGxpNGdkRHJMZ2YtV2FB?oc=5</guid>
@@ -26,6 +206,16 @@
       <description>有报道称马斯克以 600 亿美元收购 Cursor，并伴随程序员转向 Claude 的讨论；消息目前以转述为主，收购细节与真实性仍需一手信源核实。
 
 来源：新闻搜索 · Cursor · 兴趣分 3/5</description>
+    </item>
+    <item>
+      <title>NI 开源 Maschine+ MCP 固件，可让 AI 操作</title>
+      <link>https://news.google.com/rss/articles/CBMiZkFVX3lxTFBvSjFNV20yeFBiamNXSDBiWXByT2gzVHRxd2hnTlQtOW90MXFnVEp1RElhbGtidnhzS2pDY1N3aVdPVGhpcEk5SFFEdGI2Rm1qRXNZMzVWVGx5LVpMTjFnT0x2OTBKdw?oc=5</link>
+      <guid isPermaLink="false">https://news.google.com/rss/articles/CBMiZkFVX3lxTFBvSjFNV20yeFBiamNXSDBiWXByT2gzVHRxd2hnTlQtOW90MXFnVEp1RElhbGtidnhzS2pDY1N3aVdPVGhpcEk5SFFEdGI2Rm1qRXNZMzVWVGx5LVpMTjFnT0x2OTBKdw?oc=5</guid>
+      <pubDate>Sun, 20 Dec 2026 23:17:18 GMT</pubDate>
+      <category>开源工具</category>
+      <description>Native Instruments 开源 Maschine+ OS 2.4 固件，支持通过 MCP 让 AI 代理直接操作硬件，并可加载 VST 插件、自行编译固件；这是音乐硬件接入 agent 生态的一个新样本。
+
+来源：固定搜索 · 额度/榜单/工具/价格 · 兴趣分 3/5</description>
     </item>
     <item>
       <title>qwen-code SDK 发布 0.1.59 版</title>
@@ -316,191 +506,6 @@
       <description>开源终端编程代理 opencode 发布 v2.6.4 补丁版本，主要为修复与小改进，适合集成该工具的用户跟进。
 
 来源：OpenCode · GitHub 发布 · 兴趣分 3/5</description>
-    </item>
-    <item>
-      <title>OpenAI 发布智能体科研的人类监督度量研究</title>
-      <link>https://openai.com/index/human-oversight-of-ai-research</link>
-      <guid isPermaLink="false">https://openai.com/index/human-oversight-of-ai-research</guid>
-      <pubDate>Fri, 18 Dec 2026 11:30:00 GMT</pubDate>
-      <category>研究进展</category>
-      <description>OpenAI 提出衡量人类对 agent 参与科研流程监督程度的指标，试图量化「人在回路」是否真的有效。
-
-来源：OpenAI · 官方新闻 · 兴趣分 3/5</description>
-    </item>
-    <item>
-      <title>OpenAI 发布 GPT-Live-1.2 支持全双工视频</title>
-      <link>https://openai.com/index/introducing-gpt-live-1-2</link>
-      <guid isPermaLink="false">https://openai.com/index/introducing-gpt-live-1-2</guid>
-      <pubDate>Fri, 18 Dec 2026 08:00:00 GMT</pubDate>
-      <category>模型发布</category>
-      <description>新模型引入全双工视频能力，可边看边实时响应，把实时多模态交互往前推了一步。
-
-【核心要点】
-· GPT-Live-1.2 是一个智能语音模型，支持全双工视频。
-· GPT-Live-1.2 允许 ChatGPT 同时听、说和看，实现自然的对话。
-· GPT-Live-1.2 可用于实时指导、主动反馈和文本翻译。
-· GPT-Live-1.2 是 ChatGPT Plus、Pro、Business 和 Enterprise 用户的默认语音模型。
-· GPT-Live-1.2 Quip 是 ChatGPT Free 和 Go 用户的默认语音模型。
-· GPT-Live-1.2 引入了全双工音频架构，并扩展到实时视频。
-· GPT-Live-1.2 在语音和视频基准测试中表现优于其他模型。
-· GPT-Live-1.2 支持多种语言和方言的语音选择。
-· 开发者可以使用 GPT-Live-1.2 在 OpenAI API 中构建语音代理。
-· GPT-Live-1.2 引入了针对实时视频的额外保护措施。
-· GPT-Live-1.2 在音频和视频安全评估中表现优于前一代模型。
-数字：41；5；4；40
-风险：在实时视频使用中，模型可能会犯错误，如错过快速动作、误读小文本或声称完成了实际未跳过的步骤。
-
-来源：OpenAI · 官方新闻 · 兴趣分 5/5</description>
-    </item>
-    <item>
-      <title>OpenAI 详解 ChatGPT 智能 UI 构建方法</title>
-      <link>https://openai.com/index/how-we-built-intelligent-ui</link>
-      <guid isPermaLink="false">https://openai.com/index/how-we-built-intelligent-ui</guid>
-      <pubDate>Fri, 18 Dec 2026 08:00:00 GMT</pubDate>
-      <category>产品动态</category>
-      <description>OpenAI 工程博客拆解 ChatGPT 中 Intelligent UI 的设计与实现，对做 AI 前端与交互式生成的团队有参考价值。
-
-来源：OpenAI · 官方新闻 · 兴趣分 3/5</description>
-    </item>
-    <item>
-      <title>开源约 30MB 的 Go 替代方案，对标 OpenAI Skydive</title>
-      <link>https://github.com/web-casa/divemakeup</link>
-      <guid isPermaLink="false">https://github.com/web-casa/divemakeup</guid>
-      <pubDate>Fri, 18 Dec 2026 05:30:04 GMT</pubDate>
-      <category>开源工具</category>
-      <description>Show HN 项目用 Go 实现了约 30MB 的轻量替代品，对标 OpenAI 的 Skydive 相关能力；体积小、部署简单，适合关注轻量自托管的开发者。
-
-来源：Hacker News · AI 热帖 · 兴趣分 3/5</description>
-    </item>
-    <item>
-      <title>马斯克称仅 OpenAI、Anthropic、Cursor 拥有足够代码训练数据</title>
-      <link>https://news.google.com/rss/articles/CBMiZkFVX3lxTFBBTkUtaTNZU1pzNUZ5WUh2MVJ3al9GLUhZMExXZWh0b0xKYThubXNteWVoNk10Q0JPbm0yTzY1NC0tOTQtX1lmTTBJcXRoNEVhM2xuWlZhZGNBemZ5NW9SWWg1cEJXdw?oc=5</link>
-      <guid isPermaLink="false">https://news.google.com/rss/articles/CBMiZkFVX3lxTFBBTkUtaTNZU1pzNUZ5WUh2MVJ3al9GLUhZMExXZWh0b0xKYThubXNteWVoNk10Q0JPbm0yTzY1NC0tOTQtX1lmTTBJcXRoNEVhM2xuWlZhZGNBemZ5NW9SWWg1cEJXdw?oc=5</guid>
-      <pubDate>Fri, 18 Dec 2026 02:53:45 GMT</pubDate>
-      <category>行业动态</category>
-      <description>马斯克公开表示只有 OpenAI、Anthropic 和 Cursor 掌握了足够多的编程训练数据，透露出他对代码语料壁垒的判断，也暗示 xAI 在编程赛道的位置。
-
-来源：新闻搜索 · Cursor · 兴趣分 2/5</description>
-    </item>
-    <item>
-      <title>马斯克称 Grok 4.8 下周发布</title>
-      <link>https://news.google.com/rss/articles/CBMiZkFVX3lxTE82Q01hVUw3d0ZVT3dXa3pGR3UxUkdGWEVUVFh5OGRDZUQ3TGdwYktQRHVQVkZiUEZodEI3ZnRKRnVkcFhSUThfUnpLSXd5eEp0b1NhNWI3X0w0bzZQZkw5SjVGZWF4dw?oc=5</link>
-      <guid isPermaLink="false">https://news.google.com/rss/articles/CBMiZkFVX3lxTE82Q01hVUw3d0ZVT3dXa3pGR3UxUkdGWEVUVFh5OGRDZUQ3TGdwYktQRHVQVkZiUEZodEI3ZnRKRnVkcFhSUThfUnpLSXd5eEp0b1NhNWI3X0w0bzZQZkw5SjVGZWF4dw?oc=5</guid>
-      <pubDate>Fri, 18 Dec 2026 02:52:25 GMT</pubDate>
-      <category>模型发布</category>
-      <description>马斯克在社交平台预告 Grok 4.8 下周上线、4.9 三到四周后跟进，但目前仅有口头时间表，尚无技术细节。
-
-来源：新闻搜索 · xAI / Grok · 兴趣分 4/5</description>
-    </item>
-    <item>
-      <title>Thinking Machines 推出实时 AI 模型预览</title>
-      <link>https://techcrunch.com/2026/12/17/thinking-machines-launches-its-real-time-ai-model-in-limited-preview-about-seven-months-after-first-showing-it/</link>
-      <guid isPermaLink="false">https://techcrunch.com/2026/12/17/thinking-machines-launches-its-real-time-ai-model-in-limited-preview-about-seven-months-after-first-showing-it/</guid>
-      <pubDate>Fri, 18 Dec 2026 01:32:25 GMT</pubDate>
-      <category>模型发布</category>
-      <description>Thinking Machines 开放实时 AI 模型的有限预览，主打低延迟交互，具体能力与开放范围仍待观察。
-
-来源：TechCrunch · AI 新闻 · 兴趣分 3/5</description>
-    </item>
-    <item>
-      <title>Qodo 代码审查提速 1.5 倍、省 50% token</title>
-      <link>https://openai.com/business/customer-stories/qodo</link>
-      <guid isPermaLink="false">https://openai.com/business/customer-stories/qodo</guid>
-      <pubDate>Fri, 18 Dec 2026 00:00:00 GMT</pubDate>
-      <category>产品动态</category>
-      <description>OpenAI 发布 Qodo 案例：借助其模型做代码审查，速度提升 1.5 倍且 token 消耗减半，展示了用模型优化推理成本的实际路径。
-
-来源：OpenAI · 官方新闻 · 兴趣分 3/5</description>
-    </item>
-    <item>
-      <title>Qwen4 智能编码 LoRA 适配器开源</title>
-      <link>https://huggingface.co/blog/qwen4-harness-adapters</link>
-      <guid isPermaLink="false">https://huggingface.co/blog/qwen4-harness-adapters</guid>
-      <pubDate>Fri, 18 Dec 2026 00:00:00 GMT</pubDate>
-      <category>开源工具</category>
-      <description>社区发布面向 Qwen4 的单一 LoRA 适配器，可在各推理档位下支撑 agentic coding 任务，降低了微调部署成本。
-
-来源：Hugging Face · 官方博客 · 兴趣分 3/5</description>
-    </item>
-    <item>
-      <title>OpenAI 发布 Codex 0.179.0 版本</title>
-      <link>https://github.com/openai/codex/releases/tag/rust-v0.179.0</link>
-      <guid isPermaLink="false">https://github.com/openai/codex/releases/tag/rust-v0.179.0</guid>
-      <pubDate>Thu, 17 Dec 2026 22:54:28 GMT</pubDate>
-      <category>开源工具</category>
-      <description>OpenAI 的 Cod​ex 仓库发布 0.179.0 版本，属于小版本迭代，主要修复缺陷并微调 CLI 体验；使用可自行查阅变更日志判断是否升级。
-
-来源：OpenAI / Codex · GitHub 发布 · 兴趣分 3/5</description>
-    </item>
-    <item>
-      <title>gemini-cli 发布 v0.74.1 版本</title>
-      <link>https://github.com/google-gemini/gemini-cli/releases/tag/v0.74.1</link>
-      <guid isPermaLink="false">https://github.com/google-gemini/gemini-cli/releases/tag/v0.74.1</guid>
-      <pubDate>Thu, 17 Dec 2026 20:49:21 GMT</pubDate>
-      <category>开源工具</category>
-      <description>Google 命令行编程助手 gemini-cli 更新至 v0.74.1，属常规迭代，包含若干修复与小幅改进。
-
-来源：Gemini · GitHub 发布 · 兴趣分 3/5</description>
-    </item>
-    <item>
-      <title>vLLM 为 Molmo 3 增加分割与无文本指代</title>
-      <link>https://huggingface.co/blog/allenai/molmo3-vllm</link>
-      <guid isPermaLink="false">https://huggingface.co/blog/allenai/molmo3-vllm</guid>
-      <pubDate>Thu, 17 Dec 2026 19:24:18 GMT</pubDate>
-      <category>开源工具</category>
-      <description>vLLM 新增对 Molmo 3 的分割和 text-free pointing 支持，视觉定位类模型的服务端落地更顺畅。
-
-来源：Hugging Face · 官方博客 · 兴趣分 3/5</description>
-    </item>
-    <item>
-      <title>qwen-code 发布 v0.30.6 版本</title>
-      <link>https://github.com/QwenLM/qwen-code/releases/tag/v0.30.6</link>
-      <guid isPermaLink="false">https://github.com/QwenLM/qwen-code/releases/tag/v0.30.6</guid>
-      <pubDate>Thu, 17 Dec 2026 19:20:42 GMT</pubDate>
-      <category>开源工具</category>
-      <description>Qwen 命令行编码工具 qwen-code 更新到 v0.30.6，为该项目的日常版本维护。
-
-来源：Qwen · GitHub 发布 · 兴趣分 3/5</description>
-    </item>
-    <item>
-      <title>IBM 发布 Granite Switch 4.1.2</title>
-      <link>https://huggingface.co/blog/ibm-granite/granite-switch-4-1-2</link>
-      <guid isPermaLink="false">https://huggingface.co/blog/ibm-granite/granite-switch-4-1-2</guid>
-      <pubDate>Thu, 17 Dec 2026 17:52:43 GMT</pubDate>
-      <category>模型发布</category>
-      <description>Granite Switch 4.1.2 试图用路由/增强机制给前沿模型补充能力，属于轻量模型增强方向的更新。
-
-来源：Hugging Face · 官方博客 · 兴趣分 3/5</description>
-    </item>
-    <item>
-      <title>Google 发布生物医学版 EmbeddingGemma</title>
-      <link>https://blog.google/innovation-and-ai/technology/health/embeddinggemma-biomed/</link>
-      <guid isPermaLink="false">https://blog.google/innovation-and-ai/technology/health/embeddinggemma-biomed/</guid>
-      <pubDate>Thu, 17 Dec 2026 17:00:00 GMT</pubDate>
-      <category>模型发布</category>
-      <description>Google 推出面向生物医学文本的 EmbeddingGemma 嵌入模型，针对专业语料优化表征与检索，值得医疗和生物信息 RAG 开发者关注。
-
-来源：Google AI · 官方博客 · 兴趣分 4/5</description>
-    </item>
-    <item>
-      <title>DeepSeek 开源 harness 工具发布 0.3.0-rc.4</title>
-      <link>https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.3.0-rc.4</link>
-      <guid isPermaLink="false">https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.3.0-rc.4</guid>
-      <pubDate>Thu, 17 Dec 2026 11:51:53 GMT</pubDate>
-      <category>开源工具</category>
-      <description>DeepSeek 的 deepseek-harness 进入 v0.3.0-rc.4 预发布阶段，涉及评测/运行框架的调整，抢先体验者需注意其 RC 版本的稳定性风险。
-
-来源：DeepSeek · GitHub 发布 · 兴趣分 3/5</description>
-    </item>
-    <item>
-      <title>Kimi 开源发布 K3.1-Pro 模型</title>
-      <link>https://huggingface.co/moonshotai/Kimi-K3.1-Pro</link>
-      <guid isPermaLink="false">https://huggingface.co/moonshotai/Kimi-K3.1-Pro</guid>
-      <pubDate>Thu, 17 Dec 2026 06:50:19 GMT</pubDate>
-      <category>模型发布</category>
-      <description>月之暗面在 Hugging Face 上线 Kimi-K3.1-Pro，属于新一代主力模型的公开权重版本，值得关注其能力与推理表现。
-
-来源：Kimi · Hugging Face · 兴趣分 5/5</description>
     </item>
   </channel>
 </rss>
