@@ -6,7 +6,157 @@
     <atom:link href="https://junjie-wjj.github.io/morning-brief/data/feed.xml" rel="self" type="application/rss+xml" />
     <description>每日自动抓取全球顶级 AI 官方博客、论文与社区动态，由大模型提炼中文导读与核心要点。</description>
     <language>zh-CN</language>
-    <lastBuildDate>Tue, 22 Dec 2026 03:37:09 GMT</lastBuildDate>
+    <lastBuildDate>Wed, 23 Dec 2026 02:59:40 GMT</lastBuildDate>
+    <item>
+      <title>OpenRouter 上线免费模型 Particle-1</title>
+      <link>https://openrouter.ai/particle-ai/particle-1:free#added-2026-12-23</link>
+      <guid isPermaLink="false">https://openrouter.ai/particle-ai/particle-1:free#added-2026-12-23</guid>
+      <pubDate>Wed, 23 Dec 2026 02:58:56 GMT</pubDate>
+      <category>福利资源</category>
+      <description>OpenRouter 免费模型池新增 Particle AI 的 Particle-1（free），可零成本试用该模型，但厂商知名度有限。
+
+来源：OpenRouter · 免费模型监控 · 兴趣分 3/5</description>
+    </item>
+    <item>
+      <title>SpaceX IPO 分析称 Grok 是投资核心</title>
+      <link>https://news.google.com/rss/articles/CBMieEFVX3lxTE5qdXg3NmNlRHlBM0xtcTJVS1VtWnpBaHJ1bDUtVkhsYWlqMURicGFxQVBiTmRhNDJ0UG9fRnZ4QktzbFZGbEFUOFlhUGdKOEgzNHhrejJuR0VJejdMNUpWcFRaenBqd2NnUWw4c0phVFdGMER0T25wUg?oc=5</link>
+      <guid isPermaLink="false">https://news.google.com/rss/articles/CBMieEFVX3lxTE5qdXg3NmNlRHlBM0xtcTJVS1VtWnpBaHJ1bDUtVkhsYWlqMURicGFxQVBiTmRhNDJ0UG9fRnZ4QktzbFZGbEFUOFlhUGdKOEgzNHhrejJuR0VJejdMNUpWcFRaenBqd2NnUWw4c0phVFdGMER0T25wUg?oc=5</guid>
+      <pubDate>Wed, 23 Dec 2026 02:35:51 GMT</pubDate>
+      <category>其他</category>
+      <description>一则投资分析把 Terafab 与 Grok 视为买入 SpaceX 的理由，属于财经评论，与 AI 开发无直接关联。
+
+来源：新闻搜索 · xAI / Grok · 兴趣分 1/5</description>
+    </item>
+    <item>
+      <title>OpenAI 为金融服务版 ChatGPT 接入 GPT-6.3 Astra</title>
+      <link>https://openai.com/index/chatgpt-financial-services-updates</link>
+      <guid isPermaLink="false">https://openai.com/index/chatgpt-financial-services-updates</guid>
+      <pubDate>Tue, 22 Dec 2026 19:00:00 GMT</pubDate>
+      <category>产品动态</category>
+      <description>OpenAI 更新了面向金融行业的 ChatGPT 产品，底层的 GPT-6.3 Astra 模型能力更强，在强合规场景下更专业。
+
+来源：OpenAI · 官方新闻 · 兴趣分 4/5</description>
+    </item>
+    <item>
+      <title>Claude Code 发布 v2.1.356 版本更新</title>
+      <link>https://github.com/anthropics/claude-code/releases/tag/v2.1.356</link>
+      <guid isPermaLink="false">https://github.com/anthropics/claude-code/releases/tag/v2.1.356</guid>
+      <pubDate>Tue, 22 Dec 2026 18:45:18 GMT</pubDate>
+      <category>开源工具</category>
+      <description>Claude Code 推送 2.1.356 常规版本更新，影响不大，但高频使用的开发者建议跟进。
+
+来源：Claude · GitHub 发布 · 兴趣分 3/5</description>
+    </item>
+    <item>
+      <title>Claude Opus 5.6 默认要求数据留存</title>
+      <link>https://claude.com/changelog/claude-opus-5-6-data-retention</link>
+      <guid isPermaLink="false">https://claude.com/changelog/claude-opus-5-6-data-retention</guid>
+      <pubDate>Tue, 22 Dec 2026 17:21:32 GMT</pubDate>
+      <category>产品动态</category>
+      <description>Hacker News 讨论 Claude Opus 5.6 默认启用数据留存策略，对涉及敏感数据的团队是一个合规风险点。
+
+来源：Hacker News · AI 热帖 · 兴趣分 3/5</description>
+    </item>
+    <item>
+      <title>Mistral 发布面向科学家的 Discovery 模型</title>
+      <link>https://mistral.ai/news/mistral-discovery/</link>
+      <guid isPermaLink="false">https://mistral.ai/news/mistral-discovery/</guid>
+      <pubDate>Tue, 22 Dec 2026 15:58:09 GMT</pubDate>
+      <category>模型发布</category>
+      <description>Mistral 推出 Discovery，面向科研场景的模型能力；受到 Hacker News 关注，值得研究型团队试一下。
+
+来源：Hacker News · AI 热帖 · 兴趣分 4/5</description>
+    </item>
+    <item>
+      <title>开源 libc 字符串与内存函数基准测试</title>
+      <link>https://github.com/ClickHouse/libcBench</link>
+      <guid isPermaLink="false">https://github.com/ClickHouse/libcBench</guid>
+      <pubDate>Tue, 22 Dec 2026 14:25:01 GMT</pubDate>
+      <category>开源工具</category>
+      <description>Show HN 项目为 libc 的字符串、内存函数提供横向基准，方便系统开发者在不同实现间对比性能。
+
+来源：固定搜索 · 额度/榜单/工具/价格 · 兴趣分 3/5</description>
+    </item>
+    <item>
+      <title>Google DeepMind 为 AI 智能体加入实时安全监督</title>
+      <link>https://deepmind.google/blog/bringing-real-time-security-oversight-to-ai-agents/</link>
+      <guid isPermaLink="false">https://deepmind.google/blog/bringing-real-time-security-oversight-to-ai-agents/</guid>
+      <pubDate>Tue, 22 Dec 2026 14:02:46 GMT</pubDate>
+      <category>研究进展</category>
+      <description>DeepMind 提出对 AI 智能体的实时安全监督机制，让越权或危险行为能在运行过程中被实时拦截，而非等到事后审计。
+
+来源：Google DeepMind · 官方博客 · 兴趣分 3/5</description>
+    </item>
+    <item>
+      <title>厘清智能发布 Litchi World 训练环境</title>
+      <link>https://www.qbitai.com/2026/12/518852.html</link>
+      <guid isPermaLink="false">https://www.qbitai.com/2026/12/518852.html</guid>
+      <pubDate>Tue, 22 Dec 2026 12:54:47 GMT</pubDate>
+      <category>产品动态</category>
+      <description>厘清智能推出 Litchi World，主打随任务扩展的机器人训练环境，解决场景覆盖与任务泛化不足的问题。
+
+来源：量子位 · AI 资讯 · 兴趣分 3/5</description>
+    </item>
+    <item>
+      <title>OpenAI 说明安全案例（safety cases）最新方法</title>
+      <link>https://openai.com/index/openai-safety-cases-update</link>
+      <guid isPermaLink="false">https://openai.com/index/openai-safety-cases-update</guid>
+      <pubDate>Tue, 22 Dec 2026 12:00:00 GMT</pubDate>
+      <category>行业动态</category>
+      <description>OpenAI 公开其安全案例评估框架的调整，说明如何在发布前系统性地论证模型风险可控，对做模型合规的团队有参考价值。
+
+来源：OpenAI · 官方新闻 · 兴趣分 2/5</description>
+    </item>
+    <item>
+      <title>OpenCode 发布 v2.6.7 版本</title>
+      <link>https://github.com/anomalyco/opencode/releases/tag/v2.6.7</link>
+      <guid isPermaLink="false">https://github.com/anomalyco/opencode/releases/tag/v2.6.7</guid>
+      <pubDate>Tue, 22 Dec 2026 10:06:34 GMT</pubDate>
+      <category>开源工具</category>
+      <description>开源终端编程 Agent OpenCode 推送 v2.6.7，属常规版本更新，使用该工具的前端开发者可升级验证修复项。
+
+来源：OpenCode · GitHub 发布 · 兴趣分 3/5</description>
+    </item>
+    <item>
+      <title>昆仑万维 Mureka V9.6 再登 AA 音乐榜</title>
+      <link>https://news.google.com/rss/articles/CBMickFVX3lxTFB1V0VWZ1VJUFlMV0Z5bVVSWU1QZFhVRTVNOXQ4bUZTdUsyUWlLV1BWNkRMc3RrZFo0MEd1eXkxaGtQUHlwcS1jdGtzNEJ6Yk0xTFY3WEZMUjN3TDRsOUgwU1JXeUdudmI4OEU1VDlJY3RUZw?oc=5</link>
+      <guid isPermaLink="false">https://news.google.com/rss/articles/CBMickFVX3lxTFB1V0VWZ1VJUFlMV0Z5bVVSWU1QZFhVRTVNOXQ4bUZTdUsyUWlLV1BWNkRMc3RrZFo0MEd1eXkxaGtQUHlwcS1jdGtzNEJ6Yk0xTFY3WEZMUjN3TDRsOUgwU1JXeUdudmI4OEU1VDlJY3RUZw?oc=5</guid>
+      <pubDate>Tue, 22 Dec 2026 06:26:00 GMT</pubDate>
+      <category>模型发布</category>
+      <description>昆仑万维音乐大模型 Mureka V9.6 在 Artificial Analysis 榜单再度登顶，反映其在曲目质量评测上的持续领先。
+
+来源：固定搜索 · 额度/榜单/工具/价格 · 兴趣分 3/5</description>
+    </item>
+    <item>
+      <title>Qwen 发布 qwen-code SDK TypeScript 0.1.60</title>
+      <link>https://github.com/QwenLM/qwen-code/releases/tag/sdk-typescript-v0.1.60</link>
+      <guid isPermaLink="false">https://github.com/QwenLM/qwen-code/releases/tag/sdk-typescript-v0.1.60</guid>
+      <pubDate>Tue, 22 Dec 2026 06:13:22 GMT</pubDate>
+      <category>开源工具</category>
+      <description>qwen-code 的 TypeScript SDK 发布 0.1.60 小版本，属于常规补丁迭代。
+
+来源：Qwen · GitHub 发布 · 兴趣分 2/5</description>
+    </item>
+    <item>
+      <title>Claude 以护栏为由中断网站 XSS 审计</title>
+      <link>https://www.comentr.com/aiml/01MAE52ZVHW781P059B8JC3B27</link>
+      <guid isPermaLink="false">https://www.comentr.com/aiml/01MAE52ZVHW781P059B8JC3B27</guid>
+      <pubDate>Tue, 22 Dec 2026 06:05:14 GMT</pubDate>
+      <category>产品动态</category>
+      <description>有开发者反馈 Claude 在审计自己名下网站时，被要求先获得“Defense Access”才肯继续，暴露安全护栏在合法的安全研究场景中误伤。
+
+来源：Hacker News · AI 热帖 · 兴趣分 3/5</description>
+    </item>
+    <item>
+      <title>OpenAI GPT-Ada 夺 RoboColiseum II 榜首</title>
+      <link>https://news.google.com/rss/articles/CBMiVkFVX3lxTFA3VnpqRHgyVlYwaDdtQ1lxb2MwRmt1RmUwWDRreXN5S2xkWEt2U3d0WGpBNzZhcks5TS1wUjhCelpsM1RoYy1kRDdMNUNfaDN4VF85d1JR?oc=5</link>
+      <guid isPermaLink="false">https://news.google.com/rss/articles/CBMiVkFVX3lxTFA3VnpqRHgyVlYwaDdtQ1lxb2MwRmt1RmUwWDRreXN5S2xkWEt2U3d0WGpBNzZhcks5TS1wUjhCelpsM1RoYy1kRDdMNUNfaDN4VF85d1JR?oc=5</guid>
+      <pubDate>Tue, 22 Dec 2026 05:56:23 GMT</pubDate>
+      <category>产品动态</category>
+      <description>OpenAI 官方参赛的 GPT-Ada 在机器人评测 RoboColiseum II 以 58.4 分排名第一，为具身与机器人策略能力提供横向参照。
+
+来源：固定搜索 · 额度/榜单/工具/价格 · 兴趣分 3/5</description>
+    </item>
     <item>
       <title>Cursor 等 AI 编程工具曝零点击漏洞</title>
       <link>https://news.google.com/rss/articles/CBMif0FVX3lxTE5ZOEVWTndVR1pFU0RHRkRUNENxelpIMTFxTjhRX3V6VFc0UjBuVENtWjJRd2ZVV3pHaUhVZHdLN08xUXB3V1lsclpfWEc3YTM2U1dwcFAwMG1Ed3N0d3doU3RjMTZOTUJxYkVCNjg3N0kwVllKMTV4OFV5TnpUcVU?oc=5</link>
@@ -18,6 +168,26 @@
 来源：新闻搜索 · Cursor · 兴趣分 4/5</description>
     </item>
     <item>
+      <title>Cursor 等 AI 编程工具被曝零点击漏洞</title>
+      <link>https://news.google.com/rss/articles/CBMiWEFVX3lxTFAtdzhmMFlDZkpVbWZ2RUFrNmxYQk5fTks4RXd0RkZoSzFwd2dvZktEa3ktbER6WjlmOTdUNTlnM2dtWDFISDFOb2VaSjctMXJoYlFSc201Q0Q?oc=5</link>
+      <guid isPermaLink="false">https://news.google.com/rss/articles/CBMiWEFVX3lxTFAtdzhmMFlDZkpVbWZ2RUFrNmxYQk5fTks4RXd0RkZoSzFwd2dvZktEa3ktbER6WjlmOTdUNTlnM2dtWDFISDFOb2VaSjctMXJoYlFSc201Q0Q?oc=5</guid>
+      <pubDate>Tue, 22 Dec 2026 02:41:00 GMT</pubDate>
+      <category>产品动态</category>
+      <description>Cursor 与 Google Antigravity 等 AI 编程工具被曝打开文件夹即触发攻击，使用这些工具时需注意隔离，并尽快升级。
+
+来源：新闻搜索 · Cursor · 兴趣分 3/5</description>
+    </item>
+    <item>
+      <title>Kimi 上线 K3.2 Flash 轻量模型</title>
+      <link>https://www.kimi.ai/blog/kimi-k3-2-flash</link>
+      <guid isPermaLink="false">https://www.kimi.ai/blog/kimi-k3-2-flash</guid>
+      <pubDate>Tue, 22 Dec 2026 02:10:43 GMT</pubDate>
+      <category>模型发布</category>
+      <description>Hacker News 出现 Kimi K3.2 Flash 热帖，属 Kimi K 系列新增的 Flash 快速档位，具体上下文与定价细节待官方说明。
+
+来源：Hacker News · AI 热帖 · 兴趣分 4/5</description>
+    </item>
+    <item>
       <title>Anthropic 试点模型能力速度限制</title>
       <link>https://www.anthropic.com/news/piloting-a-speed-limit</link>
       <guid isPermaLink="false">https://www.anthropic.com/news/piloting-a-speed-limit</guid>
@@ -26,6 +196,26 @@
       <description>Anthropic 官方发文介绍一项「限速」试点，讨论对 AI 能力推进节奏施加约束的实践方式。对关注前沿模型安全治理节奏的开发者有参考价值。
 
 来源：Anthropic · 官方新闻 · 兴趣分 3/5</description>
+    </item>
+    <item>
+      <title>Anthropic 推出 Claude 5.6 Sonnet 与 Opus</title>
+      <link>https://simonwillison.net/2026/Dec/21/claude-5-6/</link>
+      <guid isPermaLink="false">https://simonwillison.net/2026/Dec/21/claude-5-6/</guid>
+      <pubDate>Tue, 22 Dec 2026 00:09:39 GMT</pubDate>
+      <category>模型发布</category>
+      <description>Claude 5.6 系列的 Sonnet 与 Opus 两个版本登场，但讨论同时集中在访问限制偏严，能力升级与可用性问题并存。
+
+来源：Hacker News · AI 热帖 · 兴趣分 4/5</description>
+    </item>
+    <item>
+      <title>OpenAI 宣布在加拿大开设办公室</title>
+      <link>https://openai.com/index/opening-an-openai-office-in-canada</link>
+      <guid isPermaLink="false">https://openai.com/index/opening-an-openai-office-in-canada</guid>
+      <pubDate>Tue, 22 Dec 2026 00:00:00 GMT</pubDate>
+      <category>行业动态</category>
+      <description>OpenAI 在加拿大设点扩张，属于机构布局消息，对开发者暂无直接产品或价格影响。
+
+来源：OpenAI · 官方新闻 · 兴趣分 2/5</description>
     </item>
     <item>
       <title>传马斯克 600 亿美元收购 Cursor</title>
@@ -116,6 +306,16 @@
       <description>OpenAI 官方上线名为 Voyager 的新项目，但公告披露的具体能力与开放范围仍有限。值得先关注其后续是否面向开发者开放。
 
 来源：OpenAI · 官方新闻 · 兴趣分 4/5</description>
+    </item>
+    <item>
+      <title>xAI Colossus 排放达到许可值的 19 倍</title>
+      <link>https://news.google.com/rss/articles/CBMid0FVX3lxTFBQaURraTdHSGRrVHVvakRCeWtHSFpUdk9BenBxZHkxNmVQQTBUOGxrTENpMlZlUUdVeDhISGtHUXVHcjNHTFh6bTEtTXA4dHpkLXNqb0JLd3VvblFvSlNOeGJMU1BrZXFPUmFMTzhaSHJia3JfRU1N?oc=5</link>
+      <guid isPermaLink="false">https://news.google.com/rss/articles/CBMid0FVX3lxTFBQaURraTdHSGRrVHVvakRCeWtHSFpUdk9BenBxZHkxNmVQQTBUOGxrTENpMlZlUUdVeDhISGtHUXVHcjNHTFh6bTEtTXA4dHpkLXNqb0JLd3VvblFvSlNOeGJMU1BrZXFPUmFMTzhaSHJia3JfRU1N?oc=5</guid>
+      <pubDate>Mon, 21 Dec 2026 13:30:18 GMT</pubDate>
+      <category>行业动态</category>
+      <description>报道称 xAI 数据中心排放超标，属于环境监管类报道，对开发者的技术决策帮助有限。
+
+来源：新闻搜索 · xAI / Grok · 兴趣分 1/5</description>
     </item>
     <item>
       <title>MiniMax 开源 OpenAgentCore 0.28.0</title>
@@ -228,16 +428,6 @@
 来源：Qwen · GitHub 发布 · 兴趣分 3/5</description>
     </item>
     <item>
-      <title>OpenCode 发布 v2.6.7 版本</title>
-      <link>https://github.com/anomalyco/opencode/releases/tag/v2.6.7</link>
-      <guid isPermaLink="false">https://github.com/anomalyco/opencode/releases/tag/v2.6.7</guid>
-      <pubDate>Sun, 20 Dec 2026 15:57:13 GMT</pubDate>
-      <category>开源工具</category>
-      <description>开源终端编程 Agent OpenCode 推送 v2.6.7，属常规版本更新，使用该工具的前端开发者可升级验证修复项。
-
-来源：OpenCode · GitHub 发布 · 兴趣分 3/5</description>
-    </item>
-    <item>
       <title>华为盘古开源三大昇腾核心算子</title>
       <link>https://www.qbitai.com/2026/12/518186.html</link>
       <guid isPermaLink="false">https://www.qbitai.com/2026/12/518186.html</guid>
@@ -316,196 +506,6 @@
       <description>本地模型运行工具 Ollama 发布 v0.40.25，属于小幅迭代，本地推理用户可按需关注更新日志。
 
 来源：Ollama · GitHub 发布 · 兴趣分 3/5</description>
-    </item>
-    <item>
-      <title>MiniMax 开源 OpenAgentCore 发布 0.26.0</title>
-      <link>https://github.com/MiniMax-AI/OpenAgentCore/releases/tag/v0.26.0</link>
-      <guid isPermaLink="false">https://github.com/MiniMax-AI/OpenAgentCore/releases/tag/v0.26.0</guid>
-      <pubDate>Sat, 19 Dec 2026 20:14:52 GMT</pubDate>
-      <category>开源工具</category>
-      <description>MiniMax 的 Agent 框架 OpenAgentCore 更新至 0.26.0，属于版本迭代，面向构建自定义智能体流程的开发者。
-
-来源：MiniMax · GitHub 发布 · 兴趣分 3/5</description>
-    </item>
-    <item>
-      <title>开源 73 个 Claude Code 专用 Agent 模板</title>
-      <link>https://github.com/outsidejaguarhope/Claude-Code-73-agents</link>
-      <guid isPermaLink="false">https://github.com/outsidejaguarhope/Claude-Code-73-agents</guid>
-      <pubDate>Sat, 19 Dec 2026 18:44:19 GMT</pubDate>
-      <category>开源工具</category>
-      <description>提供 73 个分工明确的 Claude Code 子代理，覆盖产品经理、架构、前后端、QA 与运维，模拟完整开发团队。对搭建多代理编码流程有一定参考价值。
-
-来源：GitHub · AI 飙升新项目 · 兴趣分 3/5</description>
-    </item>
-    <item>
-      <title>Manifold 开源 Chicane 防御 AI 攻击</title>
-      <link>https://www.manifold.security/blog/chicane-open-source-web-decoy</link>
-      <guid isPermaLink="false">https://www.manifold.security/blog/chicane-open-source-web-decoy</guid>
-      <pubDate>Sat, 19 Dec 2026 17:41:33 GMT</pubDate>
-      <category>开源工具</category>
-      <description>Manifold 开源 Chicane 项目，用于抵御 AI 驱动的自动化攻击，为安全与平台团队提供了可落地的防护组件。
-
-来源：Hacker News · AI 热帖 · 兴趣分 3/5</description>
-    </item>
-    <item>
-      <title>Google 开源工具降低编程 Agent token 消耗</title>
-      <link>https://cloud.google.com/blog/products/databases/cut-ai-coding-agent-token-costs-with-code-graphs-on-spanner</link>
-      <guid isPermaLink="false">https://cloud.google.com/blog/products/databases/cut-ai-coding-agent-token-costs-with-code-graphs-on-spanner</guid>
-      <pubDate>Sat, 19 Dec 2026 16:58:16 GMT</pubDate>
-      <category>开源工具</category>
-      <description>Google 在 Hacker News 上放出开源工具，用于压缩编程 Agent 的上下文与 token 消耗，对长期跑 Agent 的团队直接节省成本。
-
-来源：Hacker News · AI 热帖 · 兴趣分 3/5</description>
-    </item>
-    <item>
-      <title>Anthropic 扩展 AI 安全防护研究计划</title>
-      <link>https://www.anthropic.com/news/expanding-safeguards-ai-research</link>
-      <guid isPermaLink="false">https://www.anthropic.com/news/expanding-safeguards-ai-research</guid>
-      <pubDate>Sat, 19 Dec 2026 16:01:24 GMT</pubDate>
-      <category>研究进展</category>
-      <description>Anthropic 宣布扩大 Safeguards 研究方向，针对模型在现实部署中的滥用与失控风险投入更多评测与防护研究。
-
-来源：Anthropic · 官方新闻 · 兴趣分 3/5</description>
-    </item>
-    <item>
-      <title>GPT-6.3 Astra 学会听声修车</title>
-      <link>https://www.qbitai.com/2026/12/518009.html</link>
-      <guid isPermaLink="false">https://www.qbitai.com/2026/12/518009.html</guid>
-      <pubDate>Sat, 19 Dec 2026 15:56:44 GMT</pubDate>
-      <category>模型发布</category>
-      <description>演示显示 GPT-6.3 Astra 能凭发动机声音判断汽车故障并给出维修方案，展示了音频推理在实操场景中的落地。
-
-来源：量子位 · AI 资讯 · 兴趣分 3/5</description>
-    </item>
-    <item>
-      <title>Ollama 更新至 v0.40.25 版本</title>
-      <link>https://github.com/ollama/ollama/releases/tag/v0.40.25-rc0</link>
-      <guid isPermaLink="false">https://github.com/ollama/ollama/releases/tag/v0.40.25-rc0</guid>
-      <pubDate>Sat, 19 Dec 2026 09:09:59 GMT</pubDate>
-      <category>开源工具</category>
-      <description>本地模型运行工具 Ollama 发布 v0.40.25，属于常规补丁版本更新。
-
-来源：Ollama · GitHub 发布 · 兴趣分 3/5</description>
-    </item>
-    <item>
-      <title>MiniMax 开源 Agent 框架 OpenAgentCore 0.25 版</title>
-      <link>https://github.com/MiniMax-AI/OpenAgentCore/releases/tag/v0.25.0</link>
-      <guid isPermaLink="false">https://github.com/MiniMax-AI/OpenAgentCore/releases/tag/v0.25.0</guid>
-      <pubDate>Sat, 19 Dec 2026 07:22:44 GMT</pubDate>
-      <category>开源工具</category>
-      <description>MiniMax 的 OpenAgentCore 升至 v0.25.0，属于其开源 Agent 核心组件的常规迭代；使用该框架的开发者可跟进新版接口与修复。
-
-来源：MiniMax · GitHub 发布 · 兴趣分 3/5</description>
-    </item>
-    <item>
-      <title>开源 3D 建模引擎接入 MCP</title>
-      <link>https://github.com/ShuaixinHuang/sculta-rattle</link>
-      <guid isPermaLink="false">https://github.com/ShuaixinHuang/sculta-rattle</guid>
-      <pubDate>Sat, 19 Dec 2026 06:18:05 GMT</pubDate>
-      <category>开源工具</category>
-      <description>Sculta 用 MCP 让 AI 助手设计参数化零件并修改模型，141 星，是把 AI Agent 接入 CAD 与建模流水线的尝试。
-
-来源：GitHub · AI 飙升新项目 · 兴趣分 3/5</description>
-    </item>
-    <item>
-      <title>Anthropic 披露打击俄虚假招聘滥用</title>
-      <link>https://www.anthropic.com/news/disrupting-deceptive-recruitment-russia</link>
-      <guid isPermaLink="false">https://www.anthropic.com/news/disrupting-deceptive-recruitment-russia</guid>
-      <pubDate>Fri, 18 Dec 2026 23:46:46 GMT</pubDate>
-      <category>行业动态</category>
-      <description>Anthropic 公布威胁情报报告，称已封禁一批利用 Claude 自动生成虚假招聘信息的俄罗斯相关账号，属于典型的滥用治理通报。
-
-来源：Anthropic · 官方新闻 · 兴趣分 2/5</description>
-    </item>
-    <item>
-      <title>ChatGPT 语音控制 Skydive 登陆 Windows</title>
-      <link>https://www.theverge.com/ai-artificial-intelligence/1059712/openai-chatgpt-skydive-windows-voice-control</link>
-      <guid isPermaLink="false">https://www.theverge.com/ai-artificial-intelligence/1059712/openai-chatgpt-skydive-windows-voice-control</guid>
-      <pubDate>Fri, 18 Dec 2026 23:04:08 GMT</pubDate>
-      <category>产品动态</category>
-      <description>ChatGPT 的 Skydive 语音控制功能上线 Windows 桌面端，支持纯语音操作 ChatGPT。
-
-来源：The Verge · AI 动态 · 兴趣分 4/5</description>
-    </item>
-    <item>
-      <title>Muse Glimmer 1.5 模型发布</title>
-      <link>https://dev.meta.ai/models/muse-glimmer</link>
-      <guid isPermaLink="false">https://dev.meta.ai/models/muse-glimmer</guid>
-      <pubDate>Fri, 18 Dec 2026 21:24:54 GMT</pubDate>
-      <category>模型发布</category>
-      <description>Muse Glimmer 更新至 1.5 版本，在 HN 引发讨论；这是一个较新的模型发布，值得关注其能力与可用性变化。
-
-来源：Hacker News · AI 热帖 · 兴趣分 3/5</description>
-    </item>
-    <item>
-      <title>开源 bob 让 AI Agent 直出 3D 场景</title>
-      <link>https://github.com/Bndrwe/bob</link>
-      <guid isPermaLink="false">https://github.com/Bndrwe/bob</guid>
-      <pubDate>Fri, 18 Dec 2026 20:56:48 GMT</pubDate>
-      <category>开源工具</category>
-      <description>bob 项目以单个 1.08 MB、零依赖文件为 Agent 提供 3D 建模、光照与路径追踪能力，降低 Agent 生成三维内容门槛。
-
-来源：GitHub · AI 飙升新项目 · 兴趣分 3/5</description>
-    </item>
-    <item>
-      <title>Claude Code 发布 v2.1.353 常规更新</title>
-      <link>https://github.com/anthropics/claude-code/releases/tag/v2.1.353</link>
-      <guid isPermaLink="false">https://github.com/anthropics/claude-code/releases/tag/v2.1.353</guid>
-      <pubDate>Fri, 18 Dec 2026 20:34:55 GMT</pubDate>
-      <category>产品动态</category>
-      <description>Anthropic 的终端编程工具 claude-code 推送 v2.1.353，属小版本维护更新，日常使用的开发者可按惯例查看变更日志后升级。
-
-来源：Claude · GitHub 发布 · 兴趣分 3/5</description>
-    </item>
-    <item>
-      <title>单张 RTX 3090 跑 Mistral 5 Nano 达 107.9 tok/s</title>
-      <link>https://github.com/V3sr/chonk.cpp</link>
-      <guid isPermaLink="false">https://github.com/V3sr/chonk.cpp</guid>
-      <pubDate>Fri, 18 Dec 2026 19:57:18 GMT</pubDate>
-      <category>开源工具</category>
-      <description>作者在单张 RTX 3090 上以 107.9 tok/s 运行 95B 的 Mistral 5 Nano，验证了大模型在消费级显卡上的高吞吐推理方案，对本地部署有实用借鉴。
-
-来源：Hacker News · AI 热帖 · 兴趣分 3/5</description>
-    </item>
-    <item>
-      <title>Grok 助手登陆 CarPlay，可在车内直接唤醒</title>
-      <link>https://news.google.com/rss/articles/CBMiTEFVX3lxTE93dXV6ZEU4RzhIeTk4Nm5uRXNHN2xSWjFSSUZiMmtIT195M1hIQUJJdWo2WlAxbVJVQ016aDQtckEzdVRhMTRrQUU0QXo?oc=5</link>
-      <guid isPermaLink="false">https://news.google.com/rss/articles/CBMiTEFVX3lxTE93dXV6ZEU4RzhIeTk4Nm5uRXNHN2xSWjFSSUZiMmtIT195M1hIQUJJdWo2WlAxbVJVQ016aDQtckEzdVRhMTRrQUU0QXo?oc=5</guid>
-      <pubDate>Fri, 18 Dec 2026 19:17:31 GMT</pubDate>
-      <category>产品动态</category>
-      <description>马斯克旗下 Grok 机器人助手接入 CarPlay，车内可直接语音召唤；这是 xAI 向车载场景扩展的产品动作，与开发者生态的直接关联较弱。
-
-来源：新闻搜索 · xAI / Grok · 兴趣分 2/5</description>
-    </item>
-    <item>
-      <title>Google 发布 Gemini Helium 模型</title>
-      <link>https://blog.google/innovation-and-ai/models-and-research/gemini-models/introducing-gemini-helium/</link>
-      <guid isPermaLink="false">https://blog.google/innovation-and-ai/models-and-research/gemini-models/introducing-gemini-helium/</guid>
-      <pubDate>Fri, 18 Dec 2026 16:33:12 GMT</pubDate>
-      <category>模型发布</category>
-      <description>Google 在 HN 上出现 Gemini Helium 相关发布信息，属大厂 Gemini 系列新模型动态，对模型选型有直接影响。
-
-来源：Hacker News · AI 热帖 · 兴趣分 5/5</description>
-    </item>
-    <item>
-      <title>OpenAI 为 ChatGPT 加入实时视频通话</title>
-      <link>https://techcrunch.com/2026/12/18/openai-adds-live-video-chat-to-chatgpt/</link>
-      <guid isPermaLink="false">https://techcrunch.com/2026/12/18/openai-adds-live-video-chat-to-chatgpt/</guid>
-      <pubDate>Fri, 18 Dec 2026 16:00:00 GMT</pubDate>
-      <category>产品动态</category>
-      <description>ChatGPT 新增实时视频聊天，可边看摄像头画面边对话，把多模态交互从语音输入推进到实时视觉输入。
-
-来源：TechCrunch · AI 新闻 · 兴趣分 5/5</description>
-    </item>
-    <item>
-      <title>开源编程代理 OpenCode 更新 2.6.4 版</title>
-      <link>https://github.com/anomalyco/opencode/releases/tag/v2.6.4</link>
-      <guid isPermaLink="false">https://github.com/anomalyco/opencode/releases/tag/v2.6.4</guid>
-      <pubDate>Fri, 18 Dec 2026 11:30:33 GMT</pubDate>
-      <category>开源工具</category>
-      <description>开源终端编程代理 opencode 发布 v2.6.4 补丁版本，主要为修复与小改进，适合集成该工具的用户跟进。
-
-来源：OpenCode · GitHub 发布 · 兴趣分 3/5</description>
     </item>
   </channel>
 </rss>

@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-22T03:37:09.297Z",
+  "updatedAt": "2026-12-23T02:59:40.182Z",
   "zeroStreak": {
     "OpenAI · 官方新闻": 0,
     "Google AI · 官方博客": 0,
@@ -15,11 +15,9 @@
     "Simon Willison · LLM 实践博客": 0,
     "量子位 · AI 资讯": 0,
     "固定搜索 · 额度/榜单/工具/价格": 0,
-    "OpenRouter · 免费模型监控": 4
+    "OpenRouter · 免费模型监控": 0
   },
-  "zeroStreakDay": {
-    "OpenRouter · 免费模型监控": "2026-12-22"
-  },
+  "zeroStreakDay": {},
   "sourceHistory": {
     "OpenAI · 官方新闻": [
       {
@@ -41,6 +39,11 @@
         "day": "2026-12-22",
         "ok": true,
         "count": 5
+      },
+      {
+        "day": "2026-12-23",
+        "ok": true,
+        "count": 6
       }
     ],
     "Google AI · 官方博客": [
@@ -61,6 +64,11 @@
       },
       {
         "day": "2026-12-22",
+        "ok": true,
+        "count": 1
+      },
+      {
+        "day": "2026-12-23",
         "ok": true,
         "count": 1
       }
@@ -85,6 +93,11 @@
         "day": "2026-12-22",
         "ok": true,
         "count": 0
+      },
+      {
+        "day": "2026-12-23",
+        "ok": true,
+        "count": 1
       }
     ],
     "Anthropic · 官方新闻": [
@@ -105,6 +118,11 @@
       },
       {
         "day": "2026-12-22",
+        "ok": true,
+        "count": 2
+      },
+      {
+        "day": "2026-12-23",
         "ok": true,
         "count": 2
       }
@@ -129,6 +147,11 @@
         "day": "2026-12-22",
         "ok": true,
         "count": 10
+      },
+      {
+        "day": "2026-12-23",
+        "ok": true,
+        "count": 10
       }
     ],
     "GitHub · AI 飙升新项目": [
@@ -149,6 +172,11 @@
       },
       {
         "day": "2026-12-22",
+        "ok": true,
+        "count": 8
+      },
+      {
+        "day": "2026-12-23",
         "ok": true,
         "count": 8
       }
@@ -173,6 +201,11 @@
         "day": "2026-12-22",
         "ok": true,
         "count": 2
+      },
+      {
+        "day": "2026-12-23",
+        "ok": true,
+        "count": 2
       }
     ],
     "Hugging Face · 每日热文": [
@@ -193,6 +226,11 @@
       },
       {
         "day": "2026-12-22",
+        "ok": true,
+        "count": 8
+      },
+      {
+        "day": "2026-12-23",
         "ok": true,
         "count": 8
       }
@@ -217,6 +255,11 @@
         "day": "2026-12-22",
         "ok": true,
         "count": 15
+      },
+      {
+        "day": "2026-12-23",
+        "ok": true,
+        "count": 15
       }
     ],
     "The Verge · AI 动态": [
@@ -237,6 +280,11 @@
       },
       {
         "day": "2026-12-22",
+        "ok": true,
+        "count": 6
+      },
+      {
+        "day": "2026-12-23",
         "ok": true,
         "count": 6
       }
@@ -261,6 +309,11 @@
         "day": "2026-12-22",
         "ok": true,
         "count": 1
+      },
+      {
+        "day": "2026-12-23",
+        "ok": true,
+        "count": 2
       }
     ],
     "Simon Willison · LLM 实践博客": [
@@ -283,6 +336,11 @@
         "day": "2026-12-22",
         "ok": true,
         "count": 1
+      },
+      {
+        "day": "2026-12-23",
+        "ok": true,
+        "count": 2
       }
     ],
     "量子位 · AI 资讯": [
@@ -305,6 +363,11 @@
         "day": "2026-12-22",
         "ok": true,
         "count": 10
+      },
+      {
+        "day": "2026-12-23",
+        "ok": true,
+        "count": 9
       }
     ],
     "固定搜索 · 额度/榜单/工具/价格": [
@@ -327,6 +390,11 @@
         "day": "2026-12-22",
         "ok": true,
         "count": 4
+      },
+      {
+        "day": "2026-12-23",
+        "ok": true,
+        "count": 6
       }
     ],
     "OpenRouter · 免费模型监控": [
@@ -349,6 +417,11 @@
         "day": "2026-12-22",
         "ok": true,
         "count": 0
+      },
+      {
+        "day": "2026-12-23",
+        "ok": true,
+        "count": 2
       }
     ]
   },
@@ -356,7 +429,7 @@
     {
       "name": "OpenAI · 官方新闻",
       "status": "ok",
-      "count": 5,
+      "count": 6,
       "zeroStreak": 0,
       "error": null
     },
@@ -370,7 +443,7 @@
     {
       "name": "Google DeepMind · 官方博客",
       "status": "ok",
-      "count": 0,
+      "count": 1,
       "zeroStreak": 0,
       "error": null
     },
@@ -426,47 +499,47 @@
     {
       "name": "MIT 科技评论 · AI",
       "status": "ok",
-      "count": 1,
+      "count": 2,
       "zeroStreak": 0,
       "error": null
     },
     {
       "name": "Simon Willison · LLM 实践博客",
       "status": "ok",
-      "count": 1,
+      "count": 2,
       "zeroStreak": 0,
       "error": null
     },
     {
       "name": "量子位 · AI 资讯",
       "status": "ok",
-      "count": 10,
+      "count": 9,
       "zeroStreak": 0,
       "error": null
     },
     {
       "name": "固定搜索 · 额度/榜单/工具/价格",
       "status": "ok",
-      "count": 4,
+      "count": 6,
       "zeroStreak": 0,
       "error": null
     },
     {
       "name": "OpenRouter · 免费模型监控",
       "status": "ok",
-      "count": 0,
-      "zeroStreak": 4,
+      "count": 2,
+      "zeroStreak": 0,
       "error": null
     }
   ],
   "openrouterFree": [
     "prime-intellect/intellect-4:free",
     "google/lyria-4",
-    "scaledown/toolcall-fast:free",
     "~recursive/flint-latest:free",
     "recursive/flint-v1.1:free",
     "scaledown/toolcall:free",
     "liquid/lfm-3-1.7b:free",
+    "particle-ai/particle-1:free",
     "nvidia/nemotron-3.5-super-vl:free",
     "~z-ai/glm-latest:free",
     "z-ai/glm-5.3:free",
