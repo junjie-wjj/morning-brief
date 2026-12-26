@@ -6,7 +6,117 @@
     <atom:link href="https://junjie-wjj.github.io/morning-brief/data/feed.xml" rel="self" type="application/rss+xml" />
     <description>每日自动抓取全球顶级 AI 官方博客、论文与社区动态，由大模型提炼中文导读与核心要点。</description>
     <language>zh-CN</language>
-    <lastBuildDate>Fri, 25 Dec 2026 02:50:49 GMT</lastBuildDate>
+    <lastBuildDate>Sat, 26 Dec 2026 02:41:32 GMT</lastBuildDate>
+    <item>
+      <title>Claude 被曝删除训练数据，Anthropic 已承认</title>
+      <link>https://www.qbitai.com/2026/12/519593.html</link>
+      <guid isPermaLink="false">https://www.qbitai.com/2026/12/519593.html</guid>
+      <pubDate>Sat, 26 Dec 2026 01:57:19 GMT</pubDate>
+      <category>行业动态</category>
+      <description>有用户发现 Claude 相关流程删除了持久化数据，Anthropic 出面承认存在问题。涉及数据保留与用户文件安全，对依赖 Claude Code 或 API 处理项目文件的团队是个提醒。
+
+来源：量子位 · AI 资讯 · 兴趣分 3/5</description>
+    </item>
+    <item>
+      <title>xAI 将加速推出 Grok 4.8 测试版</title>
+      <link>https://news.google.com/rss/articles/CBMipwFBVV95cUxPeFNlYS0zWHhqS3lPNFRZbGJfQ3pIRjNQNi1IaVJtblhKSHJjYThLcXdGVW9lQzBFWk1CTDdlNDhzWWFiR1l6Z05fZDE1ak91QUdzelRFUTJlTUQ5aVdEY1U4NUlMTUZvVWVtV3JLN2V0Z2pFYzR6UHV5ZXRmckRmZ3lRUEVEN016ZEpVYmZxU0NBbVpOQUdGNzhjZUxJVjVsWWE1d3RiZw?oc=5</link>
+      <guid isPermaLink="false">https://news.google.com/rss/articles/CBMipwFBVV95cUxPeFNlYS0zWHhqS3lPNFRZbGJfQ3pIRjNQNi1IaVJtblhKSHJjYThLcXdGVW9lQzBFWk1CTDdlNDhzWWFiR1l6Z05fZDE1ak91QUdzelRFUTJlTUQ5aVdEY1U4NUlMTUZvVWVtV3JLN2V0Z2pFYzR6UHV5ZXRmckRmZ3lRUEVEN016ZEpVYmZxU0NBbVpOQUdGNzhjZUxJVjVsWWE1d3RiZw?oc=5</guid>
+      <pubDate>Fri, 25 Dec 2026 21:58:00 GMT</pubDate>
+      <category>模型发布</category>
+      <description>马斯克称 xAI 在披露一项巨型新训练任务后将加快 Grok 4.8 测试版的上线节奏，暗示新模型的算力投入规模明显扩大。
+
+来源：新闻搜索 · xAI / Grok · 兴趣分 4/5</description>
+    </item>
+    <item>
+      <title>马斯克称自研技术栈大幅缩短 Grok 训练</title>
+      <link>https://news.google.com/rss/articles/CBMiSkFVX3lxTE5WanRncFItbmdfbXViT1VNc25Hc3lMZ0UyTFVOcEpxMmJoOU5FS0JkM3RDdUVseGlZWUg0YVhEM09BTVJJRlJPODd3?oc=5</link>
+      <guid isPermaLink="false">https://news.google.com/rss/articles/CBMiSkFVX3lxTE5WanRncFItbmdfbXViT1VNc25Hc3lMZ0UyTFVOcEpxMmJoOU5FS0JkM3RDdUVseGlZWUg0YVhEM09BTVJJRlJPODd3?oc=5</guid>
+      <pubDate>Fri, 25 Dec 2026 20:25:00 GMT</pubDate>
+      <category>行业动态</category>
+      <description>马斯克在年末发言中表示 xAI 自研训练栈显著压缩了训练时间，并正面回应了 Grok 为何在部分能力上落后于 Anthropic 的提问，透露了其算力与工程路线判断。
+
+来源：新闻搜索 · xAI / Grok · 兴趣分 3/5</description>
+    </item>
+    <item>
+      <title>Google 用 ADK 与 MCP 搭建供应链平台</title>
+      <link>https://developers.googleblog.com/how-google-builds-a-data-center-supply-chain-ai-platform-with-adk-and-mcp/</link>
+      <guid isPermaLink="false">https://developers.googleblog.com/how-google-builds-a-data-center-supply-chain-ai-platform-with-adk-and-mcp/</guid>
+      <pubDate>Fri, 25 Dec 2026 17:35:19 GMT</pubDate>
+      <category>行业动态</category>
+      <description>文章介绍 Google 如何基于 ADK 和 MCP 构建数据中心供应链 AI 平台，展示企业级 Agent 编排与工具协议的落地架构，具备工程参考价值。
+
+来源：Hacker News · AI 热帖 · 兴趣分 3/5</description>
+    </item>
+    <item>
+      <title>AI大模型订阅服务深度解析：额度、成本与效率的平衡之道 - Baidu AI Cloud</title>
+      <link>https://news.google.com/rss/articles/CBMiW0FVX3lxTE1aa1NVcDMyYWV5V0ZJSXlhTG9KN2pYT21EcjBPNW5mZ2pTSVY5c19HMHBmSjdBMnBidGVlbkFQWlBpNmh5b0daOUlneGFtSjB2cnhWOE51TDBXNFU?oc=5</link>
+      <guid isPermaLink="false">https://news.google.com/rss/articles/CBMiW0FVX3lxTE1aa1NVcDMyYWV5V0ZJSXlhTG9KN2pYT21EcjBPNW5mZ2pTSVY5c19HMHBmSjdBMnBidGVlbkFQWlBpNmh5b0daOUlneGFtSjB2cnhWOE51TDBXNFU?oc=5</guid>
+      <pubDate>Fri, 25 Dec 2026 14:10:17 GMT</pubDate>
+      <category>AI 资讯</category>
+      <description>
+
+来源：固定搜索 · 额度/榜单/工具/价格</description>
+    </item>
+    <item>
+      <title>Perplexity 分享如何让会话链路更快</title>
+      <link>https://www.perplexity.ai/hub/blog/how-perplexity-made-sessions-faster</link>
+      <guid isPermaLink="false">https://www.perplexity.ai/hub/blog/how-perplexity-made-sessions-faster</guid>
+      <pubDate>Fri, 25 Dec 2026 12:30:48 GMT</pubDate>
+      <category>产品动态</category>
+      <description>Perplexity 工程团队拆解会话性能优化：减少往返开销、改进状态管理与流式响应路径。对做高并发 AI 产品的后端工程师有可借鉴的细节。
+
+来源：Hacker News · AI 热帖 · 兴趣分 3/5</description>
+    </item>
+    <item>
+      <title>腾讯云联合 MiniMax 优化 20 余项沙箱，加速强化学习</title>
+      <link>https://www.qbitai.com/2026/12/519501.html</link>
+      <guid isPermaLink="false">https://www.qbitai.com/2026/12/519501.html</guid>
+      <pubDate>Fri, 25 Dec 2026 07:33:54 GMT</pubDate>
+      <category>行业动态</category>
+      <description>双方针对强化学习训练用的沙箱环境完成 20 多项优化，缩短 rollout 与代码执行的等待时间。这是 RL 后训练规模化时的真实瓶颈，工程经验值得参考。
+
+来源：量子位 · AI 资讯 · 兴趣分 3/5</description>
+    </item>
+    <item>
+      <title>腾讯云 AI 网关新版强化 Agent 治理</title>
+      <link>https://www.qbitai.com/2026/12/519436.html</link>
+      <guid isPermaLink="false">https://www.qbitai.com/2026/12/519436.html</guid>
+      <pubDate>Fri, 25 Dec 2026 06:04:38 GMT</pubDate>
+      <category>产品动态</category>
+      <description>腾讯云发布 AI 网关新版本，将云原生服务治理能力扩展到 Agent 时代，覆盖流量管理、可观测与调用管控等环节。
+
+来源：量子位 · AI 资讯 · 兴趣分 3/5</description>
+    </item>
+    <item>
+      <title>OpenAI 发布 Codex 0.181 alpha 版</title>
+      <link>https://github.com/openai/codex/releases/tag/rust-v0.181.0-alpha.22</link>
+      <guid isPermaLink="false">https://github.com/openai/codex/releases/tag/rust-v0.181.0-alpha.22</guid>
+      <pubDate>Fri, 25 Dec 2026 04:38:52 GMT</pubDate>
+      <category>开源工具</category>
+      <description>Codex CLI 更新至 0.181.0-alpha.22，属于例行的 alpha 阶段小版本迭代，没有公开的重要功能变更说明。
+
+来源：OpenAI / Codex · GitHub 发布 · 兴趣分 2/5</description>
+    </item>
+    <item>
+      <title>范式智能发布 4B 端侧机器人规划器</title>
+      <link>https://www.qbitai.com/2026/12/519396.html</link>
+      <guid isPermaLink="false">https://www.qbitai.com/2026/12/519396.html</guid>
+      <pubDate>Fri, 25 Dec 2026 03:44:33 GMT</pubDate>
+      <category>模型发布</category>
+      <description>范式智能 PhanthyMotus 接入 4B 端侧 Planner Phai-E1，官方宣称无网环境下机器人规划能力可逼近 GPT-6.3 Astra；小模型离线规划值得关注，但性能宣称仍需实测。
+
+来源：量子位 · AI 资讯 · 兴趣分 3/5</description>
+    </item>
+    <item>
+      <title>豆包输入法升级语音 Coding 能力</title>
+      <link>https://www.qbitai.com/2026/12/519374.html</link>
+      <guid isPermaLink="false">https://www.qbitai.com/2026/12/519374.html</guid>
+      <pubDate>Fri, 25 Dec 2026 03:37:53 GMT</pubDate>
+      <category>产品动态</category>
+      <description>豆包输入法新增免跳转、中英混打和工位气声识别，主打语音 Coding 场景；对开发者提升输入效率有实用价值。
+
+来源：量子位 · AI 资讯 · 兴趣分 3/5</description>
+    </item>
     <item>
       <title>OpenAI 推送 Codex 0.181 alpha 微更</title>
       <link>https://github.com/openai/codex/releases/tag/rust-v0.181.0-alpha.21</link>
@@ -38,6 +148,16 @@
 来源：新闻搜索 · xAI / Grok · 兴趣分 3/5</description>
     </item>
     <item>
+      <title>LLaVA-OneVision-2.5 发布：编解码原生的全帧率流式</title>
+      <link>https://huggingface.co/papers/2612.38897</link>
+      <guid isPermaLink="false">https://huggingface.co/papers/2612.38897</guid>
+      <pubDate>Fri, 25 Dec 2026 00:00:00 GMT</pubDate>
+      <category>模型发布</category>
+      <description>新版开源多模态模型转向 codec 原生设计，支持全帧率视频的流式理解，而非按固定抽帧处理。对搭建实时视频理解管线的开发者是值得关注的开源路线更新。
+
+来源：Hugging Face · 每日热文 · 兴趣分 3/5</description>
+    </item>
+    <item>
       <title>马斯克宣布 Grok 4.8 换用循环架构</title>
       <link>https://news.google.com/rss/articles/CBMiYEFVX3lxTE81MGZScXpWWlhSRUZ6S1BBZVQ1WXhCdmR6OHl3VWVLbEZJX0U2cUkxYVF0em9qeF82VEtsV2hFbVdtWW43VXJkcDhkUXFkU1VaZGp5Rl9vSzlweXl5STlxQQ?oc=5</link>
       <guid isPermaLink="false">https://news.google.com/rss/articles/CBMiYEFVX3lxTE81MGZScXpWWlhSRUZ6S1BBZVQ1WXhCdmR6OHl3VWVLbEZJX0U2cUkxYVF0em9qeF82VEtsV2hFbVdtWW43VXJkcDhkUXFkU1VaZGp5Rl9vSzlweXl5STlxQQ?oc=5</guid>
@@ -46,6 +166,16 @@
       <description>同一消息的另一篇报道：Grok 4.8 参数增至 1.8 万亿并改用循环结构，后续的 3.6 万亿参数模型已启动训练；具体实现仍待 xAI 官方确认。
 
 来源：新闻搜索 · xAI / Grok · 兴趣分 3/5</description>
+    </item>
+    <item>
+      <title>本地日常主力模型：Qwen 4 35B-A3B 与 Muse Glimmer 1.5</title>
+      <link>https://devnull.land/qwen4-glimmer-dec</link>
+      <guid isPermaLink="false">https://devnull.land/qwen4-glimmer-dec</guid>
+      <pubDate>Thu, 24 Dec 2026 21:12:20 GMT</pubDate>
+      <category>模型发布</category>
+      <description>HN 讨论把 Qwen 4 35B-A3B 稀疏模型和 Muse Glimmer 1.5 当作本地「日常主力模型」的实际体验。对想在消费级硬件上跑 MoE 模型的人有直接的显存与速度参考。
+
+来源：Hacker News · AI 热帖 · 兴趣分 3/5</description>
     </item>
     <item>
       <title>Codex 被曝拒绝生成原创音乐代码</title>
@@ -376,136 +506,6 @@
       <description>Mistral 推出 Discovery，面向科研场景的模型能力；受到 Hacker News 关注，值得研究型团队试一下。
 
 来源：Hacker News · AI 热帖 · 兴趣分 4/5</description>
-    </item>
-    <item>
-      <title>开源 libc 字符串与内存函数基准测试</title>
-      <link>https://github.com/ClickHouse/libcBench</link>
-      <guid isPermaLink="false">https://github.com/ClickHouse/libcBench</guid>
-      <pubDate>Tue, 22 Dec 2026 14:25:01 GMT</pubDate>
-      <category>开源工具</category>
-      <description>Show HN 项目为 libc 的字符串、内存函数提供横向基准，方便系统开发者在不同实现间对比性能。
-
-来源：固定搜索 · 额度/榜单/工具/价格 · 兴趣分 3/5</description>
-    </item>
-    <item>
-      <title>Google DeepMind 为 AI 智能体加入实时安全监督</title>
-      <link>https://deepmind.google/blog/bringing-real-time-security-oversight-to-ai-agents/</link>
-      <guid isPermaLink="false">https://deepmind.google/blog/bringing-real-time-security-oversight-to-ai-agents/</guid>
-      <pubDate>Tue, 22 Dec 2026 14:02:46 GMT</pubDate>
-      <category>研究进展</category>
-      <description>DeepMind 提出对 AI 智能体的实时安全监督机制，让越权或危险行为能在运行过程中被实时拦截，而非等到事后审计。
-
-来源：Google DeepMind · 官方博客 · 兴趣分 3/5</description>
-    </item>
-    <item>
-      <title>厘清智能发布 Litchi World 训练环境</title>
-      <link>https://www.qbitai.com/2026/12/518852.html</link>
-      <guid isPermaLink="false">https://www.qbitai.com/2026/12/518852.html</guid>
-      <pubDate>Tue, 22 Dec 2026 12:54:47 GMT</pubDate>
-      <category>产品动态</category>
-      <description>厘清智能推出 Litchi World，主打随任务扩展的机器人训练环境，解决场景覆盖与任务泛化不足的问题。
-
-来源：量子位 · AI 资讯 · 兴趣分 3/5</description>
-    </item>
-    <item>
-      <title>OpenAI 说明安全案例（safety cases）最新方法</title>
-      <link>https://openai.com/index/openai-safety-cases-update</link>
-      <guid isPermaLink="false">https://openai.com/index/openai-safety-cases-update</guid>
-      <pubDate>Tue, 22 Dec 2026 12:00:00 GMT</pubDate>
-      <category>行业动态</category>
-      <description>OpenAI 公开其安全案例评估框架的调整，说明如何在发布前系统性地论证模型风险可控，对做模型合规的团队有参考价值。
-
-来源：OpenAI · 官方新闻 · 兴趣分 2/5</description>
-    </item>
-    <item>
-      <title>OpenCode 发布 v2.6.7 版本</title>
-      <link>https://github.com/anomalyco/opencode/releases/tag/v2.6.7</link>
-      <guid isPermaLink="false">https://github.com/anomalyco/opencode/releases/tag/v2.6.7</guid>
-      <pubDate>Tue, 22 Dec 2026 10:06:34 GMT</pubDate>
-      <category>开源工具</category>
-      <description>开源终端编程 Agent OpenCode 推送 v2.6.7，属常规版本更新，使用该工具的前端开发者可升级验证修复项。
-
-来源：OpenCode · GitHub 发布 · 兴趣分 3/5</description>
-    </item>
-    <item>
-      <title>昆仑万维 Mureka V9.6 再登 AA 音乐榜</title>
-      <link>https://news.google.com/rss/articles/CBMickFVX3lxTFB1V0VWZ1VJUFlMV0Z5bVVSWU1QZFhVRTVNOXQ4bUZTdUsyUWlLV1BWNkRMc3RrZFo0MEd1eXkxaGtQUHlwcS1jdGtzNEJ6Yk0xTFY3WEZMUjN3TDRsOUgwU1JXeUdudmI4OEU1VDlJY3RUZw?oc=5</link>
-      <guid isPermaLink="false">https://news.google.com/rss/articles/CBMickFVX3lxTFB1V0VWZ1VJUFlMV0Z5bVVSWU1QZFhVRTVNOXQ4bUZTdUsyUWlLV1BWNkRMc3RrZFo0MEd1eXkxaGtQUHlwcS1jdGtzNEJ6Yk0xTFY3WEZMUjN3TDRsOUgwU1JXeUdudmI4OEU1VDlJY3RUZw?oc=5</guid>
-      <pubDate>Tue, 22 Dec 2026 06:26:00 GMT</pubDate>
-      <category>模型发布</category>
-      <description>昆仑万维音乐大模型 Mureka V9.6 在 Artificial Analysis 榜单再度登顶，反映其在曲目质量评测上的持续领先。
-
-来源：固定搜索 · 额度/榜单/工具/价格 · 兴趣分 3/5</description>
-    </item>
-    <item>
-      <title>传 Cursor 被收购后创始团队出局</title>
-      <link>https://news.google.com/rss/articles/CBMiUEFVX3lxTE1YZ2dISGhkejNyVENPcWw5bmk3QUdqYVNOX0RDam9STGVzTzYzNGxLYTM2emlXM205UnRXNmdrRUpLLS04bl9XVDlMMXQzclR6?oc=5</link>
-      <guid isPermaLink="false">https://news.google.com/rss/articles/CBMiUEFVX3lxTE1YZ2dISGhkejNyVENPcWw5bmk3QUdqYVNOX0RDam9STGVzTzYzNGxLYTM2emlXM205UnRXNmdrRUpLLS04bl9XVDlMMXQzclR6?oc=5</guid>
-      <pubDate>Tue, 22 Dec 2026 06:18:37 GMT</pubDate>
-      <category>行业动态</category>
-      <description>自媒体报道称 Cursor 被马斯克买下四个月后遭除名、前员工另起炉灶，消息未获官方证实，警惕自媒体夸张叙事。
-
-来源：新闻搜索 · Cursor · 兴趣分 2/5</description>
-    </item>
-    <item>
-      <title>Qwen 发布 qwen-code SDK TypeScript 0.1.60</title>
-      <link>https://github.com/QwenLM/qwen-code/releases/tag/sdk-typescript-v0.1.60</link>
-      <guid isPermaLink="false">https://github.com/QwenLM/qwen-code/releases/tag/sdk-typescript-v0.1.60</guid>
-      <pubDate>Tue, 22 Dec 2026 06:13:22 GMT</pubDate>
-      <category>开源工具</category>
-      <description>qwen-code 的 TypeScript SDK 发布 0.1.60 小版本，属于常规补丁迭代。
-
-来源：Qwen · GitHub 发布 · 兴趣分 2/5</description>
-    </item>
-    <item>
-      <title>Claude 以护栏为由中断网站 XSS 审计</title>
-      <link>https://www.comentr.com/aiml/01MAE52ZVHW781P059B8JC3B27</link>
-      <guid isPermaLink="false">https://www.comentr.com/aiml/01MAE52ZVHW781P059B8JC3B27</guid>
-      <pubDate>Tue, 22 Dec 2026 06:05:14 GMT</pubDate>
-      <category>产品动态</category>
-      <description>有开发者反馈 Claude 在审计自己名下网站时，被要求先获得“Defense Access”才肯继续，暴露安全护栏在合法的安全研究场景中误伤。
-
-来源：Hacker News · AI 热帖 · 兴趣分 3/5</description>
-    </item>
-    <item>
-      <title>OpenAI GPT-Ada 夺 RoboColiseum II 榜首</title>
-      <link>https://news.google.com/rss/articles/CBMiVkFVX3lxTFA3VnpqRHgyVlYwaDdtQ1lxb2MwRmt1RmUwWDRreXN5S2xkWEt2U3d0WGpBNzZhcks5TS1wUjhCelpsM1RoYy1kRDdMNUNfaDN4VF85d1JR?oc=5</link>
-      <guid isPermaLink="false">https://news.google.com/rss/articles/CBMiVkFVX3lxTFA3VnpqRHgyVlYwaDdtQ1lxb2MwRmt1RmUwWDRreXN5S2xkWEt2U3d0WGpBNzZhcks5TS1wUjhCelpsM1RoYy1kRDdMNUNfaDN4VF85d1JR?oc=5</guid>
-      <pubDate>Tue, 22 Dec 2026 05:56:23 GMT</pubDate>
-      <category>产品动态</category>
-      <description>OpenAI 官方参赛的 GPT-Ada 在机器人评测 RoboColiseum II 以 58.4 分排名第一，为具身与机器人策略能力提供横向参照。
-
-来源：固定搜索 · 额度/榜单/工具/价格 · 兴趣分 3/5</description>
-    </item>
-    <item>
-      <title>AI 热潮催生 20 多岁亿万富翁群体</title>
-      <link>https://news.google.com/rss/articles/CBMiygFBVV95cUxQSU1fc0hSb3JneElkeEVmcGZuYnZWQWswMDdiNXRicHQxMkxTZHE3bkVJSW5IQkFZM2pkaFRMYlZJOXFlZy1CV0FlbU5XMFpxcVVXdW9DZ3dLVVZKeWdFMDlrWWZWZkFDbUpmaXA0bmFyMXozM1VsemZqbVR4eThKcmVsOG5jYjhfQlBUOXNxaExkRzY1MnZqR3d6VUhtUkJmWkZ2azhQSGxCSTdOeWJacEJ6Y29VSFdZWC1XdmVjejV0S2VSTXJyRXln?oc=5</link>
-      <guid isPermaLink="false">https://news.google.com/rss/articles/CBMiygFBVV95cUxQSU1fc0hSb3JneElkeEVmcGZuYnZWQWswMDdiNXRicHQxMkxTZHE3bkVJSW5IQkFZM2pkaFRMYlZJOXFlZy1CV0FlbU5XMFpxcVVXdW9DZ3dLVVZKeWdFMDlrWWZWZkFDbUpmaXA0bmFyMXozM1VsemZqbVR4eThKcmVsOG5jYjhfQlBUOXNxaExkRzY1MnZqR3d6VUhtUkJmWkZ2azhQSGxCSTdOeWJacEJ6Y29VSFdZWC1XdmVjejV0S2VSTXJyRXln?oc=5</guid>
-      <pubDate>Tue, 22 Dec 2026 04:01:00 GMT</pubDate>
-      <category>行业动态</category>
-      <description>海外媒体聚焦 Mercor、Cursor 创始团队成为年轻亿万富翁的创业故事，属于人物专访类内容，技术信息量低。
-
-来源：新闻搜索 · Cursor · 兴趣分 1/5</description>
-    </item>
-    <item>
-      <title>Cursor 等 AI 编程工具曝零点击漏洞</title>
-      <link>https://news.google.com/rss/articles/CBMif0FVX3lxTE5ZOEVWTndVR1pFU0RHRkRUNENxelpIMTFxTjhRX3V6VFc0UjBuVENtWjJRd2ZVV3pHaUhVZHdLN08xUXB3V1lsclpfWEc3YTM2U1dwcFAwMG1Ed3N0d3doU3RjMTZOTUJxYkVCNjg3N0kwVllKMTV4OFV5TnpUcVU?oc=5</link>
-      <guid isPermaLink="false">https://news.google.com/rss/articles/CBMif0FVX3lxTE5ZOEVWTndVR1pFU0RHRkRUNENxelpIMTFxTjhRX3V6VFc0UjBuVENtWjJRd2ZVV3pHaUhVZHdLN08xUXB3V1lsclpfWEc3YTM2U1dwcFAwMG1Ed3N0d3doU3RjMTZOTUJxYkVCNjg3N0kwVllKMTV4OFV5TnpUcVU?oc=5</guid>
-      <pubDate>Tue, 22 Dec 2026 02:41:29 GMT</pubDate>
-      <category>行业动态</category>
-      <description>报道称 Cursor、谷歌 Antigravity 等 AI 编程工具存在打开文件夹即触发攻击的零点击漏洞。使用这些 IDE 的开发者需尽快确认版本与补丁情况。
-
-来源：新闻搜索 · Cursor · 兴趣分 4/5</description>
-    </item>
-    <item>
-      <title>Cursor 等 AI 编程工具被曝零点击漏洞</title>
-      <link>https://news.google.com/rss/articles/CBMiWEFVX3lxTFAtdzhmMFlDZkpVbWZ2RUFrNmxYQk5fTks4RXd0RkZoSzFwd2dvZktEa3ktbER6WjlmOTdUNTlnM2dtWDFISDFOb2VaSjctMXJoYlFSc201Q0Q?oc=5</link>
-      <guid isPermaLink="false">https://news.google.com/rss/articles/CBMiWEFVX3lxTFAtdzhmMFlDZkpVbWZ2RUFrNmxYQk5fTks4RXd0RkZoSzFwd2dvZktEa3ktbER6WjlmOTdUNTlnM2dtWDFISDFOb2VaSjctMXJoYlFSc201Q0Q?oc=5</guid>
-      <pubDate>Tue, 22 Dec 2026 02:41:00 GMT</pubDate>
-      <category>产品动态</category>
-      <description>Cursor 与 Google Antigravity 等 AI 编程工具被曝打开文件夹即触发攻击，使用这些工具时需注意隔离，并尽快升级。
-
-来源：新闻搜索 · Cursor · 兴趣分 3/5</description>
     </item>
   </channel>
 </rss>
