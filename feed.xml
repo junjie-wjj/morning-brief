@@ -6,7 +6,87 @@
     <atom:link href="https://junjie-wjj.github.io/morning-brief/data/feed.xml" rel="self" type="application/rss+xml" />
     <description>每日自动抓取全球顶级 AI 官方博客、论文与社区动态，由大模型提炼中文导读与核心要点。</description>
     <language>zh-CN</language>
-    <lastBuildDate>Sat, 26 Dec 2026 02:41:32 GMT</lastBuildDate>
+    <lastBuildDate>Sun, 27 Dec 2026 02:04:48 GMT</lastBuildDate>
+    <item>
+      <title>OpenAI Codex CLI 发布 Rust 版 v0.181.0-alpha.25</title>
+      <link>https://github.com/openai/codex/releases/tag/rust-v0.181.0-alpha.25</link>
+      <guid isPermaLink="false">https://github.com/openai/codex/releases/tag/rust-v0.181.0-alpha.25</guid>
+      <pubDate>Sun, 27 Dec 2026 01:41:38 GMT</pubDate>
+      <category>开源工具</category>
+      <description>Codex CLI 的 Rust 实现推出新的 alpha 版本，仍处于快速迭代的版本序列中，只适合想跟进最新改动的开发者试用。
+
+来源：OpenAI / Codex · GitHub 发布 · 兴趣分 2/5</description>
+    </item>
+    <item>
+      <title>前沿大模型能力用约 11 个月进入可在笔记本运行的开放模型</title>
+      <link>https://epoch.ai/data-insights/laptop-open-models-eci-gap</link>
+      <guid isPermaLink="false">https://epoch.ai/data-insights/laptop-open-models-eci-gap</guid>
+      <pubDate>Sat, 26 Dec 2026 16:19:19 GMT</pubDate>
+      <category>行业动态</category>
+      <description>Hacker News 讨论称，前沿模型能力大约滞后 11 个月就会出现在能在笔记本上运行的开放权重模型中；这一时间差对部署和成本规划有参考价值。
+
+来源：Hacker News · AI 热帖 · 兴趣分 3/5</description>
+    </item>
+    <item>
+      <title>Windows SNMP 浏览器内置 MCP 服务端</title>
+      <link>https://apps.microsoft.com/detail/9nhbn8pj63ff?hl=en-US&amp;gl=US</link>
+      <guid isPermaLink="false">https://apps.microsoft.com/detail/9nhbn8pj63ff?hl=en-US&amp;gl=US</guid>
+      <pubDate>Sat, 26 Dec 2026 16:17:07 GMT</pubDate>
+      <category>开源工具</category>
+      <description>Show HN 上的 Windows SNMP 浏览工具，自带 MCP server，可让模型直接查询网络设备状态。属于 MCP 生态里较实用的运维向小工具。
+
+来源：固定搜索 · 额度/榜单/工具/价格 · 兴趣分 3/5</description>
+    </item>
+    <item>
+      <title>DeepSeek 发布 deepseek-harness v0.4.0-rc.1</title>
+      <link>https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.4.0-rc.1</link>
+      <guid isPermaLink="false">https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.4.0-rc.1</guid>
+      <pubDate>Sat, 26 Dec 2026 16:14:27 GMT</pubDate>
+      <category>开源工具</category>
+      <description>DeepSeek 的 harness 工具进入 0.4.0 候选发布阶段，属于评测或代理执行框架的版本推进，RC 阶段仍可能有接口变动。
+
+来源：DeepSeek · GitHub 发布 · 兴趣分 3/5</description>
+    </item>
+    <item>
+      <title>无审查版 Qwen 4 上线，百万 token 0.05 美元</title>
+      <link>https://news.google.com/rss/articles/CBMivgFBVV95cUxPWmsyejdDV3l6cXpZVTBzS1VQRlk1SWpsbkdwWkZVVlNERUlPSk11Vl9aVW1pQ2VkNGR2eU1MZk5XU2ZHc294Y1BVQWh6QUw3MG9uLWloMXRqVndGYWs5UG5SMURHQUk5dXRRYmpucGxSTGRYN3QzbHRGUVpRbF9GS3BxNWkwNHotT3VPUVRrMjA2U0hNOWNueEV5aW80NkJmSzhrb0JSSHVqTTg1OGdockkwbjRXTDF4Q0ZIeWVR?oc=5</link>
+      <guid isPermaLink="false">https://news.google.com/rss/articles/CBMivgFBVV95cUxPWmsyejdDV3l6cXpZVTBzS1VQRlk1SWpsbkdwWkZVVlNERUlPSk11Vl9aVW1pQ2VkNGR2eU1MZk5XU2ZHc294Y1BVQWh6QUw3MG9uLWloMXRqVndGYWs5UG5SMURHQUk5dXRRYmpucGxSTGRYN3QzbHRGUVpRbF9GS3BxNWkwNHotT3VPUVRrMjA2U0hNOWNueEV5aW80NkJmSzhrb0JSSHVqTTg1OGdockkwbjRXTDF4Q0ZIeWVR?oc=5</guid>
+      <pubDate>Sat, 26 Dec 2026 09:21:09 GMT</pubDate>
+      <category>模型发布</category>
+      <description>一博客称无审查版 Qwen 4 以每百万 token 0.05 美元上线，但在对比中仍不及 Kimi。消息源为个人博客，需核验真实性与合规风险。
+
+来源：固定搜索 · 额度/榜单/工具/价格 · 兴趣分 3/5</description>
+    </item>
+    <item>
+      <title>Qwen Code 发布桌面端 v0.32.0</title>
+      <link>https://github.com/QwenLM/qwen-code/releases/tag/desktop-v0.32.0</link>
+      <guid isPermaLink="false">https://github.com/QwenLM/qwen-code/releases/tag/desktop-v0.32.0</guid>
+      <pubDate>Sat, 26 Dec 2026 07:48:04 GMT</pubDate>
+      <category>产品动态</category>
+      <description>Qwen Code Desktop 更新到 v0.32.0，为阿里 Qwen 系列编程助手补上桌面端形态，是参与其日常开发工作的开发者可直接升级的常规版本。
+
+来源：Qwen · GitHub 发布 · 兴趣分 3/5</description>
+    </item>
+    <item>
+      <title>openJiuwen 让 RSI 轨迹可归因可思考</title>
+      <link>https://www.qbitai.com/2026/12/519664.html</link>
+      <guid isPermaLink="false">https://www.qbitai.com/2026/12/519664.html</guid>
+      <pubDate>Sat, 26 Dec 2026 06:31:51 GMT</pubDate>
+      <category>开源工具</category>
+      <description>量子位介绍 openJiuwen，试图让递归自我改进（RSI）摆脱盲目试错，对训练轨迹进行归因与推理。属于开源训练框架层面的探索。
+
+来源：量子位 · AI 资讯 · 兴趣分 3/5</description>
+    </item>
+    <item>
+      <title>DeepSeek 开放图片搜索 API，千次 5 元</title>
+      <link>https://www.qbitai.com/2026/12/519626.html</link>
+      <guid isPermaLink="false">https://www.qbitai.com/2026/12/519626.html</guid>
+      <pubDate>Sat, 26 Dec 2026 06:14:29 GMT</pubDate>
+      <category>产品动态</category>
+      <description>DeepSeek 开放图片搜索 API，宣称千次调用约 5 元，价格显著低于同类视觉检索服务。对需要图文检索能力的应用开发者是实际可用的低价选项。
+
+来源：量子位 · AI 资讯 · 兴趣分 4/5</description>
+    </item>
     <item>
       <title>Claude 被曝删除训练数据，Anthropic 已承认</title>
       <link>https://www.qbitai.com/2026/12/519593.html</link>
@@ -16,6 +96,16 @@
       <description>有用户发现 Claude 相关流程删除了持久化数据，Anthropic 出面承认存在问题。涉及数据保留与用户文件安全，对依赖 Claude Code 或 API 处理项目文件的团队是个提醒。
 
 来源：量子位 · AI 资讯 · 兴趣分 3/5</description>
+    </item>
+    <item>
+      <title>Claude Opus 5.6 登顶 Artificial Analysis 智能指数</title>
+      <link>https://artificialanalysis.ai/articles/claude-opus-5-6-and-sonnet-5-6</link>
+      <guid isPermaLink="false">https://artificialanalysis.ai/articles/claude-opus-5-6-and-sonnet-5-6</guid>
+      <pubDate>Sat, 26 Dec 2026 01:55:21 GMT</pubDate>
+      <category>模型发布</category>
+      <description>Claude Opus 5.6 在 Artificial Analysis Intelligence Index 上取得第一，为 Anthropic 在模型能力排名上的又一次领先。
+
+来源：Hacker News · AI 热帖 · 兴趣分 5/5</description>
     </item>
     <item>
       <title>xAI 将加速推出 Grok 4.8 测试版</title>
@@ -38,6 +128,16 @@
 来源：新闻搜索 · xAI / Grok · 兴趣分 3/5</description>
     </item>
     <item>
+      <title>教程：搭建私有 AI 家庭实验室</title>
+      <link>https://www.warman.life/blog/2026-12-25-private-ai-homelab/</link>
+      <guid isPermaLink="false">https://www.warman.life/blog/2026-12-25-private-ai-homelab/</guid>
+      <pubDate>Fri, 25 Dec 2026 19:46:29 GMT</pubDate>
+      <category>福利资源</category>
+      <description>一篇实践文章介绍如何在本地搭建私有 AI 家庭实验室，包括硬件选型与模型部署思路，适合想完全自托管推理的开发者参考。
+
+来源：Hacker News · AI 热帖 · 兴趣分 3/5</description>
+    </item>
+    <item>
       <title>Google 用 ADK 与 MCP 搭建供应链平台</title>
       <link>https://developers.googleblog.com/how-google-builds-a-data-center-supply-chain-ai-platform-with-adk-and-mcp/</link>
       <guid isPermaLink="false">https://developers.googleblog.com/how-google-builds-a-data-center-supply-chain-ai-platform-with-adk-and-mcp/</guid>
@@ -48,14 +148,14 @@
 来源：Hacker News · AI 热帖 · 兴趣分 3/5</description>
     </item>
     <item>
-      <title>AI大模型订阅服务深度解析：额度、成本与效率的平衡之道 - Baidu AI Cloud</title>
-      <link>https://news.google.com/rss/articles/CBMiW0FVX3lxTE1aa1NVcDMyYWV5V0ZJSXlhTG9KN2pYT21EcjBPNW5mZ2pTSVY5c19HMHBmSjdBMnBidGVlbkFQWlBpNmh5b0daOUlneGFtSjB2cnhWOE51TDBXNFU?oc=5</link>
-      <guid isPermaLink="false">https://news.google.com/rss/articles/CBMiW0FVX3lxTE1aa1NVcDMyYWV5V0ZJSXlhTG9KN2pYT21EcjBPNW5mZ2pTSVY5c19HMHBmSjdBMnBidGVlbkFQWlBpNmh5b0daOUlneGFtSjB2cnhWOE51TDBXNFU?oc=5</guid>
-      <pubDate>Fri, 25 Dec 2026 14:10:17 GMT</pubDate>
-      <category>AI 资讯</category>
-      <description>
+      <title>开源 mcp-compat：跨平台 MCP 包兼容性测试工具</title>
+      <link>https://github.com/davynaut/mcp-compat</link>
+      <guid isPermaLink="false">https://github.com/davynaut/mcp-compat</guid>
+      <pubDate>Fri, 25 Dec 2026 13:49:27 GMT</pubDate>
+      <category>开源工具</category>
+      <description>mcp-compat 提供 CLI 与 GitHub Action，用于在 Windows、macOS、Linux 上检查 MCP 包结构、stdio 协商与工具描述；对 MCP 生态的兼容性问题有实用价值。
 
-来源：固定搜索 · 额度/榜单/工具/价格</description>
+来源：GitHub · AI 飙升新项目 · 兴趣分 3/5</description>
     </item>
     <item>
       <title>Perplexity 分享如何让会话链路更快</title>
@@ -66,6 +166,16 @@
       <description>Perplexity 工程团队拆解会话性能优化：减少往返开销、改进状态管理与流式响应路径。对做高并发 AI 产品的后端工程师有可借鉴的细节。
 
 来源：Hacker News · AI 热帖 · 兴趣分 3/5</description>
+    </item>
+    <item>
+      <title>用 Blood 重写 llama.cpp 的开源项目 llama.blood</title>
+      <link>https://github.com/Heman10x-NGU/llama.blood</link>
+      <guid isPermaLink="false">https://github.com/Heman10x-NGU/llama.blood</guid>
+      <pubDate>Fri, 25 Dec 2026 12:11:51 GMT</pubDate>
+      <category>开源工具</category>
+      <description>该项目用 Blood 语言重写 llama.cpp 并支持 Apple Metal 与 NVIDIA CUDA，宣称共享前缀智能体场景最高快 3.92 倍；对本地推理性能优化路线有参考意义。
+
+来源：GitHub · AI 飙升新项目 · 兴趣分 3/5</description>
     </item>
     <item>
       <title>腾讯云联合 MiniMax 优化 20 余项沙箱，加速强化学习</title>
@@ -86,6 +196,16 @@
       <description>腾讯云发布 AI 网关新版本，将云原生服务治理能力扩展到 Agent 时代，覆盖流量管理、可观测与调用管控等环节。
 
 来源：量子位 · AI 资讯 · 兴趣分 3/5</description>
+    </item>
+    <item>
+      <title>开源 cinematic-scroll：让 AI 智能体生成随滚动播放的电影感网站</title>
+      <link>https://github.com/Motionsites-AI/cinematic-scroll</link>
+      <guid isPermaLink="false">https://github.com/Motionsites-AI/cinematic-scroll</guid>
+      <pubDate>Fri, 25 Dec 2026 04:56:32 GMT</pubDate>
+      <category>开源工具</category>
+      <description>该仓库提供一份可免费使用的 Claude skill，使智能体在滚动时生成电影感网页；凭借 294 星快速升温，适合展示类站点快速制作原型。
+
+来源：GitHub · AI 飙升新项目 · 兴趣分 3/5</description>
     </item>
     <item>
       <title>OpenAI 发布 Codex 0.181 alpha 版</title>
@@ -386,126 +506,6 @@
       <description>媒体结合成本测算称 DeepSeek 正在筹备对普通用户按量收费，但实测目前免费额度仍在，定价方案尚无官方确认。
 
 来源：固定搜索 · 额度/榜单/工具/价格 · 兴趣分 3/5</description>
-    </item>
-    <item>
-      <title>SpaceX IPO 分析称 Grok 是投资核心</title>
-      <link>https://news.google.com/rss/articles/CBMieEFVX3lxTE5qdXg3NmNlRHlBM0xtcTJVS1VtWnpBaHJ1bDUtVkhsYWlqMURicGFxQVBiTmRhNDJ0UG9fRnZ4QktzbFZGbEFUOFlhUGdKOEgzNHhrejJuR0VJejdMNUpWcFRaenBqd2NnUWw4c0phVFdGMER0T25wUg?oc=5</link>
-      <guid isPermaLink="false">https://news.google.com/rss/articles/CBMieEFVX3lxTE5qdXg3NmNlRHlBM0xtcTJVS1VtWnpBaHJ1bDUtVkhsYWlqMURicGFxQVBiTmRhNDJ0UG9fRnZ4QktzbFZGbEFUOFlhUGdKOEgzNHhrejJuR0VJejdMNUpWcFRaenBqd2NnUWw4c0phVFdGMER0T25wUg?oc=5</guid>
-      <pubDate>Wed, 23 Dec 2026 02:35:51 GMT</pubDate>
-      <category>其他</category>
-      <description>一则投资分析把 Terafab 与 Grok 视为买入 SpaceX 的理由，属于财经评论，与 AI 开发无直接关联。
-
-来源：新闻搜索 · xAI / Grok · 兴趣分 1/5</description>
-    </item>
-    <item>
-      <title>DeepSeek 拟首次向普通用户按量收费</title>
-      <link>https://news.google.com/rss/articles/CBMiVEFVX3lxTE84Wnd4SGJNR2JTUTViQXNubUp4eUIzUU5ocjlkSlYwbTRqYU1hZ2NOUEhJVzduOXpIMWEtdU1XWWFyQnRCZUZmb21nWGhHb21nOGtneg?oc=5</link>
-      <guid isPermaLink="false">https://news.google.com/rss/articles/CBMiVEFVX3lxTE84Wnd4SGJNR2JTUTViQXNubUp4eUIzUU5ocjlkSlYwbTRqYU1hZ2NOUEhJVzduOXpIMWEtdU1XWWFyQnRCZUZmb21nWGhHb21nOGtneg?oc=5</guid>
-      <pubDate>Wed, 23 Dec 2026 01:46:44 GMT</pubDate>
-      <category>行业动态</category>
-      <description>报道称 DeepSeek 计划在免费额度用完后提供付费续用，这将是其首次面向普通用户按量计费，影响个人开发者成本预期。
-
-来源：固定搜索 · 额度/榜单/工具/价格 · 兴趣分 3/5</description>
-    </item>
-    <item>
-      <title>Cloudflare 悄然修改 AI 训练数据表述</title>
-      <link>https://news.ycombinator.com/item?id=51016411</link>
-      <guid isPermaLink="false">https://news.ycombinator.com/item?id=51016411</guid>
-      <pubDate>Wed, 23 Dec 2026 00:28:03 GMT</pubDate>
-      <category>行业动态</category>
-      <description>Cloudflare 的 Responsible AI 页面删去了「不用客户数据训练 LLM」的说法，使用其 Workers/AI 网关的团队需重新评估数据合规。
-
-来源：Hacker News · AI 热帖 · 兴趣分 3/5</description>
-    </item>
-    <item>
-      <title>Grok Bot 接入 iMessage 提供群聊助手</title>
-      <link>https://news.google.com/rss/articles/CBMiZkFVX3lxTE9LaXJ5X1NYRG1JQkluV1YwRmdlSE83WFR4dXZiQlRHWVNEaUlWLWkxNXFYdHRGQkF5bUFmVnpucElueTN0ZXlkN0JDUGxBUVVKTGpXRGRvTnJ4RzQ2ZFZiZy1fQ0tkdw?oc=5</link>
-      <guid isPermaLink="false">https://news.google.com/rss/articles/CBMiZkFVX3lxTE9LaXJ5X1NYRG1JQkluV1YwRmdlSE83WFR4dXZiQlRHWVNEaUlWLWkxNXFYdHRGQkF5bUFmVnpucElueTN0ZXlkN0JDUGxBUVVKTGpXRGRvTnJ4RzQ2ZFZiZy1fQ0tkdw?oc=5</guid>
-      <pubDate>Wed, 23 Dec 2026 00:27:40 GMT</pubDate>
-      <category>产品动态</category>
-      <description>xAI 的 Grok Bot 正式接入苹果 iMessage，可在群聊中作为助手使用；这是把 Grok 接入主流消息应用的一次分发层扩张。
-
-来源：新闻搜索 · xAI / Grok · 兴趣分 3/5</description>
-    </item>
-    <item>
-      <title>OpenAI 官方博客发布十四行诗创意内容</title>
-      <link>https://openai.com/index/surprising-agent-behavior-in-eim1</link>
-      <guid isPermaLink="false">https://openai.com/index/surprising-agent-behavior-in-eim1</guid>
-      <pubDate>Wed, 23 Dec 2026 00:00:00 GMT</pubDate>
-      <category>其他</category>
-      <description>OpenAI 发布一首题为《A Sonnet for Another Machine》的创意写作，属于品牌文化内容，与模型、API 和开发工具无关，开发者可直接略过。
-
-来源：OpenAI · 官方新闻 · 兴趣分 1/5</description>
-    </item>
-    <item>
-      <title>OpenAI 官方博客发布《Animating worlds》</title>
-      <link>https://openai.com/index/animating-worlds</link>
-      <guid isPermaLink="false">https://openai.com/index/animating-worlds</guid>
-      <pubDate>Wed, 23 Dec 2026 00:00:00 GMT</pubDate>
-      <category>其他</category>
-      <description>OpenAI 发布标题为 Animating worlds 的官方博客内容，但未附带可核实的模型、API 或发布时间信息，对开发者的参考价值有限。
-
-来源：OpenAI · 官方新闻 · 兴趣分 2/5</description>
-    </item>
-    <item>
-      <title>Mistral 推出最高档订阅含 1800 美元用量</title>
-      <link>https://mistral.ai/pricing/</link>
-      <guid isPermaLink="false">https://mistral.ai/pricing/</guid>
-      <pubDate>Tue, 22 Dec 2026 22:02:33 GMT</pubDate>
-      <category>产品动态</category>
-      <description>Mistral 上线新的 Max 档订阅，附带约 1800 美元的 Vibe 编码产品用量额度，面向重度用户，但定价偏高。
-
-来源：Hacker News · AI 热帖 · 兴趣分 3/5</description>
-    </item>
-    <item>
-      <title>评测称 Gemini 重回前沿模型阵营</title>
-      <link>https://blog.google/innovation-and-ai/models-and-research/google-deepmind/gemini-post-training-qa-melvin-johnson/</link>
-      <guid isPermaLink="false">https://blog.google/innovation-and-ai/models-and-research/google-deepmind/gemini-post-training-qa-melvin-johnson/</guid>
-      <pubDate>Tue, 22 Dec 2026 19:47:35 GMT</pubDate>
-      <category>行业动态</category>
-      <description>一篇分析文章认为 Google 凭借最新 Gemini 版本重新站回模型能力第一梯队，梳理了其在推理与多模态上的补齐点。
-
-来源：Hacker News · AI 热帖 · 兴趣分 3/5</description>
-    </item>
-    <item>
-      <title>OpenAI 为金融服务版 ChatGPT 接入 GPT-6.3 Astra</title>
-      <link>https://openai.com/index/chatgpt-financial-services-updates</link>
-      <guid isPermaLink="false">https://openai.com/index/chatgpt-financial-services-updates</guid>
-      <pubDate>Tue, 22 Dec 2026 19:00:00 GMT</pubDate>
-      <category>产品动态</category>
-      <description>OpenAI 更新了面向金融行业的 ChatGPT 产品，底层的 GPT-6.3 Astra 模型能力更强，在强合规场景下更专业。
-
-来源：OpenAI · 官方新闻 · 兴趣分 4/5</description>
-    </item>
-    <item>
-      <title>Claude Code 发布 v2.1.356 版本更新</title>
-      <link>https://github.com/anthropics/claude-code/releases/tag/v2.1.356</link>
-      <guid isPermaLink="false">https://github.com/anthropics/claude-code/releases/tag/v2.1.356</guid>
-      <pubDate>Tue, 22 Dec 2026 18:45:18 GMT</pubDate>
-      <category>开源工具</category>
-      <description>Claude Code 推送 2.1.356 常规版本更新，影响不大，但高频使用的开发者建议跟进。
-
-来源：Claude · GitHub 发布 · 兴趣分 3/5</description>
-    </item>
-    <item>
-      <title>Claude Opus 5.6 默认要求数据留存</title>
-      <link>https://claude.com/changelog/claude-opus-5-6-data-retention</link>
-      <guid isPermaLink="false">https://claude.com/changelog/claude-opus-5-6-data-retention</guid>
-      <pubDate>Tue, 22 Dec 2026 17:21:32 GMT</pubDate>
-      <category>产品动态</category>
-      <description>Hacker News 讨论 Claude Opus 5.6 默认启用数据留存策略，对涉及敏感数据的团队是一个合规风险点。
-
-来源：Hacker News · AI 热帖 · 兴趣分 3/5</description>
-    </item>
-    <item>
-      <title>Mistral 发布面向科学家的 Discovery 模型</title>
-      <link>https://mistral.ai/news/mistral-discovery/</link>
-      <guid isPermaLink="false">https://mistral.ai/news/mistral-discovery/</guid>
-      <pubDate>Tue, 22 Dec 2026 15:58:09 GMT</pubDate>
-      <category>模型发布</category>
-      <description>Mistral 推出 Discovery，面向科研场景的模型能力；受到 Hacker News 关注，值得研究型团队试一下。
-
-来源：Hacker News · AI 热帖 · 兴趣分 4/5</description>
     </item>
   </channel>
 </rss>
