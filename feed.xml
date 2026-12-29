@@ -6,7 +6,137 @@
     <atom:link href="https://junjie-wjj.github.io/morning-brief/data/feed.xml" rel="self" type="application/rss+xml" />
     <description>每日自动抓取全球顶级 AI 官方博客、论文与社区动态，由大模型提炼中文导读与核心要点。</description>
     <language>zh-CN</language>
-    <lastBuildDate>Mon, 28 Dec 2026 02:29:56 GMT</lastBuildDate>
+    <lastBuildDate>Tue, 29 Dec 2026 04:30:09 GMT</lastBuildDate>
+    <item>
+      <title>传 Grok 4.8 采用 1.8 万亿参数循环架构</title>
+      <link>https://news.google.com/rss/articles/CBMiXkFVX3lxTE9nNXlOZUlLX0ZIZC1IXzRRSDRUT0RIMjB5bTN2LUtwQW5MUWlRUzdRQ2hZd2ZlNS1iNzB5LTEtbGd2N2dkdHQxaXl3TGtNYmJEdHNET1pGczdTdm1FRUE?oc=5</link>
+      <guid isPermaLink="false">https://news.google.com/rss/articles/CBMiXkFVX3lxTE9nNXlOZUlLX0ZIZC1IXzRRSDRUT0RIMjB5bTN2LUtwQW5MUWlRUzdRQ2hZd2ZlNS1iNzB5LTEtbGd2N2dkdHQxaXl3TGtNYmJEdHNET1pGczdTdm1FRUE?oc=5</guid>
+      <pubDate>Tue, 29 Dec 2026 02:40:28 GMT</pubDate>
+      <category>模型发布</category>
+      <description>有消息称 Grok 4.8 智能指数得分 60 分，并采用 1.8 万亿参数循环架构；参数与架构细节尚未获官方确认，需谨慎看待。
+
+来源：新闻搜索 · xAI / Grok · 兴趣分 2/5</description>
+    </item>
+    <item>
+      <title>Qwen 发布 qwen-code SDK TypeScript 0.1.64</title>
+      <link>https://github.com/QwenLM/qwen-code/releases/tag/sdk-typescript-v0.1.64</link>
+      <guid isPermaLink="false">https://github.com/QwenLM/qwen-code/releases/tag/sdk-typescript-v0.1.64</guid>
+      <pubDate>Tue, 29 Dec 2026 01:35:33 GMT</pubDate>
+      <category>开源工具</category>
+      <description>Qwen 的代码模型工具 qwen-code 更新 TypeScript SDK 至 0.1.64 版，属常规补丁迭代，接入其 CLI/SDK 的开发者可直接升级。
+
+来源：Qwen · GitHub 发布 · 兴趣分 3/5</description>
+    </item>
+    <item>
+      <title>OpenAI Codex CLI 推送 0.181.0-alpha.34</title>
+      <link>https://github.com/openai/codex/releases/tag/rust-v0.181.0-alpha.34</link>
+      <guid isPermaLink="false">https://github.com/openai/codex/releases/tag/rust-v0.181.0-alpha.34</guid>
+      <pubDate>Mon, 28 Dec 2026 18:03:38 GMT</pubDate>
+      <category>开源工具</category>
+      <description>Codex 命令行工具发布 0.181.0 的 alpha 测试版第 34 个迭代，属于小步快跑的内部预览版本，未披露显著功能变更。
+
+来源：OpenAI / Codex · GitHub 发布 · 兴趣分 2/5</description>
+    </item>
+    <item>
+      <title>百度 AI 云开启三大前沿模型限时免费</title>
+      <link>https://news.google.com/rss/articles/CBMiW0FVX3lxTE5EOG5qZVFZbXI4UDdZOC1xQ2R6aUU5aWRsaUw1MVBGRWdMZzFmb0htMG5hQjhIVks3dnVNeWZSUzYzaHk1cmUtX1JlVmZzc3JveFUzRVB6YnJUeUE?oc=5</link>
+      <guid isPermaLink="false">https://news.google.com/rss/articles/CBMiW0FVX3lxTE5EOG5qZVFZbXI4UDdZOC1xQ2R6aUU5aWRsaUw1MVBGRWdMZzFmb0htMG5hQjhIVks3dnVNeWZSUzYzaHk1cmUtX1JlVmZzc3JveFUzRVB6YnJUeUE?oc=5</guid>
+      <pubDate>Mon, 28 Dec 2026 16:36:26 GMT</pubDate>
+      <category>福利资源</category>
+      <description>百度 AI 云推出限时活动，提供三款前沿模型的免费体验额度，适合想低成本试跑对比的开发者。
+
+来源：固定搜索 · 额度/榜单/工具/价格 · 兴趣分 3/5</description>
+    </item>
+    <item>
+      <title>MiniMax 更新 OpenAgentCore 至 0.29.1</title>
+      <link>https://github.com/MiniMax-AI/OpenAgentCore/releases/tag/v0.29.1</link>
+      <guid isPermaLink="false">https://github.com/MiniMax-AI/OpenAgentCore/releases/tag/v0.29.1</guid>
+      <pubDate>Mon, 28 Dec 2026 12:44:03 GMT</pubDate>
+      <category>开源工具</category>
+      <description>MiniMax 开源 Agent 框架 OpenAgentCore 发布 0.29.1 小版本，供使用者跟进修复与接口调整。
+
+来源：MiniMax · GitHub 发布 · 兴趣分 3/5</description>
+    </item>
+    <item>
+      <title>FastAPI 正式支持 MCP 协议</title>
+      <link>https://fastapi.tiangolo.com/tutorial/mcp/</link>
+      <guid isPermaLink="false">https://fastapi.tiangolo.com/tutorial/mcp/</guid>
+      <pubDate>Mon, 28 Dec 2026 12:43:26 GMT</pubDate>
+      <category>开源工具</category>
+      <description>FastAPI 通过 FastMCP 原生支持 Model Context Protocol，Python 服务端可直接暴露 MCP 工具接口，降低 Agent 工具化改造成本。
+
+来源：Hacker News · AI 热帖 · 兴趣分 4/5</description>
+    </item>
+    <item>
+      <title>IBM 联合徐工、火山引擎共建供应链 Agent 评测体系</title>
+      <link>https://news.google.com/rss/articles/CBMiYkFVX3lxTE1iaXd4d3dnU08xd3VRVU43NnRtZm4wcWVYZDJwcE1tVDdQc0N0cGlOTXdIUUZYVXVfM3NjWUh0ZmNZdFBpRkdfalNKbVdSY0xsTkwwM1RCN1NfRkdkaVJmOEh3?oc=5</link>
+      <guid isPermaLink="false">https://news.google.com/rss/articles/CBMiYkFVX3lxTE1iaXd4d3dnU08xd3VRVU43NnRtZm4wcWVYZDJwcE1tVDdQc0N0cGlOTXdIUUZYVXVfM3NjWUh0ZmNZdFBpRkdfalNKbVdSY0xsTkwwM1RCN1NfRkdkaVJmOEh3?oc=5</guid>
+      <pubDate>Mon, 28 Dec 2026 11:22:35 GMT</pubDate>
+      <category>行业动态</category>
+      <description>三方合作搭建供应链场景的 Agent 评测体系，把真实工业流程任务纳入可量化考核，反映 Agent 落地正从演示走向行业标准建设。
+
+来源：固定搜索 · 额度/榜单/工具/价格 · 兴趣分 3/5</description>
+    </item>
+    <item>
+      <title>马斯克临时换掉 Grok 4.8 模型方案</title>
+      <link>https://news.google.com/rss/articles/CBMiW0FVX3lxTFBCSzlVcTdZZ0hiSzNGT1BIQ0JXMWN1NnY3REZqN3A0Q0s1YjlHd3ZXZ3QxWnpJc0N2VUNCMlZFYTR3a0hYZF83NkNIMWhGQm5NT0ZKQWplSVh1c1k?oc=5</link>
+      <guid isPermaLink="false">https://news.google.com/rss/articles/CBMiW0FVX3lxTFBCSzlVcTdZZ0hiSzNGT1BIQ0JXMWN1NnY3REZqN3A0Q0s1YjlHd3ZXZ3QxWnpJc0N2VUNCMlZFYTR3a0hYZF83NkNIMWhGQm5NT0ZKQWplSVh1c1k?oc=5</guid>
+      <pubDate>Mon, 28 Dec 2026 10:02:54 GMT</pubDate>
+      <category>模型发布</category>
+      <description>报道称马斯克临时改换 Grok 4.8 的方案，改用 1.8T 循环模型，抢发节奏与具体参数仍属未经证实的传闻。
+
+来源：新闻搜索 · xAI / Grok · 兴趣分 2/5</description>
+    </item>
+    <item>
+      <title>挖矿恶意软件窃取 Claude Code 与 Cursor 凭据</title>
+      <link>https://news.google.com/rss/articles/CBMi1gFBVV95cUxPcHNzeUxSV0VzMzZGeHM2QlBDZVhORjBlazdaX3p3dTlHdGRwbVFWSVRZN19jY0hkSDVLZkRCUFFJZWNxcjd0NXdKVmYwYlV6RzlhZDdPLUxLR0NBRTJwdm5Nd3NBZ0dXaDFjd3NjMWdnU21lSDZtSndIUUdodDlNTjdpMWdDeWk1ZjU2N0dTN0o0emppN2t1QU1PUEEwVndzcGRkY0hBWV9mQzM4ak9fb3VvWjlkYnRZa25iQ21ycVJBU29ZT0Y1ZDQ1X3NQTmZEQWVtTWVR?oc=5</link>
+      <guid isPermaLink="false">https://news.google.com/rss/articles/CBMi1gFBVV95cUxPcHNzeUxSV0VzMzZGeHM2QlBDZVhORjBlazdaX3p3dTlHdGRwbVFWSVRZN19jY0hkSDVLZkRCUFFJZWNxcjd0NXdKVmYwYlV6RzlhZDdPLUxLR0NBRTJwdm5Nd3NBZ0dXaDFjd3NjMWdnU21lSDZtSndIUUdodDlNTjdpMWdDeWk1ZjU2N0dTN0o0emppN2t1QU1PUEEwVndzcGRkY0hBWV9mQzM4ak9fb3VvWjlkYnRZa25iQ21ycVJBU29ZT0Y1ZDQ1X3NQTmZEQWVtTWVR?oc=5</guid>
+      <pubDate>Mon, 28 Dec 2026 08:56:20 GMT</pubDate>
+      <category>行业动态</category>
+      <description>安全机构警告有加密挖矿恶意软件专门窃取 Claude Code 和 Cursor 的登录凭据，使用这两款编程工具的开发者应立即排查本机。
+
+来源：新闻搜索 · Cursor · 兴趣分 3/5</description>
+    </item>
+    <item>
+      <title>谷歌给 Gemini 数学能力上锁，触三条红线即拒答</title>
+      <link>https://www.qbitai.com/2026/12/519945.html</link>
+      <guid isPermaLink="false">https://www.qbitai.com/2026/12/519945.html</guid>
+      <pubDate>Mon, 28 Dec 2026 07:32:44 GMT</pubDate>
+      <category>产品动态</category>
+      <description>谷歌为 Gemini 的数学类回答设定明确拒答红线（据报涉及特定敏感计算场景），体现大厂在能力开放与滥用风险间的取舍，开发者调用时需留意回答行为变化。
+
+来源：量子位 · AI 资讯 · 兴趣分 4/5</description>
+    </item>
+    <item>
+      <title>openJiuwen 开源 JiuwenRouter 模型路由，双榜第一</title>
+      <link>https://www.qbitai.com/2026/12/519915.html</link>
+      <guid isPermaLink="false">https://www.qbitai.com/2026/12/519915.html</guid>
+      <pubDate>Mon, 28 Dec 2026 07:02:16 GMT</pubDate>
+      <category>开源工具</category>
+      <description>openJiuwen 的 JiuwenRouter 在模型路由双榜登顶，宣称在质量不降的前提下显著降本，为多模型调度和成本优化提供了可参考方案。
+
+来源：量子位 · AI 资讯 · 兴趣分 3/5</description>
+    </item>
+    <item>
+      <title>MiniMax 公开 AI 管家 Bunny 底层架构</title>
+      <link>https://www.qbitai.com/2026/12/519897.html</link>
+      <guid isPermaLink="false">https://www.qbitai.com/2026/12/519897.html</guid>
+      <pubDate>Mon, 28 Dec 2026 05:51:57 GMT</pubDate>
+      <category>产品动态</category>
+      <description>MiniMax 披露 Bunny 的底层架构，可在单一窗口统筹 20 项并行任务，显示其 Agent 产品在多任务编排和上下文管理上的工程思路。
+
+来源：量子位 · AI 资讯 · 兴趣分 4/5</description>
+    </item>
+    <item>
+      <title>360 起底「打金」攻击并发布金融 AI 安全方案</title>
+      <link>https://www.qbitai.com/2026/12/519893.html</link>
+      <guid isPermaLink="false">https://www.qbitai.com/2026/12/519893.html</guid>
+      <pubDate>Mon, 28 Dec 2026 03:59:39 GMT</pubDate>
+      <category>产品动态</category>
+      <description>360 首次公开针对金融行业的「打金」式攻击手法，并配套推出专项 AI 安全防护产品；实际拦截效果待验证，但提供了新的威胁样本。
+
+来源：量子位 · AI 资讯 · 兴趣分 3/5</description>
+    </item>
     <item>
       <title>马斯克称 Grok 1.8T 芯片设计超越公开模型</title>
       <link>https://news.google.com/rss/articles/CBMiZkFVX3lxTE54cnNTVUp6b1o2SlNaNGVtelZFbHZPRlNsbFZOYmxDal9MYkpzTXRmaDk3Nlh6WGF4bEw1a1h6UWdkS3BESlRyTktWTUgwS1ZtWjJZbmd0d3R4NjAzVXpzMVM1VkR0UQ?oc=5</link>
@@ -16,6 +146,26 @@
       <description>马斯克宣称 Grok 1.8T 在芯片设计任务上超过目前所有可公开使用的前沿模型，但没有公布评测细节或可复现证据。
 
 来源：新闻搜索 · xAI / Grok · 兴趣分 2/5</description>
+    </item>
+    <item>
+      <title>OpenAI 连发 8 篇论文，宣称证明 BSD 猜想</title>
+      <link>https://www.qbitai.com/2026/12/519877.html</link>
+      <guid isPermaLink="false">https://www.qbitai.com/2026/12/519877.html</guid>
+      <pubDate>Mon, 28 Dec 2026 00:37:34 GMT</pubDate>
+      <category>研究进展</category>
+      <description>OpenAI 发布 8 篇论文，宣称完整证明千禧年难题 BSD 猜想且范围超出原版要求；若经数学界验证，将是 AI 科研的重要节点。
+
+来源：量子位 · AI 资讯 · 兴趣分 4/5</description>
+    </item>
+    <item>
+      <title>Basil 1B 发布：资源高效训练的推理扩散语言模型</title>
+      <link>https://huggingface.co/papers/2612.37545</link>
+      <guid isPermaLink="false">https://huggingface.co/papers/2612.37545</guid>
+      <pubDate>Mon, 28 Dec 2026 00:00:00 GMT</pubDate>
+      <category>模型发布</category>
+      <description>Basil 1B 以省资源的训练配方做出具备推理能力的扩散语言模型，为扩散式 LLM 路线提供可复现的 1B 级开源基线。
+
+来源：Hugging Face · 每日热文 · 兴趣分 3/5</description>
     </item>
     <item>
       <title>马斯克再称 Grok 1.8T 芯片设计领先</title>
@@ -356,156 +506,6 @@
       <description>范式智能 PhanthyMotus 接入 4B 端侧 Planner Phai-E1，官方宣称无网环境下机器人规划能力可逼近 GPT-6.3 Astra；小模型离线规划值得关注，但性能宣称仍需实测。
 
 来源：量子位 · AI 资讯 · 兴趣分 3/5</description>
-    </item>
-    <item>
-      <title>豆包输入法升级语音 Coding 能力</title>
-      <link>https://www.qbitai.com/2026/12/519374.html</link>
-      <guid isPermaLink="false">https://www.qbitai.com/2026/12/519374.html</guid>
-      <pubDate>Fri, 25 Dec 2026 03:37:53 GMT</pubDate>
-      <category>产品动态</category>
-      <description>豆包输入法新增免跳转、中英混打和工位气声识别，主打语音 Coding 场景；对开发者提升输入效率有实用价值。
-
-来源：量子位 · AI 资讯 · 兴趣分 3/5</description>
-    </item>
-    <item>
-      <title>OpenAI 推送 Codex 0.181 alpha 微更</title>
-      <link>https://github.com/openai/codex/releases/tag/rust-v0.181.0-alpha.21</link>
-      <guid isPermaLink="false">https://github.com/openai/codex/releases/tag/rust-v0.181.0-alpha.21</guid>
-      <pubDate>Fri, 25 Dec 2026 01:50:48 GMT</pubDate>
-      <category>开源工具</category>
-      <description>Codex CLI 发布 0.181.0-alpha.21 测试版，仍是 alpha 通道的日常补丁，没有显著功能变更。
-
-来源：OpenAI / Codex · GitHub 发布 · 兴趣分 2/5</description>
-    </item>
-    <item>
-      <title>Ollama 发布 v0.40.26 版本更新</title>
-      <link>https://github.com/ollama/ollama/releases/tag/v0.40.26</link>
-      <guid isPermaLink="false">https://github.com/ollama/ollama/releases/tag/v0.40.26</guid>
-      <pubDate>Fri, 25 Dec 2026 00:38:52 GMT</pubDate>
-      <category>开源工具</category>
-      <description>本地模型运行工具 Ollama 发布 v0.40.26，主要修复问题和适配现有环境的小版本更新，本地部署用户可择机升级。
-
-来源：Ollama · GitHub 发布 · 兴趣分 3/5</description>
-    </item>
-    <item>
-      <title>马斯克称 Grok 4.8 改用 1.8 万亿参数循环模型</title>
-      <link>https://news.google.com/rss/articles/CBMiTEFVX3lxTE5zR3h6VW80YkR0TU45RjlabmFmMjlXQ3ZlTEJXUXVTQ2t4R2tyRHdTYWk5emV0aEpnYmx5QWt0OU5UbUY3MXJTb09scmc?oc=5</link>
-      <guid isPermaLink="false">https://news.google.com/rss/articles/CBMiTEFVX3lxTE5zR3h6VW80YkR0TU45RjlabmFmMjlXQ3ZlTEJXUXVTQ2t4R2tyRHdTYWk5emV0aEpnYmx5QWt0OU5UbUY3MXJTb09scmc?oc=5</guid>
-      <pubDate>Fri, 25 Dec 2026 00:20:42 GMT</pubDate>
-      <category>模型发布</category>
-      <description>报道称马斯克表示 Grok 4.8 将采用 1.8 万亿参数循环架构，3.6 万亿参数版本已开始训练；该消息来自二手转述，没有官方技术细节佐证。
-
-来源：新闻搜索 · xAI / Grok · 兴趣分 3/5</description>
-    </item>
-    <item>
-      <title>LLaVA-OneVision-2.5 发布：编解码原生的全帧率流式</title>
-      <link>https://huggingface.co/papers/2612.38897</link>
-      <guid isPermaLink="false">https://huggingface.co/papers/2612.38897</guid>
-      <pubDate>Fri, 25 Dec 2026 00:00:00 GMT</pubDate>
-      <category>模型发布</category>
-      <description>新版开源多模态模型转向 codec 原生设计，支持全帧率视频的流式理解，而非按固定抽帧处理。对搭建实时视频理解管线的开发者是值得关注的开源路线更新。
-
-来源：Hugging Face · 每日热文 · 兴趣分 3/5</description>
-    </item>
-    <item>
-      <title>马斯克宣布 Grok 4.8 换用循环架构</title>
-      <link>https://news.google.com/rss/articles/CBMiYEFVX3lxTE81MGZScXpWWlhSRUZ6S1BBZVQ1WXhCdmR6OHl3VWVLbEZJX0U2cUkxYVF0em9qeF82VEtsV2hFbVdtWW43VXJkcDhkUXFkU1VaZGp5Rl9vSzlweXl5STlxQQ?oc=5</link>
-      <guid isPermaLink="false">https://news.google.com/rss/articles/CBMiYEFVX3lxTE81MGZScXpWWlhSRUZ6S1BBZVQ1WXhCdmR6OHl3VWVLbEZJX0U2cUkxYVF0em9qeF82VEtsV2hFbVdtWW43VXJkcDhkUXFkU1VaZGp5Rl9vSzlweXl5STlxQQ?oc=5</guid>
-      <pubDate>Thu, 24 Dec 2026 23:09:00 GMT</pubDate>
-      <category>模型发布</category>
-      <description>同一消息的另一篇报道：Grok 4.8 参数增至 1.8 万亿并改用循环结构，后续的 3.6 万亿参数模型已启动训练；具体实现仍待 xAI 官方确认。
-
-来源：新闻搜索 · xAI / Grok · 兴趣分 3/5</description>
-    </item>
-    <item>
-      <title>本地日常主力模型：Qwen 4 35B-A3B 与 Muse Glimmer 1.5</title>
-      <link>https://devnull.land/qwen4-glimmer-dec</link>
-      <guid isPermaLink="false">https://devnull.land/qwen4-glimmer-dec</guid>
-      <pubDate>Thu, 24 Dec 2026 21:12:20 GMT</pubDate>
-      <category>模型发布</category>
-      <description>HN 讨论把 Qwen 4 35B-A3B 稀疏模型和 Muse Glimmer 1.5 当作本地「日常主力模型」的实际体验。对想在消费级硬件上跑 MoE 模型的人有直接的显存与速度参考。
-
-来源：Hacker News · AI 热帖 · 兴趣分 3/5</description>
-    </item>
-    <item>
-      <title>Codex 被曝拒绝生成原创音乐代码</title>
-      <link>https://github.com/openai/codex/issues/70477</link>
-      <guid isPermaLink="false">https://github.com/openai/codex/issues/70477</guid>
-      <pubDate>Thu, 24 Dec 2026 20:02:13 GMT</pubDate>
-      <category>产品动态</category>
-      <description>用户发现 OpenAI 的 Codex 会拒绝通过 MIDI、乐谱或代码作曲的请求，说明该编程 Agent 对创意内容加强了内容限制；提示词与 Agent 产品合规边界值得工程团队参考。
-
-来源：Hacker News · AI 热帖 · 兴趣分 3/5</description>
-    </item>
-    <item>
-      <title>Qwen 发布 qwen-code SDK 0.1.61</title>
-      <link>https://github.com/QwenLM/qwen-code/releases/tag/sdk-typescript-v0.1.61</link>
-      <guid isPermaLink="false">https://github.com/QwenLM/qwen-code/releases/tag/sdk-typescript-v0.1.61</guid>
-      <pubDate>Thu, 24 Dec 2026 12:50:27 GMT</pubDate>
-      <category>开源工具</category>
-      <description>qwen-code 的 TypeScript SDK 发布 0.1.61 版，属于常规小幅更新；使用它接入编码 Agent 能力的开发者可以跟进升级。
-
-来源：Qwen · GitHub 发布 · 兴趣分 3/5</description>
-    </item>
-    <item>
-      <title>OpenAI 禁止 Codex 创作音乐</title>
-      <link>https://www.reddit.com/r/codex/s/Tgrc4tzo4a</link>
-      <guid isPermaLink="false">https://www.reddit.com/r/codex/s/Tgrc4tzo4a</guid>
-      <pubDate>Thu, 24 Dec 2026 12:47:51 GMT</pubDate>
-      <category>产品动态</category>
-      <description>社区讨论 OpenAI 已在 Codex 中封禁作曲类任务，即使以代码或 MIDI 形式提交也是如此；对使用编程 Agent 输出创意内容属于实际限制。
-
-来源：Hacker News · AI 热帖 · 兴趣分 3/5</description>
-    </item>
-    <item>
-      <title>黄仁勋称 Nvidia 要做前沿模型公司</title>
-      <link>https://vectorwire.ai/article/jensen-huang-says-nvidia-will-now-be-a-frontier-ai-model-company-9abdda</link>
-      <guid isPermaLink="false">https://vectorwire.ai/article/jensen-huang-says-nvidia-will-now-be-a-frontier-ai-model-company-9abdda</guid>
-      <pubDate>Thu, 24 Dec 2026 11:33:09 GMT</pubDate>
-      <category>行业动态</category>
-      <description>黄仁勋公开表示 Nvidia 将成为前沿 AI 模型公司，这一说法暗示其从芯片供应商向模型层的战略延伸。
-
-来源：Hacker News · AI 热帖 · 兴趣分 3/5</description>
-    </item>
-    <item>
-      <title>VAST 旗舰 3D 大模型登顶全球榜单</title>
-      <link>https://news.google.com/rss/articles/CBMiiAFBVV95cUxPUFp5eG9yS0Jna0swcWlZTnktdmUyNXlad0lGV2hIX091UWZWTG5weWRfT2JMX0dTVlZiVnhQMXBvQklrRzNlaUZSRjBuMjEwQU9HdkdRc3JJSXRDZ2RES1BUbmEzR0lvVkxNcF8wVXFicENxTjhSS0VZbzVCV3VpRk9YYk9YQ0NP?oc=5</link>
-      <guid isPermaLink="false">https://news.google.com/rss/articles/CBMiiAFBVV95cUxPUFp5eG9yS0Jna0swcWlZTnktdmUyNXlad0lGV2hIX091UWZWTG5weWRfT2JMX0dTVlZiVnhQMXBvQklrRzNlaUZSRjBuMjEwQU9HdkdRc3JJSXRDZ2RES1BUbmEzR0lvVkxNcF8wVXFicENxTjhSS0VZbzVCV3VpRk9YYk9YQ0NP?oc=5</guid>
-      <pubDate>Thu, 24 Dec 2026 11:21:42 GMT</pubDate>
-      <category>模型发布</category>
-      <description>VAST 称其新一代旗舰 AI 3D 大模型在权威 3D 生成榜单上排名第一，属于国内 3D 生成方向的一次进展，但榜单与评测细节仍待验证。
-
-来源：固定搜索 · 额度/榜单/工具/价格 · 兴趣分 3/5</description>
-    </item>
-    <item>
-      <title>北大系团队发布科研 Agent Fili</title>
-      <link>https://www.qbitai.com/2026/12/519301.html</link>
-      <guid isPermaLink="false">https://www.qbitai.com/2026/12/519301.html</guid>
-      <pubDate>Thu, 24 Dec 2026 09:07:01 GMT</pubDate>
-      <category>产品动态</category>
-      <description>Fili 定位科研个人的 Personal Agent，从论文追踪一直串到实验台执行，展示了 AI4S 的主动式工作流。
-
-来源：量子位 · AI 资讯 · 兴趣分 3/5</description>
-    </item>
-    <item>
-      <title>Claude Code 之父称已不再用命令行</title>
-      <link>https://www.qbitai.com/2026/12/519147.html</link>
-      <guid isPermaLink="false">https://www.qbitai.com/2026/12/519147.html</guid>
-      <pubDate>Thu, 24 Dec 2026 07:39:15 GMT</pubDate>
-      <category>产品动态</category>
-      <description>Claude Code 的创造者自曝已基本告别命令行交互，转而依赖智能体的其他入口。Claude Code 作为头部 AI 编程工具的代表，这一转变透露了 AI 编程的交互方式正在变化。
-
-来源：量子位 · AI 资讯 · 兴趣分 3/5</description>
-    </item>
-    <item>
-      <title>Claude Code 更新至 v2.1.358</title>
-      <link>https://github.com/anthropics/claude-code/releases/tag/v2.1.358</link>
-      <guid isPermaLink="false">https://github.com/anthropics/claude-code/releases/tag/v2.1.358</guid>
-      <pubDate>Thu, 24 Dec 2026 03:55:01 GMT</pubDate>
-      <category>产品动态</category>
-      <description>Claude Code 发布 2.1.358 版本，这是常规迭代更新；重度使用该编码 Agent 的用户可关注变更日志中的修复项。
-
-来源：Claude · GitHub 发布 · 兴趣分 3/5</description>
     </item>
   </channel>
 </rss>
