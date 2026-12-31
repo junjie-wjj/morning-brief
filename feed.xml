@@ -6,7 +6,97 @@
     <atom:link href="https://junjie-wjj.github.io/morning-brief/data/feed.xml" rel="self" type="application/rss+xml" />
     <description>每日自动抓取全球顶级 AI 官方博客、论文与社区动态，由大模型提炼中文导读与核心要点。</description>
     <language>zh-CN</language>
-    <lastBuildDate>Wed, 30 Dec 2026 03:07:48 GMT</lastBuildDate>
+    <lastBuildDate>Thu, 31 Dec 2026 03:14:05 GMT</lastBuildDate>
+    <item>
+      <title>马斯克称 Grok 5 测试版已开放</title>
+      <link>https://news.google.com/rss/articles/CBMiTEFVX3lxTFBISXlEYmpQQWV5eFhWS3prbGZTaWlSVWFhdk5zNUxGM1MyMVRmSmVYV29oNEs0ME5pNmI5TlFJWHpzZUFCMDJnUmZHM0k?oc=5</link>
+      <guid isPermaLink="false">https://news.google.com/rss/articles/CBMiTEFVX3lxTFBISXlEYmpQQWV5eFhWS3prbGZTaWlSVWFhdk5zNUxGM1MyMVRmSmVYV29oNEs0ME5pNmI5TlFJWHpzZUFCMDJnUmZHM0k?oc=5</guid>
+      <pubDate>Thu, 31 Dec 2026 02:36:14 GMT</pubDate>
+      <category>模型发布</category>
+      <description>马斯克宣布 Grok 5 测试版开放，并声称工程基准超越所有公开前沿模型；消息来自二手站点，尚未看到官方基准数据佐证。
+
+来源：新闻搜索 · xAI / Grok · 兴趣分 3/5</description>
+    </item>
+    <item>
+      <title>Qwen 发布 qwen-code SDK 0.1.66 版</title>
+      <link>https://github.com/QwenLM/qwen-code/releases/tag/sdk-typescript-v0.1.66</link>
+      <guid isPermaLink="false">https://github.com/QwenLM/qwen-code/releases/tag/sdk-typescript-v0.1.66</guid>
+      <pubDate>Thu, 31 Dec 2026 02:12:05 GMT</pubDate>
+      <category>开源工具</category>
+      <description>Qwen 为 TypeScript 版 qwen-code SDK 推送 0.1.66 小版本更新，属于常规维护，适合跟进编码工具的开发者留意。
+
+来源：Qwen · GitHub 发布 · 兴趣分 2/5</description>
+    </item>
+    <item>
+      <title>Gemini CLI 发布 0.76 nightly 构建</title>
+      <link>https://github.com/google-gemini/gemini-cli/releases/tag/v0.76.0-nightly.20261230.g4b0312ccb</link>
+      <guid isPermaLink="false">https://github.com/google-gemini/gemini-cli/releases/tag/v0.76.0-nightly.20261230.g4b0312ccb</guid>
+      <pubDate>Thu, 31 Dec 2026 00:15:33 GMT</pubDate>
+      <category>开源工具</category>
+      <description>gemini-cli 推送 v0.76.0 的 nightly 版本，无正式变更说明，仅适合想尝鲜最新改动的用户试用。
+
+来源：Gemini · GitHub 发布 · 兴趣分 2/5</description>
+    </item>
+    <item>
+      <title>马斯克承认 Grok 曾用 Claude 训练</title>
+      <link>https://news.google.com/rss/articles/CBMimwFBVV95cUxNZTZnWE5HSkd1bTA1SlltVHlJNFNfQVgzQnJMdjNReXNaaDl6WEJSY2pTY2pkV0VsdUc3bGZWMXdzRUFFcXM0aXpZQVRMLXBVTkd0RW4yQ3JZTl9fTW5hemtlSzdIZG1RX0RyZVJwVGtOQlQ2akZJOGR2UGtvVHJVU0FGVXY1bjVIQkl2aF9Tb3hhWl9JaTdjWkJKaw?oc=5</link>
+      <guid isPermaLink="false">https://news.google.com/rss/articles/CBMimwFBVV95cUxNZTZnWE5HSkd1bTA1SlltVHlJNFNfQVgzQnJMdjNReXNaaDl6WEJSY2pTY2pkV0VsdUc3bGZWMXdzRUFFcXM0aXpZQVRMLXBVTkd0RW4yQ3JZTl9fTW5hemtlSzdIZG1RX0RyZVJwVGtOQlQ2akZJOGR2UGtvVHJVU0FGVXY1bjVIQkl2aF9Tb3hhWl9JaTdjWkJKaw?oc=5</guid>
+      <pubDate>Wed, 30 Dec 2026 21:06:08 GMT</pubDate>
+      <category>行业动态</category>
+      <description>报道称 Musk 证实 Grok 训练中曾借助 Anthropic 模型、后又停用，并同期抨击《纽约时报》相关报道。
+
+来源：新闻搜索 · xAI / Grok · 兴趣分 2/5</description>
+    </item>
+    <item>
+      <title>Kimi 发布 Code Desktop 1.9.0</title>
+      <link>https://github.com/MoonshotAI/kimi-code/releases/tag/kimi-code-desktop%401.9.0</link>
+      <guid isPermaLink="false">https://github.com/MoonshotAI/kimi-code/releases/tag/kimi-code-desktop%401.9.0</guid>
+      <pubDate>Wed, 30 Dec 2026 11:07:23 GMT</pubDate>
+      <category>产品动态</category>
+      <description>Kimi Code 桌面端升级到 1.9.0，属主流国产 AI 编程工具的常规版本迭代，功能变更细节待看官方说明。
+
+来源：Kimi · GitHub 发布 · 兴趣分 3/5</description>
+    </item>
+    <item>
+      <title>高德发布具身仿真平台 ABot-Sim 0</title>
+      <link>https://www.qbitai.com/2026/12/520106.html</link>
+      <guid isPermaLink="false">https://www.qbitai.com/2026/12/520106.html</guid>
+      <pubDate>Wed, 30 Dec 2026 08:09:17 GMT</pubDate>
+      <category>产品动态</category>
+      <description>高德发布具身仿真平台 ABot-Sim，覆盖从仿真训练到真机的全链路，并称真机补拣货成功率超 90%。
+
+来源：量子位 · AI 资讯 · 兴趣分 3/5</description>
+    </item>
+    <item>
+      <title>小米发布 Xiaomi-Robotics-2 机器人基座模型</title>
+      <link>https://www.qbitai.com/2026/12/520099.html</link>
+      <guid isPermaLink="false">https://www.qbitai.com/2026/12/520099.html</guid>
+      <pubDate>Wed, 30 Dec 2026 07:52:09 GMT</pubDate>
+      <category>模型发布</category>
+      <description>小米推出面向真实世界的通用机器人基座模型 Xiaomi-Robotics-2，主打跨任务泛化，这是国内大厂在机器人基础模型上的又一落子。
+
+来源：量子位 · AI 资讯 · 兴趣分 3/5</description>
+    </item>
+    <item>
+      <title>MiniMax Code 更新至 0.9.4</title>
+      <link>https://github.com/MiniMax-AI/minimax-code/releases/tag/v0.9.4</link>
+      <guid isPermaLink="false">https://github.com/MiniMax-AI/minimax-code/releases/tag/v0.9.4</guid>
+      <pubDate>Wed, 30 Dec 2026 07:01:27 GMT</pubDate>
+      <category>产品动态</category>
+      <description>MiniMax 的编码产品发布 0.9.4，仍是内测性质的版本迭代，实用价值取决于具体修复与能力变化。
+
+来源：MiniMax · GitHub 发布 · 兴趣分 3/5</description>
+    </item>
+    <item>
+      <title>阿里发布 Qwen-Audio-4，语音合成登顶</title>
+      <link>https://www.qbitai.com/2026/12/520085.html</link>
+      <guid isPermaLink="false">https://www.qbitai.com/2026/12/520085.html</guid>
+      <pubDate>Wed, 30 Dec 2026 06:06:28 GMT</pubDate>
+      <category>模型发布</category>
+      <description>阿里通义发布新一代语音模型 Qwen-Audio-4，称语音合成能力在多个全球榜单排名第一。
+
+来源：量子位 · AI 资讯 · 兴趣分 4/5</description>
+    </item>
     <item>
       <title>Ollama 发布 v0.41.0-rc1 候选版</title>
       <link>https://github.com/ollama/ollama/releases/tag/v0.41.0-rc1</link>
@@ -16,6 +106,26 @@
       <description>本地模型运行时 Ollama 放出 0.41.0 首个候选版本，属于常规迭代，可提前验证兼容性与推理行为变化。
 
 来源：Ollama · GitHub 发布 · 兴趣分 3/5</description>
+    </item>
+    <item>
+      <title>Naver 发布 HyperCLOVA X OMNI 智能体系统</title>
+      <link>https://huggingface.co/papers/2612.43893</link>
+      <guid isPermaLink="false">https://huggingface.co/papers/2612.43893</guid>
+      <pubDate>Wed, 30 Dec 2026 00:00:00 GMT</pubDate>
+      <category>模型发布</category>
+      <description>韩国 Naver 推出 HyperCLOVA X OMNI，专注在真实服务场景中编排智能体，兼顾有用性与可靠性。
+
+来源：Hugging Face · 每日热文 · 兴趣分 3/5</description>
+    </item>
+    <item>
+      <title>36氪：Agent 时代企业面临哪些安全挑战</title>
+      <link>https://news.google.com/rss/articles/CBMiU0FVX3lxTFA4MjdrcU5EVFhJV2hRbEcyY3ZBYTNxeXBnaC02aF9oX3M5Vl9yd3NIbVVBMjd0Mjl2M3RFLTF4Z1R2TU83YmZSdzJZZzVwbk1tdW9R?oc=5</link>
+      <guid isPermaLink="false">https://news.google.com/rss/articles/CBMiU0FVX3lxTFA4MjdrcU5EVFhJV2hRbEcyY3ZBYTNxeXBnaC02aF9oX3M5Vl9yd3NIbVVBMjd0Mjl2M3RFLTF4Z1R2TU83YmZSdzJZZzVwbk1tdW9R?oc=5</guid>
+      <pubDate>Tue, 29 Dec 2026 19:08:00 GMT</pubDate>
+      <category>行业动态</category>
+      <description>36氪分析智能体企业落地的新风险，包括权限越界、工具调用注入与数据外泄，并给出安全治理要点。
+
+来源：固定搜索 · 额度/榜单/工具/价格 · 兴趣分 3/5</description>
     </item>
     <item>
       <title>Marlin-4B 发布：2.6GB 模型跑出 115T/s</title>
@@ -46,6 +156,16 @@
       <description>deepseek-harness 推进到 0.4.1-alpha.1，仍为早期测试版，主要供关注其评测/代理流程实现的开发者跟踪。
 
 来源：DeepSeek · GitHub 发布 · 兴趣分 2/5</description>
+    </item>
+    <item>
+      <title>评论称 AI 编程创业进入后半场</title>
+      <link>https://news.google.com/rss/articles/CBMiV0FVX3lxTE85Sk0wdEFjUy1xMFVaQVRERWlaSlZSMmhDYXV5VVA5OEpkMzAyOTkwTVhEOXBUb2M1dHJPMzQzRWNvWVVvWlk5c21LSDV6ektrMmktU3JaRQ?oc=5</link>
+      <guid isPermaLink="false">https://news.google.com/rss/articles/CBMiV0FVX3lxTE85Sk0wdEFjUy1xMFVaQVRERWlaSlZSMmhDYXV5VVA5OEpkMzAyOTkwTVhEOXBUb2M1dHJPMzQzRWNvWVVvWlk5c21LSDV6ektrMmktU3JaRQ?oc=5</guid>
+      <pubDate>Tue, 29 Dec 2026 12:56:48 GMT</pubDate>
+      <category>行业动态</category>
+      <description>一篇行业评论以「告别 Cursor」为切口讨论 AI 创业格局收敛，属观点性内容，缺乏可验证的新事实。
+
+来源：新闻搜索 · Cursor · 兴趣分 2/5</description>
     </item>
     <item>
       <title>Anthropic 移除静默扫描设备的 Claude 功能</title>
@@ -386,126 +506,6 @@
       <description>Intel 表示 D270 GPU 的软件栈已能适配不断演进的 AI 模型需求，这是其争夺推理市场的一次关键基础工作。
 
 来源：Hacker News · AI 热帖 · 兴趣分 3/5</description>
-    </item>
-    <item>
-      <title>Claude Code 之父：多 Agent 没涌现</title>
-      <link>https://www.qbitai.com/2026/12/519770.html</link>
-      <guid isPermaLink="false">https://www.qbitai.com/2026/12/519770.html</guid>
-      <pubDate>Sun, 27 Dec 2026 02:20:08 GMT</pubDate>
-      <category>行业动态</category>
-      <description>Claude Code 原作者认为多 Agent 并未涌现出额外能力、RAG 不如直接塞纯文本、好框架都在删 Harness，对当下 Agent 工程流派是一记直白提醒。
-
-来源：量子位 · AI 资讯 · 兴趣分 3/5</description>
-    </item>
-    <item>
-      <title>OpenAI Codex CLI 发布 Rust 版 v0.181.0-alpha.25</title>
-      <link>https://github.com/openai/codex/releases/tag/rust-v0.181.0-alpha.25</link>
-      <guid isPermaLink="false">https://github.com/openai/codex/releases/tag/rust-v0.181.0-alpha.25</guid>
-      <pubDate>Sun, 27 Dec 2026 01:41:38 GMT</pubDate>
-      <category>开源工具</category>
-      <description>Codex CLI 的 Rust 实现推出新的 alpha 版本，仍处于快速迭代的版本序列中，只适合想跟进最新改动的开发者试用。
-
-来源：OpenAI / Codex · GitHub 发布 · 兴趣分 2/5</description>
-    </item>
-    <item>
-      <title>前沿大模型能力用约 11 个月进入可在笔记本运行的开放模型</title>
-      <link>https://epoch.ai/data-insights/laptop-open-models-eci-gap</link>
-      <guid isPermaLink="false">https://epoch.ai/data-insights/laptop-open-models-eci-gap</guid>
-      <pubDate>Sat, 26 Dec 2026 16:19:19 GMT</pubDate>
-      <category>行业动态</category>
-      <description>Hacker News 讨论称，前沿模型能力大约滞后 11 个月就会出现在能在笔记本上运行的开放权重模型中；这一时间差对部署和成本规划有参考价值。
-
-来源：Hacker News · AI 热帖 · 兴趣分 3/5</description>
-    </item>
-    <item>
-      <title>Windows SNMP 浏览器内置 MCP 服务端</title>
-      <link>https://apps.microsoft.com/detail/9nhbn8pj63ff?hl=en-US&amp;gl=US</link>
-      <guid isPermaLink="false">https://apps.microsoft.com/detail/9nhbn8pj63ff?hl=en-US&amp;gl=US</guid>
-      <pubDate>Sat, 26 Dec 2026 16:17:07 GMT</pubDate>
-      <category>开源工具</category>
-      <description>Show HN 上的 Windows SNMP 浏览工具，自带 MCP server，可让模型直接查询网络设备状态。属于 MCP 生态里较实用的运维向小工具。
-
-来源：固定搜索 · 额度/榜单/工具/价格 · 兴趣分 3/5</description>
-    </item>
-    <item>
-      <title>DeepSeek 发布 deepseek-harness v0.4.0-rc.1</title>
-      <link>https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.4.0-rc.1</link>
-      <guid isPermaLink="false">https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.4.0-rc.1</guid>
-      <pubDate>Sat, 26 Dec 2026 16:14:27 GMT</pubDate>
-      <category>开源工具</category>
-      <description>DeepSeek 的 harness 工具进入 0.4.0 候选发布阶段，属于评测或代理执行框架的版本推进，RC 阶段仍可能有接口变动。
-
-来源：DeepSeek · GitHub 发布 · 兴趣分 3/5</description>
-    </item>
-    <item>
-      <title>SkydiveLight 开源实时音视频 Computer Use 框架</title>
-      <link>https://github.com/skydivelight/SkydiveLight</link>
-      <guid isPermaLink="false">https://github.com/skydivelight/SkydiveLight</guid>
-      <pubDate>Sat, 26 Dec 2026 13:47:37 GMT</pubDate>
-      <category>开源工具</category>
-      <description>全开源的 computer use Agent 框架，支持实时全双工音视频输入并持续推理，给多模态 Agent 的实时交互方向提供了可直接运行的参考实现。
-
-来源：GitHub · AI 飙升新项目 · 兴趣分 3/5</description>
-    </item>
-    <item>
-      <title>无审查版 Qwen 4 上线，百万 token 0.05 美元</title>
-      <link>https://news.google.com/rss/articles/CBMivgFBVV95cUxPWmsyejdDV3l6cXpZVTBzS1VQRlk1SWpsbkdwWkZVVlNERUlPSk11Vl9aVW1pQ2VkNGR2eU1MZk5XU2ZHc294Y1BVQWh6QUw3MG9uLWloMXRqVndGYWs5UG5SMURHQUk5dXRRYmpucGxSTGRYN3QzbHRGUVpRbF9GS3BxNWkwNHotT3VPUVRrMjA2U0hNOWNueEV5aW80NkJmSzhrb0JSSHVqTTg1OGdockkwbjRXTDF4Q0ZIeWVR?oc=5</link>
-      <guid isPermaLink="false">https://news.google.com/rss/articles/CBMivgFBVV95cUxPWmsyejdDV3l6cXpZVTBzS1VQRlk1SWpsbkdwWkZVVlNERUlPSk11Vl9aVW1pQ2VkNGR2eU1MZk5XU2ZHc294Y1BVQWh6QUw3MG9uLWloMXRqVndGYWs5UG5SMURHQUk5dXRRYmpucGxSTGRYN3QzbHRGUVpRbF9GS3BxNWkwNHotT3VPUVRrMjA2U0hNOWNueEV5aW80NkJmSzhrb0JSSHVqTTg1OGdockkwbjRXTDF4Q0ZIeWVR?oc=5</guid>
-      <pubDate>Sat, 26 Dec 2026 09:21:09 GMT</pubDate>
-      <category>模型发布</category>
-      <description>一博客称无审查版 Qwen 4 以每百万 token 0.05 美元上线，但在对比中仍不及 Kimi。消息源为个人博客，需核验真实性与合规风险。
-
-来源：固定搜索 · 额度/榜单/工具/价格 · 兴趣分 3/5</description>
-    </item>
-    <item>
-      <title>Tundra 开源：Ampere 优先的推理引擎</title>
-      <link>https://github.com/alesha-pro/Tundra</link>
-      <guid isPermaLink="false">https://github.com/alesha-pro/Tundra</guid>
-      <pubDate>Sat, 26 Dec 2026 08:00:49 GMT</pubDate>
-      <category>开源工具</category>
-      <description>Tundra 是一个面向 Ampere 架构 GPU 优先优化的 LLM 推理引擎，主打在较老的算力卡上也能高效运行，对以 A10、A100 为主力的部署场景有参考价值。
-
-来源：GitHub · AI 飙升新项目 · 兴趣分 3/5</description>
-    </item>
-    <item>
-      <title>Qwen Code 发布桌面端 v0.32.0</title>
-      <link>https://github.com/QwenLM/qwen-code/releases/tag/desktop-v0.32.0</link>
-      <guid isPermaLink="false">https://github.com/QwenLM/qwen-code/releases/tag/desktop-v0.32.0</guid>
-      <pubDate>Sat, 26 Dec 2026 07:48:04 GMT</pubDate>
-      <category>产品动态</category>
-      <description>Qwen Code Desktop 更新到 v0.32.0，为阿里 Qwen 系列编程助手补上桌面端形态，是参与其日常开发工作的开发者可直接升级的常规版本。
-
-来源：Qwen · GitHub 发布 · 兴趣分 3/5</description>
-    </item>
-    <item>
-      <title>openJiuwen 让 RSI 轨迹可归因可思考</title>
-      <link>https://www.qbitai.com/2026/12/519664.html</link>
-      <guid isPermaLink="false">https://www.qbitai.com/2026/12/519664.html</guid>
-      <pubDate>Sat, 26 Dec 2026 06:31:51 GMT</pubDate>
-      <category>开源工具</category>
-      <description>量子位介绍 openJiuwen，试图让递归自我改进（RSI）摆脱盲目试错，对训练轨迹进行归因与推理。属于开源训练框架层面的探索。
-
-来源：量子位 · AI 资讯 · 兴趣分 3/5</description>
-    </item>
-    <item>
-      <title>DeepSeek 开放图片搜索 API，千次 5 元</title>
-      <link>https://www.qbitai.com/2026/12/519626.html</link>
-      <guid isPermaLink="false">https://www.qbitai.com/2026/12/519626.html</guid>
-      <pubDate>Sat, 26 Dec 2026 06:14:29 GMT</pubDate>
-      <category>产品动态</category>
-      <description>DeepSeek 开放图片搜索 API，宣称千次调用约 5 元，价格显著低于同类视觉检索服务。对需要图文检索能力的应用开发者是实际可用的低价选项。
-
-来源：量子位 · AI 资讯 · 兴趣分 4/5</description>
-    </item>
-    <item>
-      <title>AI 小游戏一键发布 Agent Skill 开源</title>
-      <link>https://github.com/paipiange2/ai-minigame-publisher</link>
-      <guid isPermaLink="false">https://github.com/paipiange2/ai-minigame-publisher</guid>
-      <pubDate>Sat, 26 Dec 2026 06:02:46 GMT</pubDate>
-      <category>开源工具</category>
-      <description>该项目提供覆盖抖音、B站玩具、TapTap、小红书等 13 个平台的 Agent Skill，可一键完成小游戏多平台发布，对尝试做 AI 小游戏的开发者能省掉不少适配工作。
-
-来源：GitHub · AI 飙升新项目 · 兴趣分 3/5</description>
     </item>
   </channel>
 </rss>
