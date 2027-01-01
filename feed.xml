@@ -6,7 +6,117 @@
     <atom:link href="https://junjie-wjj.github.io/morning-brief/data/feed.xml" rel="self" type="application/rss+xml" />
     <description>每日自动抓取全球顶级 AI 官方博客、论文与社区动态，由大模型提炼中文导读与核心要点。</description>
     <language>zh-CN</language>
-    <lastBuildDate>Thu, 31 Dec 2026 03:14:05 GMT</lastBuildDate>
+    <lastBuildDate>Fri, 01 Jan 2027 03:22:54 GMT</lastBuildDate>
+    <item>
+      <title>Gemini CLI 发布 0.76.0 夜间构建版</title>
+      <link>https://github.com/google-gemini/gemini-cli/releases/tag/v0.76.0-nightly.20270101.g4b0312ccb</link>
+      <guid isPermaLink="false">https://github.com/google-gemini/gemini-cli/releases/tag/v0.76.0-nightly.20270101.g4b0312ccb</guid>
+      <pubDate>Fri, 01 Jan 2027 01:59:53 GMT</pubDate>
+      <category>开源工具</category>
+      <description>Google 的 Gemini CLI 推送 v0.76.0-nightly 版本，属于每日自动构建，未附变更说明，主要供想抢先体验新提交的开发者跟踪。
+
+来源：Gemini · GitHub 发布 · 兴趣分 3/5</description>
+    </item>
+    <item>
+      <title>Simon Willison 谈 Grok 5 与 River-1-Base</title>
+      <link>https://simonwillison.net/2026/Dec/31/grok-5-river-1/</link>
+      <guid isPermaLink="false">https://simonwillison.net/2026/Dec/31/grok-5-river-1/</guid>
+      <pubDate>Thu, 31 Dec 2026 23:33:36 GMT</pubDate>
+      <category>模型发布</category>
+      <description>Simon Willison 在博客中讨论 xAI 的 Grok 5 和 River-1-Base，记录了对新模型能力与发布节奏的一线观察和评估。
+
+来源：Simon Willison · LLM 实践博客 · 兴趣分 4/5</description>
+    </item>
+    <item>
+      <title>Ollama 发布 v0.41.0-rc2 候选版</title>
+      <link>https://github.com/ollama/ollama/releases/tag/v0.41.0-rc2</link>
+      <guid isPermaLink="false">https://github.com/ollama/ollama/releases/tag/v0.41.0-rc2</guid>
+      <pubDate>Thu, 31 Dec 2026 23:15:50 GMT</pubDate>
+      <category>开源工具</category>
+      <description>Ollama 候选版修掉了 TUI 选择器筛选时删除整字符的问题，属于终端交互层的小幅修复，正式版尚未发布。
+
+来源：Ollama · GitHub 发布 · 兴趣分 3/5</description>
+    </item>
+    <item>
+      <title>曝 SpaceX 秘密用 Anthropic 模型训练 Grok</title>
+      <link>https://news.google.com/rss/articles/CBMiWkFVX3lxTE1aRzFxOXc5amktVTEwX1B0SHhQOXYySENqczVtWDB5Wl94R05PcVRfZlcxenZCSlFtTTRDOWdfa1A5TkVrYS1PR25JaXF0QkNzazYxWEVzZjZvdw?oc=5</link>
+      <guid isPermaLink="false">https://news.google.com/rss/articles/CBMiWkFVX3lxTE1aRzFxOXc5amktVTEwX1B0SHhQOXYySENqczVtWDB5Wl94R05PcVRfZlcxenZCSlFtTTRDOWdfa1A5TkVrYS1PR25JaXF0QkNzazYxWEVzZjZvdw?oc=5</guid>
+      <pubDate>Thu, 31 Dec 2026 22:12:00 GMT</pubDate>
+      <category>行业动态</category>
+      <description>有报道称 SpaceX 内部在 Grok 训练中使用了 Anthropic 模型，但该报道转载来源不明确，尚无法核实。
+
+来源：新闻搜索 · xAI / Grok · 兴趣分 2/5</description>
+    </item>
+    <item>
+      <title>ChatGPT 桌面版被指关闭训练开关仍上传本地代码</title>
+      <link>https://mooth.ai/blog/chatgpt-desktop-privacy-switch-bypass</link>
+      <guid isPermaLink="false">https://mooth.ai/blog/chatgpt-desktop-privacy-switch-bypass</guid>
+      <pubDate>Thu, 31 Dec 2026 15:01:25 GMT</pubDate>
+      <category>产品动态</category>
+      <description>用户报告 ChatGPT 桌面端在关闭训练和数据分析选项后仍会上传本地代码，涉及隐私默认值，桌面端开发者应确认自己的代码数据会怎么处理。
+
+来源：Hacker News · AI 热帖 · 兴趣分 3/5</description>
+    </item>
+    <item>
+      <title>Google Stitch MCP 接入 Claude Code 生成代码</title>
+      <link>https://news.google.com/rss/articles/CBMinwFBVV95cUxPeUlhS2gta0t3eXdLcUlpZmU4REFpdzNFZTVHckthX2FkLXJGNXhsZXBuOWpjQkNwU0VWUkFldVJRaFp3ZF85M2twZ3JUQXZpRTRCX2l0STFhVTNla19Qc19FNlN4NmFPOW1CMGhGSlJqdzhLUE5VWkp6RnIza0xHUzJxdm5jNFFFYk04V0tlUExtb2NTZFN1SndqSlVDaGs?oc=5</link>
+      <guid isPermaLink="false">https://news.google.com/rss/articles/CBMinwFBVV95cUxPeUlhS2gta0t3eXdLcUlpZmU4REFpdzNFZTVHckthX2FkLXJGNXhsZXBuOWpjQkNwU0VWUkFldVJRaFp3ZF85M2twZ3JUQXZpRTRCX2l0STFhVTNla19Qc19FNlN4NmFPOW1CMGhGSlJqdzhLUE5VWkp6RnIza0xHUzJxdm5jNFFFYk04V0tlUExtb2NTZFN1SndqSlVDaGs?oc=5</guid>
+      <pubDate>Thu, 31 Dec 2026 12:19:07 GMT</pubDate>
+      <category>产品动态</category>
+      <description>作者演示用 Google Stitch 的 MCP 服务器连接 Claude Code，23 分钟从 UI 设计稿跑到可运行代码，为设计到前端的工作流提供了可参考的路径。
+
+来源：固定搜索 · 额度/榜单/工具/价格 · 兴趣分 3/5</description>
+    </item>
+    <item>
+      <title>马斯克称 11 天用 22 万张 GB300 训出 Grok 5</title>
+      <link>https://news.google.com/rss/articles/CBMiU0FVX3lxTE95U191bU11S3J5VHVpSVEtZnluZlRiTHNCbDVlNkJoSG53TzJfenpUanRhaENtYTFheFE4UFNzUkdEbG02SE5UaWR0b0xjNk1nNl9r?oc=5</link>
+      <guid isPermaLink="false">https://news.google.com/rss/articles/CBMiU0FVX3lxTE95U191bU11S3J5VHVpSVEtZnluZlRiTHNCbDVlNkJoSG53TzJfenpUanRhaENtYTFheFE4UFNzUkdEbG02SE5UaWR0b0xjNk1nNl9r?oc=5</guid>
+      <pubDate>Thu, 31 Dec 2026 09:51:00 GMT</pubDate>
+      <category>模型发布</category>
+      <description>自媒体式报道宣称马斯克用 22 万张 GB300 快速训练出 Grok 5，并称其“终结硅谷御三家格局”；具体参数与评测结果尚未公布，可信度有待验证。
+
+来源：新闻搜索 · xAI / Grok · 兴趣分 2/5</description>
+    </item>
+    <item>
+      <title>智谱发布新模型 GLM-5.4</title>
+      <link>https://huggingface.co/zai-org/GLM-5.4</link>
+      <guid isPermaLink="false">https://huggingface.co/zai-org/GLM-5.4</guid>
+      <pubDate>Thu, 31 Dec 2026 05:21:01 GMT</pubDate>
+      <category>模型发布</category>
+      <description>智谱在 Hugging Face 上线新模型 zai-org/GLM-5.4，可直接下载权重；这是头部国内厂商的主力模型更新，值得评估。
+
+来源：智谱 GLM · Hugging Face · 兴趣分 5/5</description>
+    </item>
+    <item>
+      <title>整理国内外大模型免费 API 调用攻略</title>
+      <link>https://news.google.com/rss/articles/CBMiW0FVX3lxTE93R05yTlgyMl9CRFZRM2tXdE42VTcxVTBZaENWU2dFcW42NlN4RFhjSGxUN04wT0NubUVWM3BXX1poNnJfTG1Ub09MenM1a2JDVmZTT0pUWllBdkk?oc=5</link>
+      <guid isPermaLink="false">https://news.google.com/rss/articles/CBMiW0FVX3lxTE93R05yTlgyMl9CRFZRM2tXdE42VTcxVTBZaENWU2dFcW42NlN4RFhjSGxUN04wT0NubUVWM3BXX1poNnJfTG1Ub09MenM1a2JDVmZTT0pUWllBdkk?oc=5</guid>
+      <pubDate>Thu, 31 Dec 2026 04:57:18 GMT</pubDate>
+      <category>福利资源</category>
+      <description>汇总各家主流模型的免费额度与调用入口，适合按需要领取额度的开发者；但文章来自云厂商内容页，额度时效需自行核实。
+
+来源：固定搜索 · 额度/榜单/工具/价格 · 兴趣分 3/5</description>
+    </item>
+    <item>
+      <title>开源 voicedive 用语音操控 Mac 与 Agent</title>
+      <link>https://github.com/KinGao294/voicedive</link>
+      <guid isPermaLink="false">https://github.com/KinGao294/voicedive</guid>
+      <pubDate>Thu, 31 Dec 2026 04:28:19 GMT</pubDate>
+      <category>开源工具</category>
+      <description>voicedive 是约 2MB 的纯 Swift 工具，用语音驱动 Mac 上的各类 AI Agent 及微信、飞书等应用，语音回话在本机完成、不消耗 Token。
+
+来源：GitHub · AI 飙升新项目 · 兴趣分 3/5</description>
+    </item>
+    <item>
+      <title>威云创达支持 Sand.ai MAGI-2 本地部署</title>
+      <link>https://www.qbitai.com/2026/12/520260.html</link>
+      <guid isPermaLink="false">https://www.qbitai.com/2026/12/520260.html</guid>
+      <pubDate>Thu, 31 Dec 2026 03:16:53 GMT</pubDate>
+      <category>产品动态</category>
+      <description>威云创达在 Sand.ai 新一代视频模型 MAGI-2 发布当天即支持本地部署，降低视频生成模型的私有化使用门槛。
+
+来源：量子位 · AI 资讯 · 兴趣分 3/5</description>
+    </item>
     <item>
       <title>马斯克称 Grok 5 测试版已开放</title>
       <link>https://news.google.com/rss/articles/CBMiTEFVX3lxTFBISXlEYmpQQWV5eFhWS3prbGZTaWlSVWFhdk5zNUxGM1MyMVRmSmVYV29oNEs0ME5pNmI5TlFJWHpzZUFCMDJnUmZHM0k?oc=5</link>
@@ -38,6 +148,16 @@
 来源：Gemini · GitHub 发布 · 兴趣分 2/5</description>
     </item>
     <item>
+      <title>Youtu-VL-GUI 发布轻量纯 GUI 智能体</title>
+      <link>https://huggingface.co/papers/2612.48633</link>
+      <guid isPermaLink="false">https://huggingface.co/papers/2612.48633</guid>
+      <pubDate>Thu, 31 Dec 2026 00:00:00 GMT</pubDate>
+      <category>模型发布</category>
+      <description>腾讯优图相关团队推出 Youtu-VL-GUI，一个只做 GUI 操作的紧凑型 Agent，主打在较小模型规模下取得高性能的计算机操作能力。
+
+来源：Hugging Face · 每日热文 · 兴趣分 3/5</description>
+    </item>
+    <item>
       <title>马斯克承认 Grok 曾用 Claude 训练</title>
       <link>https://news.google.com/rss/articles/CBMimwFBVV95cUxNZTZnWE5HSkd1bTA1SlltVHlJNFNfQVgzQnJMdjNReXNaaDl6WEJSY2pTY2pkV0VsdUc3bGZWMXdzRUFFcXM0aXpZQVRMLXBVTkd0RW4yQ3JZTl9fTW5hemtlSzdIZG1RX0RyZVJwVGtOQlQ2akZJOGR2UGtvVHJVU0FGVXY1bjVIQkl2aF9Tb3hhWl9JaTdjWkJKaw?oc=5</link>
       <guid isPermaLink="false">https://news.google.com/rss/articles/CBMimwFBVV95cUxNZTZnWE5HSkd1bTA1SlltVHlJNFNfQVgzQnJMdjNReXNaaDl6WEJSY2pTY2pkV0VsdUc3bGZWMXdzRUFFcXM0aXpZQVRMLXBVTkd0RW4yQ3JZTl9fTW5hemtlSzdIZG1RX0RyZVJwVGtOQlQ2akZJOGR2UGtvVHJVU0FGVXY1bjVIQkl2aF9Tb3hhWl9JaTdjWkJKaw?oc=5</guid>
@@ -46,6 +166,16 @@
       <description>报道称 Musk 证实 Grok 训练中曾借助 Anthropic 模型、后又停用，并同期抨击《纽约时报》相关报道。
 
 来源：新闻搜索 · xAI / Grok · 兴趣分 2/5</description>
+    </item>
+    <item>
+      <title>wet-pixels 开源像素画动态光照工具包</title>
+      <link>https://github.com/DeadInternetStudios/wet-pixels</link>
+      <guid isPermaLink="false">https://github.com/DeadInternetStudios/wet-pixels</guid>
+      <pubDate>Wed, 30 Dec 2026 17:21:59 GMT</pubDate>
+      <category>开源工具</category>
+      <description>wet-pixels 提供 AI agent skill 与 Python 工具包，为任意游戏引擎的像素画加入实时 3D 动态光照，已获约 4000 星，适合独立游戏与像素美术流程。
+
+来源：GitHub · AI 飙升新项目 · 兴趣分 3/5</description>
     </item>
     <item>
       <title>Kimi 发布 Code Desktop 1.9.0</title>
@@ -376,136 +506,6 @@
       <description>MiniMax 披露 Bunny 的底层架构，可在单一窗口统筹 20 项并行任务，显示其 Agent 产品在多任务编排和上下文管理上的工程思路。
 
 来源：量子位 · AI 资讯 · 兴趣分 4/5</description>
-    </item>
-    <item>
-      <title>360 起底「打金」攻击并发布金融 AI 安全方案</title>
-      <link>https://www.qbitai.com/2026/12/519893.html</link>
-      <guid isPermaLink="false">https://www.qbitai.com/2026/12/519893.html</guid>
-      <pubDate>Mon, 28 Dec 2026 03:59:39 GMT</pubDate>
-      <category>产品动态</category>
-      <description>360 首次公开针对金融行业的「打金」式攻击手法，并配套推出专项 AI 安全防护产品；实际拦截效果待验证，但提供了新的威胁样本。
-
-来源：量子位 · AI 资讯 · 兴趣分 3/5</description>
-    </item>
-    <item>
-      <title>马斯克称 Grok 1.8T 芯片设计超越公开模型</title>
-      <link>https://news.google.com/rss/articles/CBMiZkFVX3lxTE54cnNTVUp6b1o2SlNaNGVtelZFbHZPRlNsbFZOYmxDal9MYkpzTXRmaDk3Nlh6WGF4bEw1a1h6UWdkS3BESlRyTktWTUgwS1ZtWjJZbmd0d3R4NjAzVXpzMVM1VkR0UQ?oc=5</link>
-      <guid isPermaLink="false">https://news.google.com/rss/articles/CBMiZkFVX3lxTE54cnNTVUp6b1o2SlNaNGVtelZFbHZPRlNsbFZOYmxDal9MYkpzTXRmaDk3Nlh6WGF4bEw1a1h6UWdkS3BESlRyTktWTUgwS1ZtWjJZbmd0d3R4NjAzVXpzMVM1VkR0UQ?oc=5</guid>
-      <pubDate>Mon, 28 Dec 2026 01:45:01 GMT</pubDate>
-      <category>行业动态</category>
-      <description>马斯克宣称 Grok 1.8T 在芯片设计任务上超过目前所有可公开使用的前沿模型，但没有公布评测细节或可复现证据。
-
-来源：新闻搜索 · xAI / Grok · 兴趣分 2/5</description>
-    </item>
-    <item>
-      <title>OpenAI 连发 8 篇论文，宣称证明 BSD 猜想</title>
-      <link>https://www.qbitai.com/2026/12/519877.html</link>
-      <guid isPermaLink="false">https://www.qbitai.com/2026/12/519877.html</guid>
-      <pubDate>Mon, 28 Dec 2026 00:37:34 GMT</pubDate>
-      <category>研究进展</category>
-      <description>OpenAI 发布 8 篇论文，宣称完整证明千禧年难题 BSD 猜想且范围超出原版要求；若经数学界验证，将是 AI 科研的重要节点。
-
-来源：量子位 · AI 资讯 · 兴趣分 4/5</description>
-    </item>
-    <item>
-      <title>Basil 1B 发布：资源高效训练的推理扩散语言模型</title>
-      <link>https://huggingface.co/papers/2612.37545</link>
-      <guid isPermaLink="false">https://huggingface.co/papers/2612.37545</guid>
-      <pubDate>Mon, 28 Dec 2026 00:00:00 GMT</pubDate>
-      <category>模型发布</category>
-      <description>Basil 1B 以省资源的训练配方做出具备推理能力的扩散语言模型，为扩散式 LLM 路线提供可复现的 1B 级开源基线。
-
-来源：Hugging Face · 每日热文 · 兴趣分 3/5</description>
-    </item>
-    <item>
-      <title>马斯克再称 Grok 1.8T 芯片设计领先</title>
-      <link>https://news.google.com/rss/articles/CBMiSEFVX3lxTE9wd1J5d25naWxONVMzeWdBZ2FqX1ZNVFVKRTVhODRqVUI3ZTRNeWhsMHgzT1VaVG56Zm4tampKdnJxU1dESVUtVw?oc=5</link>
-      <guid isPermaLink="false">https://news.google.com/rss/articles/CBMiSEFVX3lxTE9wd1J5d25naWxONVMzeWdBZ2FqX1ZNVFVKRTVhODRqVUI3ZTRNeWhsMHgzT1VaVG56Zm4tampKdnJxU1dESVUtVw?oc=5</guid>
-      <pubDate>Sun, 27 Dec 2026 22:38:16 GMT</pubDate>
-      <category>行业动态</category>
-      <description>同一表态被多家媒体转载，称 Grok 1.8T 在芯片设计上超越公开前沿模型，仍属缺乏第三方验证的单方宣称。
-
-来源：新闻搜索 · xAI / Grok · 兴趣分 2/5</description>
-    </item>
-    <item>
-      <title>OpenAI 发布 Codex CLI 0.181.0 测试版</title>
-      <link>https://github.com/openai/codex/releases/tag/rust-v0.181.0-alpha.32</link>
-      <guid isPermaLink="false">https://github.com/openai/codex/releases/tag/rust-v0.181.0-alpha.32</guid>
-      <pubDate>Sun, 27 Dec 2026 20:29:53 GMT</pubDate>
-      <category>产品动态</category>
-      <description>Codex 命令行工具发布 0.181.0-alpha.32 版本，属于常规开发版迭代，未公布重大功能变化。
-
-来源：OpenAI / Codex · GitHub 发布 · 兴趣分 2/5</description>
-    </item>
-    <item>
-      <title>Google 为 Gemini 加密码分析安全防护</title>
-      <link>https://deepmind.google/blog/dedicated-cryptanalysis-safeguards-for-gemini/</link>
-      <guid isPermaLink="false">https://deepmind.google/blog/dedicated-cryptanalysis-safeguards-for-gemini/</guid>
-      <pubDate>Sun, 27 Dec 2026 14:50:31 GMT</pubDate>
-      <category>产品动态</category>
-      <description>DeepMind 为 Gemini 增加针对密码学分析的专门防护机制，限制模型被用于破解加密系统，属于前沿模型的能力滥用风险治理尝试。
-
-来源：Google DeepMind · 官方博客 · 兴趣分 3/5</description>
-    </item>
-    <item>
-      <title>英伟达 AI 芯片占用全球 6–9% EUV 产能</title>
-      <link>https://epoch.ai/data-insights/nvidia-euv-capacity-share</link>
-      <guid isPermaLink="false">https://epoch.ai/data-insights/nvidia-euv-capacity-share</guid>
-      <pubDate>Sun, 27 Dec 2026 13:29:24 GMT</pubDate>
-      <category>行业动态</category>
-      <description>数据显示，英伟达 AI 芯片对全球 EUV 光刻产能的占用从 2023 年的 1% 升到 6–9%，说明算力扩张正直接挤压先进制程的供给分配。
-
-来源：Hacker News · AI 热帖 · 兴趣分 3/5</description>
-    </item>
-    <item>
-      <title>开源项目 daacoo 在 ESP32 上跑实时语音 AI</title>
-      <link>https://github.com/deepopen-com/daacoo</link>
-      <guid isPermaLink="false">https://github.com/deepopen-com/daacoo</guid>
-      <pubDate>Sun, 27 Dec 2026 10:35:14 GMT</pubDate>
-      <category>开源工具</category>
-      <description>daacoo 在 Arduino ESP32 上通过安全 WebSocket 接入 100+ 实时语音模型，面向 AI 玩具与陪伴硬件，为端侧语音交互提供了可直接参考的实现。
-
-来源：GitHub · AI 飙升新项目 · 兴趣分 3/5</description>
-    </item>
-    <item>
-      <title>Kimi 发布 Kimi Code Desktop 1.8.1</title>
-      <link>https://github.com/MoonshotAI/kimi-code/releases/tag/kimi-code-desktop%401.8.1</link>
-      <guid isPermaLink="false">https://github.com/MoonshotAI/kimi-code/releases/tag/kimi-code-desktop%401.8.1</guid>
-      <pubDate>Sun, 27 Dec 2026 08:06:04 GMT</pubDate>
-      <category>产品动态</category>
-      <description>Kimi 桌面端编程工具更新到 1.8.1，属于常规版本维护，主要进行修复，未披露重要新功能。
-
-来源：Kimi · GitHub 发布 · 兴趣分 3/5</description>
-    </item>
-    <item>
-      <title>某云厂商收缩 AI 模型免费层</title>
-      <link>https://news.google.com/rss/articles/CBMiW0FVX3lxTE5ZdDBEY0cteVBvcEtZMXVwdFRCMTRrV2lKNTZBV0N3cnUyUmw4TklHTG81Y2NvNzU0U1RxcENoVXpnRm1GWHY2UkkwT1F3cU40Z0NSZjhXNXpyaVU?oc=5</link>
-      <guid isPermaLink="false">https://news.google.com/rss/articles/CBMiW0FVX3lxTE5ZdDBEY0cteVBvcEtZMXVwdFRCMTRrV2lKNTZBV0N3cnUyUmw4TklHTG81Y2NvNzU0U1RxcENoVXpnRm1GWHY2UkkwT1F3cU40Z0NSZjhXNXpyaVU?oc=5</guid>
-      <pubDate>Sun, 27 Dec 2026 08:01:14 GMT</pubDate>
-      <category>行业动态</category>
-      <description>文章讨论某云厂商调整 AI 模型服务策略、免费额度收缩背后的技术逻辑与用户应对方式，涉及开发者的调用成本。
-
-来源：固定搜索 · 额度/榜单/工具/价格 · 兴趣分 3/5</description>
-    </item>
-    <item>
-      <title>Kimi Code CLI 更新 2.11.1 版</title>
-      <link>https://github.com/MoonshotAI/kimi-code/releases/tag/%40moonshot-ai%2Fkimi-code%402.11.1</link>
-      <guid isPermaLink="false">https://github.com/MoonshotAI/kimi-code/releases/tag/%40moonshot-ai%2Fkimi-code%402.11.1</guid>
-      <pubDate>Sun, 27 Dec 2026 08:00:05 GMT</pubDate>
-      <category>开源工具</category>
-      <description>Kimi 官方命令行编程工具发布 2.11.1，属小幅修复版本，使用该 CLI 接入 Kimi 模型的开发者可直接更新。
-
-来源：Kimi · GitHub 发布 · 兴趣分 3/5</description>
-    </item>
-    <item>
-      <title>Intel 称 D270 GPU 软件栈已就绪</title>
-      <link>https://www.intel.com/content/www/us/en/newsroom/news/artificial-intelligence/gpu-d270-frontier-ai-models.html</link>
-      <guid isPermaLink="false">https://www.intel.com/content/www/us/en/newsroom/news/artificial-intelligence/gpu-d270-frontier-ai-models.html</guid>
-      <pubDate>Sun, 27 Dec 2026 04:46:00 GMT</pubDate>
-      <category>产品动态</category>
-      <description>Intel 表示 D270 GPU 的软件栈已能适配不断演进的 AI 模型需求，这是其争夺推理市场的一次关键基础工作。
-
-来源：Hacker News · AI 热帖 · 兴趣分 3/5</description>
     </item>
   </channel>
 </rss>
